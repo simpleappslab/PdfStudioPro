@@ -27,7 +27,7 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -48,7 +48,7 @@ const replacements = [
   ['class="pdf-options" aria-label="Document tools">\n', 'class="pdf-options" aria-label="Document tools">\n      <button class="sheet-handle" type="button" aria-label="Close tools panel"></button>\n      <h2 class="panel-heading">Document tools</h2>\n'],
   [
     '          <h2>Open a PDF to begin</h2>\n          <p>Choose a file or drop it here.</p>',
-    '          <div class="paper-illustration" aria-hidden="true"></div>\n          <h2>Open a PDF to begin</h2>\n          <p>Edit, organize, or review a PDF. Your files stay on this device.<span class="drop-hint"> You can also drop a PDF here.</span></p>\n          <button id="empty-open" class="primary" type="button">Choose PDF</button>',
+    '          <div class="paper-illustration" aria-hidden="true"></div>\n          <h2>Open a PDF to begin</h2>\n          <p>Edit, organize, or review a PDF. Your files stay on this device.<span class="drop-hint"> You can also drop a PDF here.</span></p>\n          <div class="empty-actions"><button id="empty-open" class="primary" type="button">Choose PDF</button><button id="workspace-sample" type="button">Try a sample</button></div>',
   ],
   [
     '        <div id="page-surface" hidden>',
@@ -79,6 +79,7 @@ await writeFile(enginePath, replaceChecked(engine, [
     '  busy = true;\n  refreshControls();\n  ' + operationEvent + ' { active: true } }));\n  try {\n    await operation();'],
   ["    if (error?.name !== 'AbortError') status(error?.message || 'The PDF operation failed.');",
     "    if (error?.name !== 'AbortError') {\n      const message = error?.message || 'The PDF operation failed.';\n      status(message);\n      " + operationEvent + " { error: String(message) } }));\n    }"],
+  ["$('open').onclick = () => void run", "document.querySelector('#workspace-sample').addEventListener('click', () => void run(async () => {\n  if (!confirmReplacement()) return;\n  const { makeSamplePdf } = await import('./sample-document.mjs');\n  const bytes = await makeSamplePdf(lib);\n  await openFile(new File([bytes], 'Northline Studio - Invoice 1042.pdf', { type: 'application/pdf' }));\n}));\n\n$('open').onclick = () => void run"],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));

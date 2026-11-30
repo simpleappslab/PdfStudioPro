@@ -263,3 +263,6 @@ body[data-dark] #pdf-app {
   #pdf-app button { transition: none; }
   .skeleton { animation: none; }
 }
+
+.empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+#pdf-app #workspace-sample { min-height: 46px; padding-inline: 16px; }

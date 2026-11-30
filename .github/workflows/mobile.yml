@@ -1,0 +1,75 @@
+name: Build PDF Studio mobile apps
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'ui/**', 'scripts/package-pdf-site.mjs', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: simpleappslab/note-studio-pro
+          ref: 555b75cdc3c39d6782c21e7d358934567b075801
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Build bundled PDF workspace
+        working-directory: source
+        run: |
+          npm ci
+          npm run build:pdf
+          node ../scripts/package-pdf-site.mjs
+      - name: Create native project
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          npm run stage
+          npx --no-install cap add ${{ matrix.platform }}
+      - uses: actions/setup-java@v5
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Android APK
+        if: matrix.platform == 'android'
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Build iOS Simulator app
+        if: matrix.platform == 'ios'
+        working-directory: mobile
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO -quiet build
+          app=ios-build/Build/Products/Release-iphonesimulator/App.app
+          test -f "$app/public/index.html"
+          ditto -c -k --keepParent "$app" PDF-Studio-Pro-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'android'
+        with:
+          name: PDF-Studio-Pro-Android
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'ios'
+        with:
+          name: PDF-Studio-Pro-iOS-Simulator
+          path: mobile/PDF-Studio-Pro-iOS-Simulator.zip
+          if-no-files-found: error

@@ -10,6 +10,8 @@ const assets = [
   ...modules,
   'styles.css',
   'pi-mask.js',
+  'diff-core.js',
+  'diff-worker.js',
   'assets/icon48.png',
   'vendor/pdfjs',
   'vendor/qpdf',

@@ -1,0 +1,46 @@
+name: Publish PDF Studio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: simpleappslab/note-studio-pro
+          ref: 555b75cdc3c39d6782c21e7d358934567b075801
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Build standalone PDF Studio
+        working-directory: source
+        run: |
+          npm ci
+          npm run build:pdf
+          node ../scripts/package-pdf-site.mjs
+          npm test
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: source/pdf-site
+      - uses: actions/deploy-pages@v4
+        id: deployment

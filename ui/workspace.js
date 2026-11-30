@@ -11,9 +11,27 @@ const empty = document.querySelector('#empty');
 const error = document.querySelector('#workspace-error');
 const compact = matchMedia('(max-width: 900px)');
 
-for (const id of ['empty-open', 'workspace-open', 'workspace-retry']) {
+for (const id of ['empty-open', 'workspace-retry']) {
   document.getElementById(id).addEventListener('click', () => open.click());
 }
+
+const rail = document.querySelector('.workspace-rail');
+const fileActions = document.querySelector('.file-actions');
+const saveAs = fileActions.querySelector('[data-op="save-as"]');
+
+function positionFileActions() {
+  const focused = [open, saveAs].includes(document.activeElement) ? document.activeElement : null;
+  if (compact.matches) {
+    rail.prepend(open);
+    rail.append(saveAs);
+  } else {
+    fileActions.append(open, saveAs);
+  }
+  fileActions.hidden = compact.matches;
+  focused?.focus({ preventScroll: true });
+}
+positionFileActions();
+compact.addEventListener('change', positionFileActions);
 
 function showSearch(show) {
   app.toggleAttribute('data-search', show);

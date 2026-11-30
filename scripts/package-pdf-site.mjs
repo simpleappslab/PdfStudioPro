@@ -31,13 +31,42 @@ await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs'].map(n
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
+const glyphs = {
+  "open": "<path d=\"M3 18V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v2M3 18l3-7h15l-3 7H3Z\"/>",
+  "save": "<path d=\"M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4\"/>",
+  "pages": "<rect x=\"8\" y=\"4\" width=\"12\" height=\"16\" rx=\"2\"/><path d=\"M4 7v11m8-9h4m-4 4h4\"/>",
+  "tools": "<path d=\"M4 7h16M4 17h16\"/><circle cx=\"8\" cy=\"7\" r=\"2\" fill=\"var(--bg)\"/><circle cx=\"15\" cy=\"17\" r=\"2\" fill=\"var(--bg)\"/>",
+  "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"5.5\"/><path d=\"m15 15 4.5 4.5\"/>",
+  "moon": "<path d=\"M20 15A8.5 8.5 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z\"/>",
+  "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19\"/>",
+  "more": "<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>",
+  "prev": "<path d=\"m14 6-6 6 6 6\"/>",
+  "next": "<path d=\"m10 6 6 6-6 6\"/>",
+  "undo": "<path d=\"M4 10h10a5 5 0 0 1 0 10M4 10l4-4m-4 4 4 4\"/>",
+  "redo": "<path d=\"M20 10H10a5 5 0 0 0 0 10m10-10-4-4m4 4-4 4\"/>"
+};
+const icon = (name, className = '') => '<svg class="workspace-icon ' + className + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + glyphs[name] + '</svg>';
+const fileActions = `<div class="file-actions" aria-label="File actions">
+    <button id="open" class="primary" type="button">${icon('open')}<span>Open PDF</span></button>
+    <button data-op="save-as" type="button">${icon('save')}<span>Save As</span></button>
+  </div>`;
+
 const rail = `<nav class="workspace-rail" aria-label="Workspace">
-      <button id="workspace-open" type="button"><span class="rail-icon" aria-hidden="true">+</span>Open</button>
-      <button id="mobile-pages" type="button" aria-controls="page-sidebar" aria-expanded="false"><span class="rail-icon" aria-hidden="true">▤</span>Pages</button>
-      <button id="mobile-tools" type="button" aria-controls="document-tools" aria-expanded="false"><span class="rail-icon" aria-hidden="true">☷</span>Tools</button>
-      <button id="workspace-search" type="button" aria-controls="search" aria-pressed="false"><span class="rail-icon" aria-hidden="true">⌕</span>Search</button>
+      <button id="mobile-pages" type="button" aria-controls="page-sidebar" aria-expanded="false">${icon('pages')}Pages</button>
+      <button id="mobile-tools" type="button" aria-controls="document-tools" aria-expanded="false">${icon('tools')}Tools</button>
+      <button id="workspace-search" type="button" aria-controls="search" aria-pressed="false">${icon('search')}Search</button>
     </nav>`;
 const replacements = [
+  ['      <button id="open" class="primary">Open PDF</button>\n', ''],
+  ['      <button data-op="save-as">Save As</button>\n', ''],
+  ['<button id="theme" aria-pressed="false">Dark mode</button>',
+    '<button id="theme" class="icon-control" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false">' + icon('moon', 'moon-icon') + icon('sun', 'sun-icon') + '</button>'],
+  ['aria-expanded="false">Actions</button>', 'aria-expanded="false" aria-label="Actions" title="Actions">' + icon('more') + '</button>'],
+  ['aria-label="Previous page">‹</button>', 'aria-label="Previous page">' + icon('prev') + '</button>'],
+  ['aria-label="Next page">›</button>', 'aria-label="Next page">' + icon('next') + '</button>'],
+  ['<button data-op="undo">Undo</button>', '<button data-op="undo" aria-label="Undo" title="Undo">' + icon('undo') + '</button>'],
+  ['<button data-op="redo">Redo</button>', '<button data-op="redo" aria-label="Redo" title="Redo">' + icon('redo') + '</button>'],
+  ['<span id="document-state"></span>', '<span id="document-state"></span>\n    ' + fileActions],
   ['    <a href="index.html">← Notes</a>', '    <span class="pdf-mark" aria-hidden="true">PDF</span>'],
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <script defer src="workspace.js"></script>'],

@@ -266,3 +266,28 @@ body[data-dark] #pdf-app {
 
 .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 #pdf-app #workspace-sample { min-height: 46px; padding-inline: 16px; }
+
+.workspace-icon { display: block; width: 19px; height: 19px; flex: none; }
+#pdf-app :is(.icon-control, #mobile-more, #prev, #next, [data-op="undo"], [data-op="redo"]) {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  width: 36px;
+}
+#pdf-app #mobile-more { display: none; }
+#theme .sun-icon, #theme[aria-pressed="true"] .moon-icon { display: none; }
+#theme[aria-pressed="true"] .sun-icon { display: block; }
+.file-actions { display: flex; align-items: center; justify-content: end; gap: 8px; }
+#pdf-app .file-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+#pdf-app .file-actions button:disabled { opacity: .53; }
+
+@media (max-width: 900px) {
+  #pdf-app #mobile-more:not([hidden]) { display: inline-grid; }
+  #pdf-app :is(.icon-control, #mobile-more, #prev, #next) { width: 44px; min-height: 44px; }
+  #pdf-app:not([data-actions]) .studio-toolbar,
+  #pdf-app:not([data-actions]) .studio-toolbar > div:first-child { display: none; }
+  #pdf-app .workspace-rail { align-items: stretch; }
+  #pdf-app .workspace-rail button { flex: 1 1 0; width: auto; min-width: 44px; }
+  #pdf-app .workspace-rail button.primary { background: var(--brand); color: #fff; }
+  #pdf-app .pdf-controls { grid-template-columns: auto minmax(28px, auto) auto minmax(0, 1fr) auto; }
+}

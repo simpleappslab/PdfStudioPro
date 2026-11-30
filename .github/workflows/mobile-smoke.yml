@@ -54,7 +54,6 @@ jobs:
           ditto -x -k PDF-Studio-Pro-iOS-Simulator.zip .
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if ".iOS-" in k for x in d[k] if x["name"].startswith("iPhone")))') 
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
           xcrun simctl install "$device" App.app
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' App.app/Info.plist)
           launch=$(xcrun simctl launch "$device" "$bundle")

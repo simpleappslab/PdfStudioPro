@@ -1,0 +1,96 @@
+name: Test PDF Studio mobile builds
+on:
+  push:
+    branches: [mobile-smoke-tests]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46452330377
+          name: PDF-Studio-Pro-Android
+      - name: Launch APK and check PDF picker
+        shell: bash
+        run: |
+          sudo chown "$USER" /dev/kvm
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install emulator "$image"
+          printf 'no\n' | avdmanager create avd -n pdf-test -k "$image"
+          "$ANDROID_HOME/emulator/emulator" -avd pdf-test -no-window -no-audio -no-snapshot -gpu swiftshader > emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          adb install app-debug.apk
+          adb shell airplane-mode enable || adb shell cmd connectivity airplane-mode enable
+          adb shell am start -W -n com.simpleappslab.pdfstudiopro/.MainActivity
+          for attempt in {1..12}; do
+            adb shell uiautomator dump /sdcard/workspace.xml
+            adb pull /sdcard/workspace.xml workspace.xml
+            if grep -q 'Choose PDF' workspace.xml; then break; fi
+            sleep 2
+          done
+          grep -q 'Choose PDF' workspace.xml
+          adb exec-out screencap -p > android-workspace.png
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import xml.etree.ElementTree as ET
+          tree = ET.parse('workspace.xml')
+          button = next(node for node in tree.iter('node') if 'Choose PDF' in (node.get('text'), node.get('content-desc')))
+          x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.get('bounds')))
+          subprocess.run(['adb', 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)], check=True)
+          PY
+          for attempt in {1..10}; do
+            adb shell dumpsys activity activities > activities.txt
+            if grep -Ei 'topResumedActivity.*documentsui|ResumedActivity.*documentsui' activities.txt; then
+              adb exec-out screencap -p > android-file-picker.png
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Android-test-evidence
+          path: |
+            emulator.log
+            workspace.xml
+            activities.txt
+            android-*.png
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46452330377
+          name: PDF-Studio-Pro-iOS-Simulator
+      - name: Install and launch the iOS simulator app
+        shell: bash
+        run: |
+          ditto -x -k PDF-Studio-Pro-iOS-Simulator.zip .
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if ".iOS-" in k for x in d[k] if x["name"].startswith("iPhone")))') 
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+          xcrun simctl install "$device" App.app
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' App.app/Info.plist)
+          launch=$(xcrun simctl launch "$device" "$bundle")
+          echo "$launch"
+          pid=${launch##*: }
+          sleep 8
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot ios-workspace.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iOS-test-evidence
+          path: ios-workspace.png

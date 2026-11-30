@@ -291,3 +291,10 @@ body[data-dark] #pdf-app {
   #pdf-app .workspace-rail button.primary { background: var(--brand); color: #fff; }
   #pdf-app .pdf-controls { grid-template-columns: auto minmax(28px, auto) auto minmax(0, 1fr) auto; }
 }
+
+.studio-header .pdf-mark {
+  display: block;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: 0 0 0 1px #6350df35, 0 2px 5px #261a7526;
+}

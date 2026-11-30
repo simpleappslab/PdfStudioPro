@@ -31,6 +31,9 @@ await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs'].map(n
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
+const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="mark-bg" x1="6" y1="3" x2="60" y2="67" gradientUnits="userSpaceOnUse"><stop stop-color="#7163F1"/><stop offset="1" stop-color="#3B28A9"/></linearGradient><linearGradient id="mark-sheet" x1="21" y1="14" x2="45" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#DCD6FF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#mark-bg)"/><path d="M10 44 20 14l27 6-7 30a4 4 0 0 1-5 3l-22-4a4 4 0 0 1-3-5Z" fill="#BAADFF" fill-opacity=".55"/><path d="M22 13h15l11 11v22a5 5 0 0 1-5 5H22a5 5 0 0 1-5-5V18a5 5 0 0 1 5-5Z" fill="url(#mark-sheet)"/><path d="M37 13v8a3 3 0 0 0 3 3h8L37 13Z" fill="#B6AAFF"/><path d="M24 37c2-1 4-2 6-5l4-5 4 7 4 3" stroke="#533AC9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 43h15" stroke="#A397E9" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="36" r="2" fill="#7962F6"/></svg>';
+await writeFile(path.join(output, 'assets', 'pdf-studio-mark.svg'), logo + '\n');
+
 const glyphs = {
   "open": "<path d=\"M3 18V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v2M3 18l3-7h15l-3 7H3Z\"/>",
   "save": "<path d=\"M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4\"/>",
@@ -67,7 +70,8 @@ const replacements = [
   ['<button data-op="undo">Undo</button>', '<button data-op="undo" aria-label="Undo" title="Undo">' + icon('undo') + '</button>'],
   ['<button data-op="redo">Redo</button>', '<button data-op="redo" aria-label="Redo" title="Redo">' + icon('redo') + '</button>'],
   ['<span id="document-state"></span>', '<span id="document-state"></span>\n    ' + fileActions],
-  ['    <a href="index.html">← Notes</a>', '    <span class="pdf-mark" aria-hidden="true">PDF</span>'],
+  ['    <a href="index.html">← Notes</a>', '    <img class="pdf-mark" src="assets/pdf-studio-mark.svg" alt="" width="40" height="40">'],
+  ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <script defer src="workspace.js"></script>'],
   ['  <div class="pdf-body">', '  <div class="pdf-body">\n    ' + rail],

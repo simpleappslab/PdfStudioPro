@@ -1,0 +1,85 @@
+#pdf-app {
+  font-size: 14px;
+}
+
+.studio-header {
+  min-height: 64px;
+  background: var(--surface);
+  gap: 12px;
+}
+
+.studio-header h1 {
+  font-size: clamp(18px, 2vw, 23px);
+  letter-spacing: -.035em;
+  margin: 0;
+}
+
+.pdf-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+#pdf-app .studio-header #theme { margin-left: auto; }
+.studio-header .local-label + #theme { margin-left: 0; }
+#pdf-app :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#pdf-app button { font-weight: 600; }
+.studio-toolbar { background: var(--bg); }
+.pdf-options summary:hover { color: var(--accent-strong); }
+.pdf-options details[open] > summary { color: var(--accent-strong); }
+
+#empty:not([hidden]) {
+  width: min(100%, 430px);
+  margin: clamp(12px, 8vh, 88px) auto 16px;
+  padding: clamp(18px, 5vw, 38px);
+  border: 1px dashed var(--accent);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+#empty .pdf-mark { margin: 0 auto 14px; }
+#empty h2 { margin: 0 0 8px; font-size: clamp(20px, 3vw, 28px); letter-spacing: -.035em; }
+#empty p { margin: 0 0 18px; line-height: 1.55; }
+#pdf-app #empty-open { min-height: 44px; padding-inline: 18px; }
+
+@media (max-width: 900px) {
+  .studio-header { min-height: 56px; gap: 8px; }
+  .studio-header h1 { margin-right: auto; }
+  .studio-header .pdf-mark { width: 34px; height: 34px; border-radius: 10px; }
+  #pdf-app .studio-header #theme { margin-left: 0; }
+  .pdf-controls { display: grid; grid-template-columns: auto minmax(30px, auto) auto minmax(0, 1fr) auto auto; }
+  .pdf-controls #search { grid-column: 1 / -2; width: 100%; min-width: 0; margin: 0; }
+  .pdf-controls #find { grid-column: -2 / -1; }
+  .pdf-controls :is(#mobile-pages, #mobile-tools)[aria-expanded="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  #pdf-app .pdf-body aside {
+    border-radius: 18px 18px 0 0;
+    padding: 12px 14px;
+    max-height: min(82%, 55dvh);
+    box-shadow: 0 -12px 32px #0003;
+  }
+}
+
+@media (max-width: 390px) {
+  .pdf-controls { grid-template-columns: auto minmax(26px, auto) auto minmax(0, 1fr) auto auto; gap: 4px; }
+  .pdf-controls select { width: 100%; }
+  .pdf-controls #position { min-width: 26px; }
+  #pdf-app .pdf-controls button { padding-inline: 6px; }
+}
+
+@media (pointer: coarse) {
+  .drop-hint { display: none; }
+}

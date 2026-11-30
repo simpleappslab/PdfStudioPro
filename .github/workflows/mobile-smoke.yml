@@ -21,8 +21,10 @@ jobs:
         run: |
           sudo chown "$USER" /dev/kvm
           image='system-images;android-35;google_apis;x86_64'
-          sdkmanager --install emulator "$image"
-          printf 'no\n' | avdmanager create avd -n pdf-test -k "$image"
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' | sort -Vr | head -1)
+          test -x "$sdkmanager"
+          "$sdkmanager" --install emulator "$image"
+          printf 'no\n' | "${sdkmanager%/*}/avdmanager" create avd -n pdf-test -k "$image"
           "$ANDROID_HOME/emulator/emulator" -avd pdf-test -no-window -no-audio -no-snapshot -gpu swiftshader > emulator.log 2>&1 &
           adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'

@@ -27,7 +27,7 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -73,7 +73,8 @@ const replacements = [
   ['    <a href="index.html">← Notes</a>', '    <img class="pdf-mark" src="assets/pdf-studio-mark.svg" alt="" width="40" height="40">'],
   ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
-  ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <script defer src="workspace.js"></script>'],
+  ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <link rel="stylesheet" href="pro-tools.css">\n  <script defer src="workspace.js"></script>'],
+  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>'],
   ['  <div class="pdf-body">', '  <div class="pdf-body">\n    ' + rail],
   ['        <button class="mobile-only" id="mobile-pages" aria-controls="page-sidebar" aria-expanded="false">Pages</button>\n', ''],
   ['        <button class="mobile-only" id="mobile-tools" aria-controls="document-tools" aria-expanded="false">Tools</button>\n', ''],
@@ -113,6 +114,20 @@ await writeFile(enginePath, replaceChecked(engine, [
   ["    if (error?.name !== 'AbortError') status(error?.message || 'The PDF operation failed.');",
     "    if (error?.name !== 'AbortError') {\n      const message = error?.message || 'The PDF operation failed.';\n      status(message);\n      " + operationEvent + " { error: String(message) } }));\n    }"],
   ["$('open').onclick = () => void run", "document.querySelector('#workspace-sample').addEventListener('click', () => void run(async () => {\n  if (!confirmReplacement()) return;\n  const { makeSamplePdf } = await import('./sample-document.mjs');\n  const bytes = await makeSamplePdf(lib);\n  await openFile(new File([bytes], 'Northline Studio - Invoice 1042.pdf', { type: 'application/pdf' }));\n}));\n\n$('open').onclick = () => void run"],
+  // Expose a narrow bridge so the Pro tools module can read and replace the open document.
+  ["window.addEventListener('beforeunload', event => {",
+    `globalThis.PDFStudioBridge = Object.freeze({
+  lib, core, engine,
+  get ready() { return Boolean(current && viewer); },
+  get busy() { return busy; },
+  get data() { return current.data; },
+  get encrypted() { return Boolean(current?.password); },
+  get page() { return page; },
+  get viewer() { return viewer; },
+  get name() { return stem(); },
+  change, run, status, download,
+});
+window.addEventListener('beforeunload', event => {`],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));

@@ -5,6 +5,9 @@ import {
 } from './home-core.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
+import {
+  cloudReady, cloudEnabled, openRequest, openOfficeConvert, convertDroppedOffice, trackerSection, onTrackerChange, hasWaiting, OFFICE_ACCEPT,
+} from './requests.mjs';
 
 const app = document.getElementById('pdf-app');
 const body = document.querySelector('.pdf-body');
@@ -50,6 +53,8 @@ const GLYPHS = {
   close: 'M6 6l12 12M18 6 6 18',
   check: 'm5 12 5 5 9-10',
   certify: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5ZM12 14v3',
+  send: 'M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z',
+  office: 'M14 3H6v18h12V7ZM14 3v4h4M9 12l1.5 5L12 13l1.5 4L15 12',
   palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.7-.4-1.1.4-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-10-9-10ZM7.5 11h.01M10 7h.01M15 7h.01',
 };
 function icon(name, size = 20) {
@@ -252,10 +257,14 @@ const ACTIONS = [
     run: withDocument(() => { showToolsPanel(); click('[data-tool="signature"]:not([aria-pressed="true"])'); })},
   {id: 'certify', label: 'Sign with digital ID', note: 'Certificate seal, tamper-evident', icon: 'certify', keywords: 'certificate p12 pfx digital id pades seal',
     run: withDocument(() => openSigning())},
+  {id: 'request', label: 'Request signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'esign e-signature send others envelope docusign', cloud: true,
+    run: withDocument(() => openRequest())},
   {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
     run: () => openScanner()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
     run: withDocument(openConvert)},
+  {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: true,
+    run: () => { showHome(false); void openOfficeConvert(); }},
   {id: 'compress', label: 'Compress', note: 'Smaller for email', icon: 'compress', keywords: 'reduce size optimise optimize',
     run: withDocument(() => { showToolsPanel(); const select = document.getElementById('compression'); revealDetails(select); select?.focus(); })},
   {id: 'merge', label: 'Merge', note: 'Combine PDFs into one', icon: 'merge', keywords: 'combine join',
@@ -264,11 +273,13 @@ const ACTIONS = [
     run: withDocument(() => click('[data-op="compare"]'))},
 ];
 
+const availableActions = () => ACTIONS.filter(action => !action.cloud || cloudEnabled);
+
 function commands() {
   const ready = Boolean(bridge()?.ready);
   return [
     {label: 'Open a PDF', keywords: 'file browse', hint: 'Ctrl O', run: () => { showHome(false); choosePdf(); }},
-    ...ACTIONS.map(action => ({label: action.label, keywords: action.keywords + ' ' + action.note, run: action.run})),
+    ...availableActions().map(action => ({label: action.label, keywords: action.keywords + ' ' + action.note, run: action.run})),
     {label: 'Batch', keywords: 'bulk many same change files', run: () => { showHome(false); click('#open-batch'); }},
     {label: 'Photos to PDF', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
     {label: 'Go to Home', keywords: 'start today dashboard recent', run: () => showHome(true)},
@@ -360,7 +371,7 @@ function renderHome() {
 
   const actions = el('section', {class: 'home-section', 'aria-labelledby': 'home-actions-title'},
     el('h3', {id: 'home-actions-title', text: 'Do something'}),
-    el('div', {class: 'home-actions'}, ...ACTIONS.map(action =>
+    el('div', {class: 'home-actions', 'data-count': String(availableActions().length)}, ...availableActions().map(action =>
       el('button', {type: 'button', class: 'home-action', 'data-action': action.id, onclick: action.run},
         icon(action.icon, 22), el('strong', {text: action.label}), el('span', {text: action.note})))));
 
@@ -384,7 +395,9 @@ function renderHome() {
       ...themeChoices.map(theme => el('button', {type: 'button', 'data-theme-choice': theme.id, 'aria-pressed': String(theme.id === themePreference), onclick: () => setTheme(theme.id)},
         el('span', {class: 'theme-chip', 'data-chip': theme.id}), theme.name))));
 
-  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, actions, files, themes));
+  const tracker = trackerSection(relativeTime);
+  const sections = hasWaiting() ? [tracker, actions] : [actions, tracker];
+  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, ...sections, files, themes));
 }
 
 new MutationObserver(() => showHome(!emptyState.hidden))
@@ -394,11 +407,17 @@ home.addEventListener('dragover', event => {
   if ([...event.dataTransfer.items].some(item => item.kind === 'file')) event.preventDefault();
 });
 home.addEventListener('drop', event => {
-  const file = [...event.dataTransfer.files].find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
-  if (!file) return;
+  const files = [...event.dataTransfer.files];
+  const file = files.find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
+  const officeTypes = new RegExp('(' + OFFICE_ACCEPT.replace(/\./g, '\\.').replace(/,/g, '|') + ')$', 'i');
+  const office = cloudEnabled && files.find(item => officeTypes.test(item.name));
+  if (!file && !office) return;
   event.preventDefault();
-  bridge()?.open(file);
+  if (file) bridge()?.open(file);
+  else void convertDroppedOffice(office);
 });
+onTrackerChange(() => renderHome());
+cloudReady.then(enabled => { if (enabled) renderHome(); });
 
 app.addEventListener('pdf-opened', ({detail}) => {
   markActive();

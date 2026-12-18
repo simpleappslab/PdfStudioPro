@@ -27,9 +27,29 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
+
+// Cloud features (signature requests, Office to PDF) switch on when the build knows the Supabase
+// project: from the PDFSTUDIO_SUPABASE_URL and PDFSTUDIO_SUPABASE_KEY variables, or ui/cloud.config.json.
+// The key is the public anon or publishable key, which is safe to ship in the page.
+const localCloud = await readFile(new URL('cloud.config.json', uiDirectory), 'utf8').then(JSON.parse).catch(() => ({}));
+const supabaseUrl = (process.env.PDFSTUDIO_SUPABASE_URL || localCloud.supabaseUrl || '').trim().replace(/\/+$/, '');
+const supabaseKey = (process.env.PDFSTUDIO_SUPABASE_KEY || localCloud.supabaseKey || '').trim();
+let cloudOrigin = null;
+if (supabaseUrl) {
+  const url = new URL(supabaseUrl);
+  const local = url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !local) throw Error('PDFSTUDIO_SUPABASE_URL must start with https://');
+  if (!supabaseKey) throw Error('Set PDFSTUDIO_SUPABASE_KEY to the project\'s anon or publishable key.');
+  if (/service_role|sb_secret_/.test(supabaseKey) || /"role":"service_role"/.test(Buffer.from(supabaseKey.split('.')[1] || '', 'base64').toString())) {
+    throw Error('PDFSTUDIO_SUPABASE_KEY is a secret key. Use the anon or publishable key instead.');
+  }
+  cloudOrigin = url.origin;
+}
+await writeFile(path.join(output, 'cloud.json'), JSON.stringify(cloudOrigin ? {supabaseUrl, supabaseKey} : {}) + '\n');
+const allowCloud = html => cloudOrigin ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + cloudOrigin]]) : html;
 
 // node-forge (BSD-3-Clause) powers digital ID signing; installed by the root package.json.
 const forgeDirectory = new URL('../node_modules/node-forge/', import.meta.url);
@@ -109,7 +129,8 @@ function replaceChecked(source, changes) {
 }
 
 const page = await readFile('dist/pdf-studio.html', 'utf8');
-await writeFile(path.join(output, 'index.html'), replaceChecked(page, replacements));
+await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, replacements)));
+await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 const enginePath = path.join(output, 'pdf-studio.mjs');
 const engine = await readFile(enginePath, 'utf8');

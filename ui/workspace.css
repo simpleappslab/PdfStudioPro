@@ -753,3 +753,103 @@ body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { back
 .sign-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid var(--border); }
 #pdf-app .sign-actions button { min-height: 44px; padding: 0 18px; }
 @media (max-width: 600px) { .sign-grid { grid-template-columns: 1fr; } }
+
+/* ---- Cloud: sign-in, signature requests, tracker, Office to PDF ---------- */
+#pdf-app :is(#account-dialog, #office-dialog) { width: min(480px, calc(100vw - 24px)); padding: 0; }
+#pdf-app #account-dialog .sign-step input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+#pdf-app #account-code { font-size: 22px; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.account-code { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.office-progress { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 6px 0 4px; visibility: hidden; }
+#office-dialog[data-busy] .office-progress { visibility: visible; }
+.office-progress span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--accent); animation: office-slide 1.3s ease-in-out infinite; }
+@keyframes office-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+#pdf-app #request-dialog { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; display: none; }
+#pdf-app #request-dialog[open] { display: flex; flex-direction: column; }
+#pdf-app #request-dialog[data-wide] { width: min(1100px, calc(100vw - 24px)); height: calc(100vh - 32px); }
+.request-head { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.request-head h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; white-space: nowrap; }
+#pdf-app .request-close { margin-left: auto; width: 40px; min-height: 40px; padding: 0; border: 0; background: none; font-size: 24px; }
+.request-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; font-weight: 600; }
+.request-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; }
+.request-steps li span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); font-size: 12px; }
+.request-steps li[aria-current] { background: var(--accent-soft); color: var(--accent-strong); }
+.request-steps li[aria-current] span, .request-steps li[data-done] span { background: var(--accent); color: var(--on-brand); }
+.request-body { flex: 1; min-height: 0; overflow: auto; }
+.request-panel { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; }
+.request-panel h3 { margin: 0 0 4px; font-size: 16px; }
+.request-panel h4 { margin: 10px 0 0; font-size: 14px; }
+.request-panel > label { font-weight: 600; margin-top: 6px; }
+#pdf-app .request-panel :is(input:not([type="checkbox"]), textarea) { min-height: 42px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); width: 100%; }
+.request-people { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.request-person { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.request-order { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-brand); font-weight: 700; font-size: 13px; }
+.request-dot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.request-person-inputs { flex: 1; display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; min-width: 0; }
+.request-person-tools { display: flex; gap: 2px; }
+#pdf-app .request-person-tools button { width: 36px; min-height: 36px; padding: 0; border: 0; background: none; font-size: 16px; }
+#pdf-app .request-person-tools button:disabled { opacity: .3; }
+.request-row { display: flex; align-items: center; gap: 12px; }
+#pdf-app .request-add { min-height: 40px; padding: 0 14px; border-style: dashed; }
+.request-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; font-weight: 500 !important; }
+.request-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
+.request-fields { flex-direction: row; align-items: stretch; gap: 16px; height: 100%; padding: 0; }
+.request-fields-bar { flex: none; width: 240px; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-right: 1px solid var(--border); overflow: auto; }
+.request-signer-picker, .request-tools { display: flex; flex-direction: column; gap: 6px; }
+#pdf-app :is(.request-signer-picker, .request-tools) button { display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 38px; padding: 0 12px; border-radius: 10px; text-align: left; }
+#pdf-app :is(.request-signer-picker, .request-tools) button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.request-tools { display: grid; grid-template-columns: 1fr 1fr; }
+.request-pages { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; background: var(--surface-2); }
+.request-page { position: relative; flex: none; background: #fff; box-shadow: 0 6px 20px #10143018; cursor: crosshair; }
+.request-page canvas { display: block; }
+.request-page-number { position: absolute; right: 8px; bottom: -22px; color: var(--muted); font-size: 12px; }
+.request-field {
+  position: absolute; display: flex; align-items: center; padding: 0 6px; border: 2px solid var(--signer); border-radius: 6px;
+  background: color-mix(in srgb, var(--signer) 16%, #ffffffcc); color: #141833; font-size: 11px; font-weight: 700; cursor: move; touch-action: none; user-select: none;
+}
+.request-field:focus-visible { outline: 3px solid var(--signer); outline-offset: 2px; }
+.request-field-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+#pdf-app .request-field-remove { position: absolute; top: -12px; right: -12px; display: grid; place-items: center; width: 22px; min-height: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--signer); color: #fff; font-size: 14px; line-height: 1; opacity: 0; }
+.request-field:is(:hover, :focus-within) .request-field-remove { opacity: 1; }
+.request-field-resize { position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px; border-radius: 3px; background: var(--signer); cursor: nwse-resize; }
+.request-field[data-kind="checkbox"] .request-field-label { display: none; }
+.request-summary { margin: 0; padding-left: 20px; color: var(--muted); }
+.request-done { align-items: center; text-align: center; padding: 40px 24px; }
+.request-done-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: var(--on-brand); font-size: 32px; font-weight: 700; }
+.request-done p { margin: 0; max-width: 420px; }
+#request-dialog .sign-actions { align-items: center; }
+#request-dialog .sign-actions .sign-error { margin: 0 auto 0 0; }
+@media (pointer: coarse) { #pdf-app .request-field-remove { opacity: 1; } .request-field-resize { width: 18px; height: 18px; } }
+@media (max-width: 760px) {
+  .request-head { flex-wrap: wrap; gap: 8px; }
+  .request-steps { order: 3; width: 100%; }
+  .request-person-inputs { grid-template-columns: 1fr; }
+  .request-fields { flex-direction: column; }
+  .request-fields-bar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 10px 12px; }
+  .request-fields-bar .sign-note { display: none; }
+  .request-signer-picker, .request-tools { flex-direction: row; overflow-x: auto; display: flex; }
+  #pdf-app :is(.request-signer-picker, .request-tools) button { flex: none; }
+  #pdf-app #request-dialog[data-wide] { width: 100vw; height: 100dvh; max-height: 100dvh; max-width: 100vw; border-radius: 0; }
+}
+
+.home-actions[data-count="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .home-actions[data-count="10"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .home-actions[data-count="10"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.home-section-head .sign-link { min-height: 0; padding: 0; font-size: 13px; }
+.home-empty { margin: 0; padding: 16px; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); }
+.home-requests { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-request { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.home-request-text { display: flex; flex-direction: column; min-width: 0; }
+.home-request-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.home-request-text span { color: var(--muted); font-size: 13px; }
+.home-request-badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent-strong); white-space: nowrap; }
+.home-request[data-tone="done"] .home-request-badge { background: #dcf5e9; color: #0d6b47; }
+.home-request[data-tone="stopped"] .home-request-badge { background: var(--surface-2); color: var(--muted); }
+body:is([data-theme="dark"], [data-theme="ocean"]) .home-request[data-tone="done"] .home-request-badge { background: #12402f; color: #8ff0c4; }
+.home-request-actions { display: flex; align-items: center; gap: 8px; }
+#pdf-app .home-request-actions button:not(.sign-link) { min-height: 36px; padding: 0 12px; }
+@media (max-width: 600px) {
+  .home-request { grid-template-columns: 1fr auto; }
+  .home-request-actions { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .office-progress span { animation: none; width: 100%; } }

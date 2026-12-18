@@ -40,3 +40,17 @@ Licence keys are Ed25519-signed and checked offline, so the app still needs no s
 ## Tests
 
 `npm install && npm test` runs the unit tests for the Pro and Home helpers.
+
+## Request signatures and Office to PDF
+
+**Request signatures** sends the open PDF to one or more people by email. The sender adds signers,
+places signature, initials, date, name, text and checkbox fields (a signature and date for each
+person are placed for them), and chooses whether people sign in order. Signers open `sign.html`
+from the email, draw or type their signature and finish; no account is needed. When everyone has
+signed, all of them get the completed PDF with a certificate of completion page. **Waiting on
+others** on Home shows each request, with Remind, Cancel and Open signed PDF.
+
+**Office to PDF** turns Word, Excel, PowerPoint and OpenDocument files into PDFs and opens the result.
+
+Both use a free-tier backend (Supabase, Resend and Gotenberg on Cloud Run) and stay hidden until it
+is set up. Setup steps are in [backend/README.md](backend/README.md).

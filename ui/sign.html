@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; font-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Review and sign · PDF Studio Pro</title>
+  <link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">
+  <link rel="stylesheet" href="sign-page.css">
+  <script type="module" src="sign-page.mjs"></script>
+</head>
+<body>
+  <header class="bar">
+    <img src="assets/pdf-studio-mark.svg" alt="" width="32" height="32">
+    <div class="bar-title">
+      <strong id="doc-title">Loading…</strong>
+      <span id="doc-sender"></span>
+    </div>
+    <span id="progress" class="progress" hidden></span>
+  </header>
+  <main id="main" aria-live="polite">
+    <section id="message" class="card center">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Opening the document…</p>
+    </section>
+  </main>
+  <div id="action-bar" class="action-bar" hidden>
+    <button id="decline" type="button" class="link">Decline</button>
+    <button id="next-field" type="button">Next field</button>
+    <button id="finish" type="button" class="primary" disabled>Finish</button>
+  </div>
+  <dialog id="pad" aria-labelledby="pad-title">
+    <h2 id="pad-title">Your signature</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-draw" aria-selected="true" aria-controls="pad-draw">Draw</button>
+      <button type="button" role="tab" id="tab-type" aria-selected="false" aria-controls="pad-type">Type</button>
+    </div>
+    <div id="pad-draw" role="tabpanel" aria-labelledby="tab-draw">
+      <canvas id="pad-canvas" aria-label="Draw your signature here"></canvas>
+      <button type="button" id="pad-clear" class="link">Clear</button>
+    </div>
+    <div id="pad-type" role="tabpanel" aria-labelledby="tab-type" hidden>
+      <label for="pad-text">Type your name</label>
+      <input id="pad-text" maxlength="60" autocomplete="name">
+      <canvas id="pad-preview" aria-hidden="true"></canvas>
+    </div>
+    <p class="fine">By adopting this signature, you agree it is the legal equivalent of your handwritten signature on this document.</p>
+    <div class="dialog-actions">
+      <button type="button" id="pad-cancel">Cancel</button>
+      <button type="button" id="pad-adopt" class="primary">Adopt and sign</button>
+    </div>
+  </dialog>
+  <dialog id="decline-dialog" aria-labelledby="decline-title">
+    <h2 id="decline-title">Decline to sign?</h2>
+    <p>The sender will be told, and nobody else will be asked to sign this copy.</p>
+    <label for="decline-reason">Reason (optional)</label>
+    <textarea id="decline-reason" rows="3" maxlength="500"></textarea>
+    <div class="dialog-actions">
+      <button type="button" id="decline-cancel">Keep signing</button>
+      <button type="button" id="decline-confirm" class="danger">Decline</button>
+    </div>
+  </dialog>
+</body>
+</html>

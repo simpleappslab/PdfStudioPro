@@ -37,6 +37,10 @@ jobs:
           npm test
       - name: Build standalone PDF Studio
         working-directory: source
+        env:
+          # Optional: turn on signature requests and Office to PDF (see backend/README.md).
+          PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
+          PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
         run: |
           npm ci
           npm run build:pdf

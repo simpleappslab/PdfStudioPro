@@ -27,8 +27,34 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
+));
+
+// Cloud features (signature requests, Office to PDF) switch on when the build knows the Supabase
+// project: from the PDFSTUDIO_SUPABASE_URL and PDFSTUDIO_SUPABASE_KEY variables, or ui/cloud.config.json.
+// The key is the public anon or publishable key, which is safe to ship in the page.
+const localCloud = await readFile(new URL('cloud.config.json', uiDirectory), 'utf8').then(JSON.parse).catch(() => ({}));
+const supabaseUrl = (process.env.PDFSTUDIO_SUPABASE_URL || localCloud.supabaseUrl || '').trim().replace(/\/+$/, '');
+const supabaseKey = (process.env.PDFSTUDIO_SUPABASE_KEY || localCloud.supabaseKey || '').trim();
+let cloudOrigin = null;
+if (supabaseUrl) {
+  const url = new URL(supabaseUrl);
+  const local = url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !local) throw Error('PDFSTUDIO_SUPABASE_URL must start with https://');
+  if (!supabaseKey) throw Error('Set PDFSTUDIO_SUPABASE_KEY to the project\'s anon or publishable key.');
+  if (/service_role|sb_secret_/.test(supabaseKey) || /"role":"service_role"/.test(Buffer.from(supabaseKey.split('.')[1] || '', 'base64').toString())) {
+    throw Error('PDFSTUDIO_SUPABASE_KEY is a secret key. Use the anon or publishable key instead.');
+  }
+  cloudOrigin = url.origin;
+}
+await writeFile(path.join(output, 'cloud.json'), JSON.stringify(cloudOrigin ? {supabaseUrl, supabaseKey} : {}) + '\n');
+const allowCloud = html => cloudOrigin ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + cloudOrigin]]) : html;
+
+// node-forge (BSD-3-Clause) powers digital ID signing; installed by the root package.json.
+const forgeDirectory = new URL('../node_modules/node-forge/', import.meta.url);
+await Promise.all([['dist/forge.min.js', 'forge.min.js'], ['dist/prime.worker.min.js', 'prime.worker.min.js'], ['LICENSE', 'LICENSE-node-forge.txt']].map(([from, to]) =>
+  cp(new URL(from, forgeDirectory), path.join(output, 'vendor', to))
 ));
 
 const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="mark-bg" x1="6" y1="3" x2="60" y2="67" gradientUnits="userSpaceOnUse"><stop stop-color="#7163F1"/><stop offset="1" stop-color="#3B28A9"/></linearGradient><linearGradient id="mark-sheet" x1="21" y1="14" x2="45" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#DCD6FF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#mark-bg)"/><path d="M10 44 20 14l27 6-7 30a4 4 0 0 1-5 3l-22-4a4 4 0 0 1-3-5Z" fill="#BAADFF" fill-opacity=".55"/><path d="M22 13h15l11 11v22a5 5 0 0 1-5 5H22a5 5 0 0 1-5-5V18a5 5 0 0 1 5-5Z" fill="url(#mark-sheet)"/><path d="M37 13v8a3 3 0 0 0 3 3h8L37 13Z" fill="#B6AAFF"/><path d="M24 37c2-1 4-2 6-5l4-5 4 7 4 3" stroke="#533AC9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 43h15" stroke="#A397E9" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="36" r="2" fill="#7962F6"/></svg>';
@@ -74,7 +100,7 @@ const replacements = [
   ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <link rel="stylesheet" href="pro-tools.css">\n  <script defer src="workspace.js"></script>'],
-  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>'],
+  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>\n  <script type="module" src="home.mjs"></script>'],
   ['  <div class="pdf-body">', '  <div class="pdf-body">\n    ' + rail],
   ['        <button class="mobile-only" id="mobile-pages" aria-controls="page-sidebar" aria-expanded="false">Pages</button>\n', ''],
   ['        <button class="mobile-only" id="mobile-tools" aria-controls="document-tools" aria-expanded="false">Tools</button>\n', ''],
@@ -103,7 +129,8 @@ function replaceChecked(source, changes) {
 }
 
 const page = await readFile('dist/pdf-studio.html', 'utf8');
-await writeFile(path.join(output, 'index.html'), replaceChecked(page, replacements));
+await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, replacements)));
+await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 const enginePath = path.join(output, 'pdf-studio.mjs');
 const engine = await readFile(enginePath, 'utf8');
@@ -126,8 +153,15 @@ await writeFile(enginePath, replaceChecked(engine, [
   get viewer() { return viewer; },
   get name() { return stem(); },
   change, run, status, download,
+  open: file => run(async () => {
+    if (!confirmReplacement()) return;
+    await openFile(file);
+  }),
 });
 window.addEventListener('beforeunload', event => {`],
+  // Tell the Home screen which file was opened, for recent files and the streak.
+  ['  await replaceDocument(state, file.name, file, handle);\n}',
+    "  await replaceDocument(state, file.name, file, handle);\n  " + operationEvent.replace('pdf-operation', 'pdf-opened') + ' { file } }));\n}'],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));

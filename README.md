@@ -13,6 +13,14 @@ PDF Studio Pro is a private, on-device PDF editor for the web, Android and iOS. 
 
 Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks Pro permanently on that device.
 
+## Home, themes and command bar
+
+`ui/home.mjs` (with pure helpers in `ui/home-core.mjs`) adds:
+
+- A **Home** screen: today's greeting, a daily streak, quick actions (Edit, Fill & sign, Photos to PDF, Convert, Compress, Merge, Compare, Batch) and recent files. Recent files are kept in IndexedDB on the device only (files up to 30 MB; larger ones keep just their name).
+- **Five themes**: Light, Dark, High contrast, Paper and Ocean, plus *Match my device*. Pick one from the theme button in the header, the Home screen or the command bar. Tokens live at the end of `ui/workspace.css`.
+- A **command bar** on Ctrl K / ⌘K that searches every action and theme.
+
 ## Turning on payments
 
 1. Run `npm run license:init`. It writes `license-private.pem` (git-ignored, back it up and keep it secret) and prints a public key.
@@ -23,4 +31,4 @@ Licence keys are Ed25519-signed and checked offline, so the app still needs no s
 
 ## Tests
 
-`npm install && npm test` runs the unit tests for the Pro helpers.
+`npm install && npm test` runs the unit tests for the Pro and Home helpers.

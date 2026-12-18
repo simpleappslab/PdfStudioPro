@@ -27,7 +27,7 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -74,7 +74,7 @@ const replacements = [
   ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <link rel="stylesheet" href="pro-tools.css">\n  <script defer src="workspace.js"></script>'],
-  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>'],
+  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>\n  <script type="module" src="home.mjs"></script>'],
   ['  <div class="pdf-body">', '  <div class="pdf-body">\n    ' + rail],
   ['        <button class="mobile-only" id="mobile-pages" aria-controls="page-sidebar" aria-expanded="false">Pages</button>\n', ''],
   ['        <button class="mobile-only" id="mobile-tools" aria-controls="document-tools" aria-expanded="false">Tools</button>\n', ''],
@@ -126,8 +126,15 @@ await writeFile(enginePath, replaceChecked(engine, [
   get viewer() { return viewer; },
   get name() { return stem(); },
   change, run, status, download,
+  open: file => run(async () => {
+    if (!confirmReplacement()) return;
+    await openFile(file);
+  }),
 });
 window.addEventListener('beforeunload', event => {`],
+  // Tell the Home screen which file was opened, for recent files and the streak.
+  ['  await replaceDocument(state, file.name, file, handle);\n}',
+    "  await replaceDocument(state, file.name, file, handle);\n  " + operationEvent.replace('pdf-operation', 'pdf-opened') + ' { file } }));\n}'],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));

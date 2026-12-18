@@ -65,7 +65,7 @@
   text-decoration: none;
   color: var(--text);
 }
-#pdf-app .pro-buy.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+#pdf-app .pro-buy.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand, #fff); }
 #pdf-app .pro-soon { color: var(--muted); border-style: dashed; }
 #pdf-app .pro-license-title { margin: 8px 0 0; font-size: 14px; }
 #pdf-app #pro-license {

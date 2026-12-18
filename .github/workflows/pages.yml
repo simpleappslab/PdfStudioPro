@@ -31,6 +31,10 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: source/package-lock.json
+      - name: Test Pro tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
       - name: Build standalone PDF Studio
         working-directory: source
         run: |

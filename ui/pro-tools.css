@@ -1,0 +1,86 @@
+/* PDF Studio Pro: premium tools panel and upgrade dialog */
+#pro-tools > summary { display: flex; align-items: center; gap: 8px; }
+.pro-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--brand), #8b5cf6);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+#pdf-app .pro-note { color: var(--muted); margin: 2px 0 6px; }
+#pdf-app .pro-hint { color: var(--muted); font-size: 11px; margin: 0 0 6px; }
+#pdf-app .pdf-options details.pro-group { border-bottom: 0; padding: 4px 0 2px; }
+#pdf-app .pdf-options details.pro-group > summary { font-weight: 600; color: var(--text); }
+#pdf-app .pdf-options .pro-check { display: flex; align-items: center; gap: 8px; }
+#pdf-app .pdf-options .pro-check input { width: auto; }
+#pdf-app .pro-bates-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pdf-app .pro-action { width: 100%; margin-top: 6px; }
+
+#pdf-app .pro-upgrade {
+  margin-left: auto;
+  padding: 7px 14px;
+  border: 0;
+  background: linear-gradient(135deg, var(--brand), #8b5cf6);
+  color: #fff;
+  font-weight: 750;
+  white-space: nowrap;
+}
+#pdf-app .pro-upgrade:hover { filter: brightness(1.08); }
+#pdf-app .pro-upgrade.active { background: var(--accent-soft); color: var(--accent-strong); }
+#pdf-app .pro-upgrade + #theme { margin-left: 0; }
+
+#pdf-app #pro-dialog { width: min(920px, calc(100vw - 32px)); }
+#pdf-app #pro-dialog .modal-head { gap: 12px; }
+#pdf-app #pro-dialog .modal-body p { color: var(--text); }
+#pdf-app .pro-close { padding: 6px 12px; border: 1px solid var(--border); background: var(--bg); }
+#pdf-app .pro-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 8px 0 20px;
+}
+#pdf-app .pro-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+#pdf-app .pro-plan.highlight { border: 2px solid var(--brand); background: var(--bg); box-shadow: var(--shadow); }
+#pdf-app .pro-plan h3 { margin: 0; font-size: 15px; }
+#pdf-app .pro-plan .pro-price { margin: 0; color: var(--muted); font-size: 12px; }
+#pdf-app .pro-plan .pro-price strong { color: var(--text); font-size: 24px; letter-spacing: -.03em; }
+#pdf-app .pro-plan ul { margin: 4px 0 8px; padding-left: 18px; font-size: 12px; line-height: 1.6; flex: 1; }
+#pdf-app .pro-buy, #pdf-app .pro-soon {
+  display: block;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--text);
+}
+#pdf-app .pro-buy.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+#pdf-app .pro-soon { color: var(--muted); border-style: dashed; }
+#pdf-app .pro-license-title { margin: 8px 0 0; font-size: 14px; }
+#pdf-app #pro-license {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font: 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+  resize: vertical;
+}
+#pdf-app #pro-dialog .modal-actions { border: 0; background: none; padding: 10px 0 0; }
+#pdf-app #pro-license-message { min-height: 1.4em; margin: 6px 0 0; }
+
+@media (max-width: 900px) {
+  #pdf-app .pro-upgrade { padding: 6px 10px; font-size: 12px; }
+  #pdf-app .pro-plans { grid-template-columns: 1fr; }
+}

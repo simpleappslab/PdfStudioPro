@@ -725,3 +725,31 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(
 #pdf-app #scanner .scan-save { flex: 1; }
 body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { background: #ffe600; color: #000; }
 @media (prefers-reduced-motion: reduce) { .scan-flash { animation: none; } }
+
+/* ---- Digital ID signing -------------------------------------------------- */
+#pdf-app #sign-dialog { width: min(560px, calc(100vw - 24px)); padding: 0; }
+.sign-head { padding: 22px 24px 6px; }
+.sign-head h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; }
+.sign-head p, .sign-note { margin: 0; color: var(--muted); }
+.sign-step { display: flex; flex-direction: column; gap: 6px; padding: 12px 24px; }
+.sign-step h3 { margin: 4px 0; font-size: 15px; }
+.sign-step label { font-weight: 600; margin-top: 6px; }
+#pdf-app .sign-step :is(input:not([type="file"]), select) { min-height: 42px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+#pdf-app .sign-step input[type="file"] { min-height: 42px; }
+#pdf-app .sign-step > button { align-self: flex-start; margin-top: 8px; min-height: 42px; padding: 0 16px; }
+.sign-test { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.sign-test summary { font-weight: 650; color: var(--accent-strong); cursor: pointer; }
+.sign-test[open] { display: flex; flex-direction: column; gap: 6px; }
+#pdf-app .sign-test :is(input) { min-height: 42px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+#pdf-app .sign-test > button { align-self: flex-start; margin-top: 8px; min-height: 42px; }
+.sign-id-card { display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
+.sign-id-card strong { font-size: 16px; }
+.sign-id-card span { color: var(--muted); }
+#pdf-app .sign-link { align-self: flex-start; padding: 4px 0; min-height: 32px; border: 0; background: none; color: var(--accent-strong); text-decoration: underline; }
+.sign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.sign-grid label { display: flex; flex-direction: column; gap: 4px; }
+.sign-error { margin: 6px 0 0; color: var(--error); font-weight: 600; }
+.sign-warning { margin: 6px 0 0; color: var(--warning); font-weight: 600; }
+.sign-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid var(--border); }
+#pdf-app .sign-actions button { min-height: 44px; padding: 0 18px; }
+@media (max-width: 600px) { .sign-grid { grid-template-columns: 1fr; } }

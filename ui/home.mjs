@@ -4,6 +4,7 @@ import {
   nextMilestone, greeting, formatSize, relativeTime, mergeRecent, filterCommands,
 } from './home-core.mjs';
 import {openScanner} from './scanner.mjs';
+import {openSigning} from './signing.mjs';
 
 const app = document.getElementById('pdf-app');
 const body = document.querySelector('.pdf-body');
@@ -48,6 +49,7 @@ const GLYPHS = {
   upload: 'M12 16V4M6 10l6-6 6 6M4 20h16',
   close: 'M6 6l12 12M18 6 6 18',
   check: 'm5 12 5 5 9-10',
+  certify: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5ZM12 14v3',
   palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.7-.4-1.1.4-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-10-9-10ZM7.5 11h.01M10 7h.01M15 7h.01',
 };
 function icon(name, size = 20) {
@@ -248,6 +250,8 @@ const ACTIONS = [
     run: withDocument(() => {})},
   {id: 'sign', label: 'Fill & sign', note: 'Fill forms and sign yourself', icon: 'sign', keywords: 'signature form',
     run: withDocument(() => { showToolsPanel(); click('[data-tool="signature"]:not([aria-pressed="true"])'); })},
+  {id: 'certify', label: 'Sign with digital ID', note: 'Certificate seal, tamper-evident', icon: 'certify', keywords: 'certificate p12 pfx digital id pades seal',
+    run: withDocument(() => openSigning())},
   {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
     run: () => openScanner()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
@@ -258,8 +262,6 @@ const ACTIONS = [
     run: () => { showHome(false); click('#merge'); }},
   {id: 'compare', label: 'Compare', note: 'Spot changes between versions', icon: 'compare', keywords: 'diff versions',
     run: withDocument(() => click('[data-op="compare"]'))},
-  {id: 'batch', label: 'Batch', note: 'Same change, many files', icon: 'batch', keywords: 'bulk many',
-    run: () => { showHome(false); click('#open-batch'); }},
 ];
 
 function commands() {
@@ -267,6 +269,7 @@ function commands() {
   return [
     {label: 'Open a PDF', keywords: 'file browse', hint: 'Ctrl O', run: () => { showHome(false); choosePdf(); }},
     ...ACTIONS.map(action => ({label: action.label, keywords: action.keywords + ' ' + action.note, run: action.run})),
+    {label: 'Batch', keywords: 'bulk many same change files', run: () => { showHome(false); click('#open-batch'); }},
     {label: 'Photos to PDF', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
     {label: 'Go to Home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     ready && {label: 'Save', keywords: 'download', run: () => click('[data-op="save"]')},

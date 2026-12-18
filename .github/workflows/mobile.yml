@@ -32,6 +32,8 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: source/package-lock.json
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund
       - name: Build bundled PDF workspace
         working-directory: source
         run: |

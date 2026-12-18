@@ -21,6 +21,10 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 - **Five themes**: Light, Dark, High contrast, Paper and Ocean, plus *Match my device*. Pick one from the theme button in the header, the Home screen or the command bar. Tokens live at the end of `ui/workspace.css`.
 - A **command bar** on Ctrl K / ⌘K that searches every action and theme.
 
+## Scanner
+
+`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. Everything happens on the device. The mobile workflow adds the Android `CAMERA` permission and the iOS camera usage text.
+
 ## Turning on payments
 
 1. Run `npm run license:init`. It writes `license-private.pem` (git-ignored, back it up and keep it secret) and prints a public key.

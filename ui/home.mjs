@@ -3,6 +3,7 @@ import {
   THEMES, SYSTEM_THEME, resolveTheme, isDarkTheme, dayKey, recordActiveDay, visibleStreak,
   nextMilestone, greeting, formatSize, relativeTime, mergeRecent, filterCommands,
 } from './home-core.mjs';
+import {openScanner} from './scanner.mjs';
 
 const app = document.getElementById('pdf-app');
 const body = document.querySelector('.pdf-body');
@@ -247,8 +248,8 @@ const ACTIONS = [
     run: withDocument(() => {})},
   {id: 'sign', label: 'Fill & sign', note: 'Fill forms and sign yourself', icon: 'sign', keywords: 'signature form',
     run: withDocument(() => { showToolsPanel(); click('[data-tool="signature"]:not([aria-pressed="true"])'); })},
-  {id: 'scan', label: 'Photos to PDF', note: 'Scans, receipts, whiteboards', icon: 'scan', keywords: 'images camera scan jpg png',
-    run: () => { showHome(false); click('#images'); }},
+  {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
+    run: () => openScanner()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
     run: withDocument(openConvert)},
   {id: 'compress', label: 'Compress', note: 'Smaller for email', icon: 'compress', keywords: 'reduce size optimise optimize',
@@ -266,6 +267,7 @@ function commands() {
   return [
     {label: 'Open a PDF', keywords: 'file browse', hint: 'Ctrl O', run: () => { showHome(false); choosePdf(); }},
     ...ACTIONS.map(action => ({label: action.label, keywords: action.keywords + ' ' + action.note, run: action.run})),
+    {label: 'Photos to PDF', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
     {label: 'Go to Home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     ready && {label: 'Save', keywords: 'download', run: () => click('[data-op="save"]')},
     ready && {label: 'Save as…', keywords: 'download export', run: () => click('[data-op="save-as"]')},

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 permissions:
   contents: read
   pages: write
@@ -23,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: simpleappslab/note-studio-pro
-          ref: 555b75cdc3c39d6782c21e7d358934567b075801
+          ref: main
           path: source
           persist-credentials: false
       - uses: actions/setup-node@v7

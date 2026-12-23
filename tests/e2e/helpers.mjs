@@ -32,6 +32,7 @@ export const PHONE = {viewport: {width: 390, height: 844}, deviceScaleFactor: 2,
 export async function openApp(browser, url, bytes, options = DESKTOP) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
+  page.setDefaultTimeout(12000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.stack));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -62,7 +63,11 @@ export const at = (page, index, x, y) => page.evaluate(([number, px, py]) => {
   const zoom = Number(getComputedStyle(node).getPropertyValue('--zoom'));
   return [box.left + px * zoom, box.top + py * zoom];
 }, [index, x, y]);
-export const tool = (page, name) => page.click(`[data-edit-tool="${name}"]`);
+/** Picks an editing tool. Phones show the strip only while marking up, so there the tool is set directly. */
+export async function tool(page, name) {
+  const button = page.locator(`[data-edit-tool="${name}"]`);
+  if (await button.isVisible()) await button.click(); else await page.evaluate(id => PDFStudioEditor.setTool(id), name);
+}
 
 export async function sample({form = false, pages = 2} = {}) {
   const doc = await lib.PDFDocument.create();

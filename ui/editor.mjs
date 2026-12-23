@@ -259,16 +259,29 @@ function touch(object) {
   scheduleCommit();
 }
 let commitTimer;
+// The engine's own drawing tools lose a stroke when the document changes under them.
+let pressed = false;
+document.addEventListener('pointerdown', event => { pressed = event.target.id === 'markup'; }, true);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { pressed = false; }, true);
 function scheduleCommit() {
   app.toggleAttribute('data-pending', true);
   clearTimeout(commitTimer);
   commitTimer = setTimeout(() => {
-    if (drag || bridge().busy) scheduleCommit();
+    if (drag || pressed || bridge().busy) scheduleCommit();
     else void bridge().run(async () => {});
   }, 450);
 }
 const hasPending = () => removed.length > 0 || pendingForm.size > 0 || objects.some(object => object.dirty) || Boolean(editing);
 
+/** Saves without disturbing redactions that are marked but not yet exported, or an engine tool in use. */
+async function changeQuietly(data) {
+  const studio = bridge();
+  // Keep the list itself, not a copy: a region can be drawn while the save is running.
+  const {tool: engineTool, regions: marked} = studio;
+  await studio.change(data);
+  if (marked.length && marked !== studio.regions) { studio.regions.push(...marked); studio.regionsChanged(); }
+  if (engineTool && engineTool !== 'signature') studio.setTool(engineTool);
+}
 async function commitObjects() {
   const work = objects.filter(object => object.dirty);
   if (!work.length && !removed.length) return;
@@ -292,7 +305,7 @@ async function commitObjects() {
     snapshots.set(data, objects.map(copyObject));
     sameContent(previous, data);
     ownCommit = data;
-    try { await studio.change(data); } finally { ownCommit = null; }
+    try { await changeQuietly(data); } finally { ownCommit = null; }
   } catch (error) {
     if (bridge().data === previous) {
       // Nothing was saved: go back to what the document holds.
@@ -611,7 +624,10 @@ export function setTool(next) {
   app.dispatchEvent(new CustomEvent('pdf-edit-tool', {detail: {tool}}));
 }
 export const getTool = () => tool;
-app.addEventListener('pdf-engine-tool', () => { if (tool !== 'select') setTool('select'); else select(null); });
+app.addEventListener('pdf-engine-tool', () => {
+  if (tool !== 'select') setTool('select'); else select(null);
+  if (hasPending() && !bridge().busy) queueMicrotask(() => void bridge().run(async () => {}));
+});
 
 const GLYPH_MARKS = {check: [[[0, 7], [4, 11], [12, 0]]], cross: [[[0, 0], [10, 10]], [[10, 0], [0, 10]]], dot: [[[0, 0], [.4, .4]]]};
 function placeMark(kind, view, x, y) {
@@ -1185,7 +1201,7 @@ async function commitForm() {
       }
     } catch (error) { failed.push(name + ': ' + error.message); }
   }
-  await studio.change(await doc.save({objectsPerTick: 400}));
+  await changeQuietly(await doc.save({objectsPerTick: 400}));
   if (failed.length) studio.status('Not saved: ' + failed.join(' '));
 }
 function drawForm(view) {

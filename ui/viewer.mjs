@@ -183,11 +183,69 @@ async function drawText(view, pdfPage, token) {
   // A selection in progress survives when the text did not change.
   if (view.text.childElementCount && view.text.textContent === container.textContent && view.text.dataset.mainRotation === container.dataset.mainRotation) return;
   view.divs = layer.textDivs;
-  container.append(el('div', {class: 'endOfContent'}));
   view.text.replaceWith(container);
   view.text = container;
   drawFinds(view);
 }
+
+// Browsers select everything up to the end of a page when a drag crosses blank space, because the text
+// spans are positioned one by one. With a mouse, this app picks the nearest text itself instead.
+function caretNear(x, y) {
+  let best = null, least = Infinity;
+  for (const view of pages) {
+    if (!view.canvas) continue;
+    const box = view.node.getBoundingClientRect();
+    const outside = Math.max(box.top - y, 0, y - box.bottom);
+    if (outside >= least) continue;
+    for (const span of view.divs || []) {
+      if (!span.isConnected || !span.firstChild?.length) continue;
+      const rect = span.getBoundingClientRect();
+      const dx = Math.max(rect.left - x, 0, x - rect.right), dy = Math.max(rect.top - y, 0, y - rect.bottom);
+      // Being on the same line matters more than being close to its end.
+      const distance = view.rotation % 180 ? dx * 6 + dy : dx + dy * 6;
+      if (distance < least) { least = distance; best = {node: span.firstChild, rect}; if (!distance) break; }
+    }
+    if (!least) break;
+  }
+  if (!best) return null;
+  const {node, rect} = best;
+  const cx = Math.min(Math.max(x, rect.left + .5), rect.right - .5), cy = Math.min(Math.max(y, rect.top + 1), rect.bottom - 1);
+  const place = document.caretPositionFromPoint?.(cx, cy);
+  const range = place ? null : document.caretRangeFromPoint?.(cx, cy);
+  if (place?.offsetNode === node) return [node, place.offset];
+  if (range?.startContainer === node) return [node, range.startOffset];
+  return [node, x > (rect.left + rect.right) / 2 ? node.length : 0];
+}
+let textDrag = null;
+reader.addEventListener('mousedown', event => {
+  // Double and triple clicks keep the browser's word and line selection.
+  if (event.button !== 0 || event.detail > 1 || reader.dataset.tool !== 'select' || !event.target.closest?.('.textLayer')) return;
+  const from = caretNear(event.clientX, event.clientY);
+  if (!from) return;
+  event.preventDefault();
+  if (document.activeElement !== document.body) document.activeElement.blur?.();
+  const selection = getSelection();
+  if (event.shiftKey && selection.anchorNode?.parentElement?.closest('.textLayer')) selection.extend(...from);
+  else selection.removeAllRanges();
+  textDrag = {from: event.shiftKey && selection.anchorNode ? [selection.anchorNode, selection.anchorOffset] : from, x: event.clientX, y: event.clientY, moved: false};
+});
+function extendText() {
+  const to = textDrag.moved && textDrag.from[0].isConnected && caretNear(textDrag.x, textDrag.y);
+  if (to) getSelection().setBaseAndExtent(...textDrag.from, ...to);
+}
+window.addEventListener('mousemove', event => {
+  if (!textDrag) return;
+  if (!(event.buttons & 1)) { textDrag = null; return; }
+  if (!textDrag.moved && Math.hypot(event.clientX - textDrag.x, event.clientY - textDrag.y) < 3) return;
+  Object.assign(textDrag, {x: event.clientX, y: event.clientY, moved: true});
+  extendText();
+  const box = paper.getBoundingClientRect();
+  const push = event.clientY > box.bottom - 24 ? 1 : event.clientY < box.top + 24 ? -1 : 0;
+  if (push && !textDrag.timer) textDrag.timer = setInterval(() => { if (!textDrag) return; paper.scrollBy(0, textDrag.push * 14); extendText(); }, 30);
+  textDrag.push = push;
+  if (!push) { clearInterval(textDrag.timer); textDrag.timer = 0; }
+});
+window.addEventListener('mouseup', () => { clearInterval(textDrag?.timer); textDrag = null; });
 
 async function drawLinks(view) {
   const nodes = [];
@@ -308,13 +366,15 @@ paper.addEventListener('scroll', () => {
     const studio = bridge();
     if (pinned || !studio?.ready || studio.busy || reader.hidden) return;
     const index = visibleIndex() + 1;
-    if (index !== studio.page && pages[index - 1]?.pdfPage) makeCurrent(index);
+    if (index === studio.page) return;
+    if (pages[index - 1]?.pdfPage) makeCurrent(index);
+    else pageOf(pages[index - 1]).then(() => { if (!pinned && !studio.busy && visibleIndex() + 1 === index) makeCurrent(index); }).catch(() => {});
   });
 }, {passive: true});
 paper.addEventListener('keydown', () => { pinned = 0; });
 paper.addEventListener('pointerdown', event => {
   const node = event.target.closest?.('.reader-page');
-  if (!node) return;
+  if (!node) { pinned = 0; return; }
   const index = Number(node.dataset.page);
   const studio = bridge();
   if (studio.busy) return;
@@ -332,7 +392,10 @@ export function scrollToPage(index, smooth = false) {
   const view = pages[index - 1];
   if (!view) return;
   pinned = index;
-  paper.scrollTo({top: reader.offsetTop + view.node.offsetTop - 12, behavior: smooth && !reduced.matches ? 'smooth' : 'instant'});
+  const top = reader.offsetTop + view.node.offsetTop - 12;
+  // A long glide past many pages is slow and swallows the reader's own scrolling, so only short hops glide.
+  const near = Math.abs(top - paper.scrollTop) < paper.clientHeight * 2.5;
+  paper.scrollTo({top, behavior: smooth && near && !reduced.matches ? 'smooth' : 'instant'});
 }
 const isShown = view => {
   const box = view.node.getBoundingClientRect(), frame = paper.getBoundingClientRect();

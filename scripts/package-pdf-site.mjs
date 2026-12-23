@@ -194,6 +194,7 @@ function syncPage(index, view) {
   ["  ctx.fillStyle = '#a8353280';\n  if (viewport) {", "  announce('pdf-regions', {});\n  if (false) {"],
   ['  while (undo.length > 5 || undo.reduce((total, item) => total + item.state.data.length, 0) > 100 * 1024 * 1024) {', '  while (undo.length > 60 || undo.reduce((total, item) => total + item.state.data.length, 0) > 200 * 1024 * 1024) {'],
   ["  const next = button.dataset.tool;\n", "  const next = button.dataset.tool;\n    announce('pdf-engine-tool', {tool: next});\n"],
+  ['function renderRegions() {\n', "function renderRegions() {\n  announce('pdf-regions', {});\n"],
   // Pixel exports keep what this app placed on the page, exactly as it is shown.
   ["  await intelligenceOperation(async signal => {\n    const data = await rasterRedact(lib, viewer.numPages, index => renderPixels(index, 2, viewer, signal), selected,", `  await intelligenceOperation(async signal => {
     const {flattenObjects} = await import('./annot-core.mjs');

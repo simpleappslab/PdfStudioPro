@@ -1,7 +1,8 @@
-import test, {before, after} from 'node:test';
+import {describe, test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {serve, launch, openApp, openBytes, sample, settled, objects, documentOf, at, tool, DESKTOP, PHONE} from './helpers.mjs';
 
+describe('app', {concurrency: 4}, () => {
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser.close(); await site?.close(); });
@@ -12,6 +13,10 @@ test('scrolling follows the page, search jumps to a match and zoom keeps the pla
   await page.fill('#page-number', '9');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => PDFStudioBridge.page === 9 && document.querySelector('.reader-page[data-page="9"] .page-canvas'));
+  // A jump to the end, as from the scroll bar, updates the page number too.
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 60000);
+  await page.waitForFunction(() => PDFStudioBridge.page === 12);
   await page.fill('#search', 'heading 4');
   await page.waitForFunction(() => document.querySelector('.page-finds [data-active]') && PDFStudioBridge.page === 4);
   await page.click('#zoom-in');
@@ -88,4 +93,5 @@ test('works offline after the first visit', async () => {
   await page.waitForSelector('.edit-line');
   clean(errors);
   await context.close();
+});
 });

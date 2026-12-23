@@ -1,12 +1,13 @@
-import test, {before, after} from 'node:test';
+import {describe, test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {serve, launch, openApp, sample, settled, objects, pageText, documentOf, at, tool, openBytes, PHONE} from './helpers.mjs';
 
+describe('on-page editing', {concurrency: 4}, () => {
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser.close(); await site.close(); });
-const run = (name, body, options, make = sample) => test(name, {concurrency: true}, async () => {
+const run = (name, body, options, make = sample) => test(name, async () => {
   const app = await openApp(browser, site.url, await make(), options);
   try { await body(app.page, app); assert.deepEqual(app.errors.filter(text => !/Service Worker/.test(text)), []); } finally { await app.context.close(); }
 });
@@ -173,6 +174,7 @@ run('selected text is redacted for good, and other objects stay in the copy', as
   assert.equal(await page.locator('.page-regions span').count(), 1);
   // Draw a second one with the engine's own tool.
   await page.evaluate(() => { for (let node = document.querySelector('[data-tool="redact"]'); node; node = node.parentElement) if (node.tagName === 'DETAILS') node.open = true; document.querySelector('[data-tool="redact"]').click(); });
+  await settled(page);
   await page.mouse.move(...await at(page, 1, 49, 60));
   await page.mouse.down();
   await page.mouse.move(...await at(page, 1, 200, 90), {steps: 5});
@@ -211,4 +213,5 @@ run('notes keep their text and turned pages keep things upright', async page => 
   const box = await page.locator('.obj[data-kind="text"]').boundingBox();
   assert.ok(box.width > box.height * 1.5, 'the text reads across the screen');
   assert.equal(text.r, 270);
+});
 });

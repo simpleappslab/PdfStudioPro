@@ -1,0 +1,275 @@
+// Phone behaviour in the browser, and the phone app's own code with the native side replaced by a recorder.
+// Set APP to mobile/www (after `npm run stage` there) to include the app tests.
+import {describe, test, before, after} from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {serve, launch, openApp, openBytes, sample, settled, at, tool, pageText, documentOf, lib, PHONE} from './helpers.mjs';
+
+const clean = errors => assert.deepEqual(errors.filter(text => !/Service Worker/.test(text)), []);
+const home = page => page.evaluate(() => document.querySelector('#workspace-home').click());
+/** A finger that goes down, moves and lifts, through Chrome's own touch input. */
+async function finger(page, from, to = from, {steps = 8, hold = 0} = {}) {
+  const client = await page.context().newCDPSession(page);
+  const send = (type, points) => client.send('Input.dispatchTouchEvent', {type, touchPoints: points.map(([x, y]) => ({x, y}))});
+  await send('touchStart', [from]);
+  if (hold) await page.waitForTimeout(hold);
+  if (to !== from) for (let step = 1; step <= steps; step++) {
+    await send('touchMove', [[from[0] + (to[0] - from[0]) * step / steps, from[1] + (to[1] - from[1]) * step / steps]]);
+    await page.waitForTimeout(16);
+  }
+  await send('touchEnd', []);
+  await client.detach();
+}
+const middle = async locator => { await locator.scrollIntoViewIfNeeded(); const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+
+describe('phone', {concurrency: 4}, () => {
+let site, browser;
+before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
+after(async () => { await browser.close(); await site?.close(); });
+
+test('recent files: swipe left removes, press and hold shows choices, a tap opens', async () => {
+  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  await openBytes(page, await sample({pages: 3}), 'second.pdf');
+  await home(page);
+  await page.waitForTimeout(400);
+  const row = page.locator('.home-file').nth(1);
+  const face = row.locator('.home-file-open');
+  const spot = await middle(face);
+  await finger(page, spot, spot, {hold: 600});
+  await page.waitForSelector('#action-sheet[open]');
+  assert.equal(await page.locator('#action-sheet-title').textContent(), 'test.pdf');
+  assert.equal(await page.evaluate(() => PDFStudioBack()), true);
+  assert.equal(await page.locator('#action-sheet[open]').count(), 0);
+  assert.equal(await page.evaluate(() => document.querySelector('#pdf-app').hasAttribute('data-home')), true, 'holding must not also open the file');
+  // A scroll that starts on a row leaves it where it is.
+  await finger(page, spot, [spot[0] - 4, spot[1] - 60]);
+  assert.equal(await row.getAttribute('data-open'), null);
+  const again = await middle(face);
+  await finger(page, again, [again[0] - 120, again[1] + 4]);
+  await page.waitForTimeout(300);
+  assert.equal(await row.getAttribute('data-open'), '');
+  await row.locator('.row-remove').tap();
+  assert.deepEqual(await page.locator('.home-file-open strong').allTextContents(), ['second.pdf']);
+  await page.locator('.home-file-open').tap();
+  await page.waitForFunction(() => !document.querySelector('#pdf-app').hasAttribute('data-home'));
+  clean(errors);
+  await context.close();
+});
+
+test('back closes one thing at a time and ends on Home', async () => {
+  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const back = () => page.evaluate(() => PDFStudioBack());
+  const state = () => page.evaluate(() => { const app = document.querySelector('#pdf-app'); return [app.dataset.panel || '', app.hasAttribute('data-markup'), app.hasAttribute('data-search'), app.hasAttribute('data-home')]; });
+  await page.click('#dock-markup');
+  await page.click('#mobile-tools');
+  await page.click('[data-tool-entry="compress"]');
+  assert.equal(await page.locator('#document-tools').getAttribute('data-view'), 'tool');
+  await back();
+  assert.equal(await page.locator('#document-tools').getAttribute('data-view'), 'menu');
+  await back();
+  assert.deepEqual(await state(), ['', true, false, false]);
+  await back();
+  assert.deepEqual(await state(), ['', false, false, false]);
+  await page.click('#shell-more');
+  await back();
+  assert.equal(await page.locator('#shell-menu').isVisible(), false);
+  await back();
+  assert.deepEqual(await state(), ['', false, false, true]);
+  assert.equal(await back(), false);
+  clean(errors);
+  await context.close();
+});
+
+test('double tap zooms to that spot and back', async () => {
+  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const scale = () => page.evaluate(() => Number(getComputedStyle(document.querySelector('.reader-page')).getPropertyValue('--zoom')));
+  const fit = await scale();
+  const spot = await at(page, 1, 200, 300);
+  // Fixed times, so that a busy computer does not turn a double tap into two single ones.
+  const client = await context.newCDPSession(page);
+  const twice = async () => {
+    const start = Date.now() / 1000;
+    for (const [type, time] of [['touchStart', 0], ['touchEnd', .05], ['touchStart', .15], ['touchEnd', .2]]) {
+      await client.send('Input.dispatchTouchEvent', {type, timestamp: start + time, touchPoints: type === 'touchStart' ? [{x: spot[0], y: spot[1]}] : []});
+    }
+    await page.waitForTimeout(300);
+  };
+  await twice();
+  assert.ok(Math.abs(await scale() / fit - 2.2) < .05, 'zoom ' + await scale() / fit);
+  await page.waitForTimeout(400);
+  await twice();
+  assert.ok(Math.abs(await scale() - fit) < .01);
+  clean(errors);
+  await context.close();
+});
+
+test('Continue reopens the version saved last', async () => {
+  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  // Phones without file handles download a copy, as Safari does.
+  await page.evaluate(() => { delete window.showSaveFilePicker; });
+  await tool(page, 'text');
+  await page.mouse.click(...await at(page, 1, 200, 300));
+  await page.keyboard.type('Saved words');
+  await page.keyboard.press('Escape');
+  await settled(page);
+  const download = page.waitForEvent('download');
+  await page.click('#shell-save');
+  await download;
+  await page.waitForFunction(() => !PDFStudioBridge.busy && !PDFStudioBridge.dirty);
+  await openBytes(page, await sample({pages: 3}), 'other.pdf');
+  await home(page);
+  await page.locator('.home-file-open', {hasText: 'test.pdf'}).tap();
+  await page.waitForFunction(() => PDFStudioBridge.filename === 'test.pdf' && !PDFStudioBridge.busy);
+  await page.waitForFunction(() => PDFStudioEditor.objects.some(object => object.text === 'Saved words'));
+  clean(errors);
+  await context.close();
+});
+
+test('iPhone browsers are shown how to add the app, once', async () => {
+  const iPhone = {...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'};
+  const {page, context, errors} = await openApp(browser, site.url, null, iPhone);
+  await page.getByRole('button', {name: 'Add', exact: true}).tap();
+  assert.equal(await page.locator('.install-steps li').count(), 3);
+  await page.getByRole('button', {name: 'Cancel'}).tap();
+  await page.getByRole('button', {name: 'Not now'}).tap();
+  await page.reload();
+  await page.waitForSelector('.home-hero');
+  assert.equal(await page.locator('.install-card').count(), 0);
+  clean(errors);
+  await context.close();
+});
+});
+
+describe('phone app', {concurrency: 4, skip: !process.env.APP && 'APP is not set'}, () => {
+let site, browser;
+before(async () => { [site, browser] = await Promise.all([serve(path.resolve(process.env.APP || '.')), launch()]); });
+after(async () => { await browser.close(); await site?.close(); });
+
+/** Stands in for the phone: remembers every call and keeps written files in memory. */
+function phone(name) {
+  const calls = globalThis.calls = [], files = globalThis.files = {}, listeners = globalThis.listeners = {};
+  const log = (kind, result) => async options => { calls.push([kind, options]); return typeof result === 'function' ? result(options) : result; };
+  const plugins = {
+    App: {getLaunchUrl: log('launch'), minimizeApp: log('minimize')},
+    Filesystem: {
+      writeFile: log('write', ({path: file, directory, data}) => { if (globalThis.refuse?.(file)) throw Error('refused'); files[directory + '/' + file] = data; return {uri: 'file:///' + directory + '/' + file}; }),
+      readdir: log('readdir', ({path: folder, directory}) => ({files: Object.keys(files).filter(file => file.startsWith(directory + '/' + folder)).map(file => ({name: file.split('/').at(-1)}))})),
+      deleteFile: log('delete'), rmdir: log('rmdir'),
+    },
+    Share: {share: log('share', () => { if (globalThis.cancelShare) throw Error('Share canceled'); return {}; })},
+    Haptics: {impact: log('impact'), notification: log('notification')},
+    SplashScreen: {hide: log('splash')}, SystemBars: {setStyle: log('bars')}, Printer: {printFile: log('print')},
+  };
+  globalThis.CapacitorCustomPlatform = {name};
+  globalThis.Capacitor = {
+    PluginHeaders: Object.entries(plugins).map(([plugin, methods]) => ({name: plugin, methods: [...Object.keys(methods).map(method => ({name: method, rtype: 'promise'})), {name: 'addListener', rtype: 'callback'}]})),
+    nativePromise: (plugin, method, options) => plugins[plugin][method](options),
+    nativeCallback: async (plugin, method, {eventName}, handler) => { listeners[eventName] = handler; return eventName; },
+    convertFileSrc: value => value.replace('file://', ''),
+  };
+}
+async function openPhone(name, bytes) {
+  const context = await browser.newContext(PHONE);
+  await context.addInitScript(phone, name);
+  const wrapped = await openApp({newContext: async () => context}, site.url, bytes);
+  return {...wrapped, of: kind => wrapped.page.evaluate(wanted => calls.filter(([entry]) => entry === wanted).map(([, options]) => options && {...options, data: undefined}), kind)};
+}
+async function type(page, text) {
+  await tool(page, 'text');
+  await page.mouse.click(...await at(page, 1, 200, 300));
+  await page.keyboard.type(text);
+  await page.keyboard.press('Escape');
+  await settled(page);
+}
+const save = async page => { await page.click('#shell-save'); await page.waitForFunction(() => !PDFStudioBridge.busy && !PDFStudioBridge.dirty); };
+const saved = page => page.evaluate(() => Object.keys(files).filter(file => file.startsWith('DOCUMENTS/')));
+
+test('Save keeps one file up to date and never replaces another', async () => {
+  const {page, context, errors} = await openPhone('android', await sample());
+  await type(page, 'One');
+  await save(page);
+  await type(page, 'Two');
+  await save(page);
+  assert.deepEqual(await saved(page), ['DOCUMENTS/PDF Studio Pro/test.pdf']);
+  const doc = await lib.PDFDocument.load(Buffer.from(await page.evaluate(() => files['DOCUMENTS/PDF Studio Pro/test.pdf']), 'base64'));
+  assert.equal(doc.getPageCount(), 2);
+  // A different PDF with the same name gets a name of its own, on screen too.
+  await openBytes(page, await sample({pages: 3}), 'test.pdf');
+  await type(page, 'Three');
+  await save(page);
+  assert.deepEqual(await saved(page), ['DOCUMENTS/PDF Studio Pro/test.pdf', 'DOCUMENTS/PDF Studio Pro/test (2).pdf']);
+  assert.equal(await page.textContent('#shell-title'), 'test (2)');
+  // Reopened from Home, the first one still saves over itself.
+  await home(page);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('pdfstudio.recent')).length === 2);
+  await page.waitForTimeout(400);
+  await page.locator('.home-file-open', {has: page.getByText('test.pdf', {exact: true})}).tap();
+  await page.waitForFunction(() => PDFStudioBridge.filename === 'test.pdf' && !PDFStudioBridge.busy);
+  await type(page, 'Four');
+  await save(page);
+  assert.equal((await saved(page)).length, 2);
+  clean(errors);
+  await context.close();
+});
+
+test('when the phone refuses a save, sharing takes over and cancelling keeps the work unsaved', async () => {
+  const {page, context, of} = await openPhone('ios', await sample());
+  await type(page, 'Precious');
+  await page.evaluate(() => { globalThis.refuse = file => !file.startsWith('exports/'); globalThis.cancelShare = true; });
+  await page.click('#shell-save');
+  await page.waitForFunction(() => calls.some(([kind]) => kind === 'share') && !PDFStudioBridge.busy);
+  assert.equal(await page.evaluate(() => PDFStudioBridge.dirty), true);
+  await page.evaluate(() => { globalThis.cancelShare = false; });
+  await save(page);
+  assert.equal((await of('share')).length, 2);
+  await context.close();
+});
+
+test('Share and Print hand over the file, and parts of a split go out together', async () => {
+  const {page, context, errors, of} = await openPhone('ios', await sample());
+  await page.click('#shell-more');
+  assert.equal(await page.getByRole('menuitem', {name: 'Save a copy'}).isVisible(), false);
+  await page.getByRole('menuitem', {name: 'Share'}).click();
+  await page.waitForFunction(() => calls.some(([kind]) => kind === 'share') && !PDFStudioBridge.busy);
+  assert.match((await of('share'))[0].files[0], /^file:\/\/\/CACHE\/exports\/[0-9a-f-]+\/test\.pdf$/);
+  await page.click('#shell-more');
+  await page.getByRole('menuitem', {name: 'Print'}).click();
+  await page.waitForFunction(() => calls.some(([kind]) => kind === 'print') && !PDFStudioBridge.busy);
+  assert.equal((await of('print'))[0].mimeType, 'application/pdf');
+  await page.evaluate(() => { for (const name of ['a.png', 'b.png', 'a.png']) PDFStudioBridge.download(new Uint8Array(4), name, 'image/png'); });
+  await page.waitForFunction(() => calls.filter(([kind]) => kind === 'share').length === 2);
+  assert.deepEqual((await of('share'))[1].files.map(file => file.split('/').at(-1)), ['a.png', 'b.png', 'a (2).png']);
+  clean(errors);
+  await context.close();
+});
+
+test('a PDF from another app opens once, and any other address is ignored', async () => {
+  const {page, context, errors} = await openPhone('android');
+  const bytes = Buffer.from(await sample({pages: 4}));
+  await page.route('**/incoming/**', route => route.fulfill({body: bytes, contentType: 'application/pdf'}));
+  const url = '/data/cache/incoming/3f2504e0-4f89-41d3-9a0c-0305e82c3301/From%20mail.pdf';
+  await page.evaluate(address => {
+    listeners.appUrlOpen({url: 'file:///data/databases/private.db'});
+    for (let count = 0; count < 2; count++) listeners.appUrlOpen({url: 'file://' + address});
+  }, url);
+  await page.waitForFunction(() => PDFStudioBridge.ready && !PDFStudioBridge.busy);
+  assert.equal(await page.evaluate(() => PDFStudioBridge.filename), 'From mail.pdf');
+  assert.equal((await documentOf(page)).getPageCount(), 4);
+  assert.match(await pageText(page), /Heading 1/);
+  assert.equal(await page.evaluate(() => PDFStudioBridge.documentId), 1);
+  clean(errors);
+  await context.close();
+});
+
+test('the Android back button steps back, then leaves the app without closing it', async () => {
+  const {page, context, errors, of} = await openPhone('android', await sample());
+  await page.evaluate(() => listeners.backButton());
+  assert.equal(await page.evaluate(() => document.querySelector('#pdf-app').hasAttribute('data-home')), true);
+  assert.equal((await of('minimize')).length, 0);
+  await page.evaluate(() => listeners.backButton());
+  assert.equal((await of('minimize')).length, 1);
+  assert.equal((await of('splash')).length, 1);
+  clean(errors);
+  await context.close();
+});
+});

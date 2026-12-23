@@ -2,10 +2,15 @@ name: Build PDF Studio mobile apps
 on:
   push:
     branches: [main]
-    paths: ['mobile/**', 'ui/**', 'scripts/package-pdf-site.mjs', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', 'ui/**', 'scripts/**', 'tests/app/**', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['mobile/**', 'ui/**', 'scripts/**', 'tests/app/**', '.github/workflows/mobile.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     strategy:
@@ -17,21 +22,25 @@ jobs:
           - platform: ios
             runner: macos-26
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The same engine as the website, so the apps and the site never differ.
       - uses: actions/checkout@v7
         with:
           repository: simpleappslab/note-studio-pro
-          ref: e2f6a985b12ac8da5aea079e67dfd308881287da
+          ref: main
           path: source
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: source/package-lock.json
+          cache-dependency-path: |
+            source/package-lock.json
+            mobile/package-lock.json
       - name: Install workspace dependencies
         run: npm ci --no-audit --no-fund
       - name: Build bundled PDF workspace
@@ -47,19 +56,11 @@ jobs:
       - name: Create native project
         working-directory: mobile
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run stage
           npx --no-install cap add ${{ matrix.platform }}
-      - name: Allow the camera for the scanner (Android)
-        if: matrix.platform == 'android'
-        working-directory: mobile/android/app/src/main
-        run: |
-          grep -q 'android.permission.CAMERA' AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' AndroidManifest.xml
-          grep -q 'android.permission.CAMERA' AndroidManifest.xml
-      - name: Allow the camera for the scanner (iOS)
-        if: matrix.platform == 'ios'
-        working-directory: mobile/ios/App/App
-        run: plutil -replace NSCameraUsageDescription -string "PDF Studio Pro uses the camera to scan documents into PDFs. Photos stay on your device." Info.plist
+          node configure.mjs ${{ matrix.platform }}
+
       - uses: actions/setup-java@v5
         if: matrix.platform == 'android'
         with:
@@ -69,6 +70,28 @@ jobs:
         if: matrix.platform == 'android'
         working-directory: mobile/android
         run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'android'
+        with:
+          name: PDF-Studio-Pro-Android
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Install Playwright for the shared test helpers
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Enable runner KVM access
+        if: matrix.platform == 'android'
+        run: sudo chown "$USER" /dev/kvm
+      - name: Test the app on an Android emulator
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: node tests/app/android.mjs mobile/android/app/build/outputs/apk/debug/app-debug.apk app-evidence
+
       - name: Build iOS Simulator app
         if: matrix.platform == 'ios'
         working-directory: mobile
@@ -78,14 +101,30 @@ jobs:
           test -f "$app/public/index.html"
           ditto -c -k --keepParent "$app" PDF-Studio-Pro-iOS-Simulator.zip
       - uses: actions/upload-artifact@v7
-        if: matrix.platform == 'android'
-        with:
-          name: PDF-Studio-Pro-Android
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
         if: matrix.platform == 'ios'
         with:
           name: PDF-Studio-Pro-iOS-Simulator
           path: mobile/PDF-Studio-Pro-iOS-Simulator.zip
           if-no-files-found: error
+      - name: Test the app on an iPhone simulator
+        if: matrix.platform == 'ios'
+        run: tests/app/ios.sh mobile/ios-build/Build/Products/Release-iphonesimulator/App.app app-evidence
+      - name: Build unsigned iPhone app
+        if: matrix.platform == 'ios'
+        working-directory: mobile
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO -quiet build
+          mkdir -p Payload
+          cp -R ios-build/Build/Products/Release-iphoneos/App.app Payload/
+          ditto -c -k --keepParent Payload PDF-Studio-Pro-unsigned.ipa
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'ios'
+        with:
+          name: PDF-Studio-Pro-iPhone-unsigned
+          path: mobile/PDF-Studio-Pro-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: App-test-evidence-${{ matrix.platform }}
+          path: app-evidence

@@ -23,6 +23,14 @@ let printSheet = null;
 export async function print() {
   const studio = bridge();
   if (!studio?.ready || printSheet) return;
+  if (globalThis.PDFStudioNative) {
+    await studio.run(async () => {
+      studio.status('Preparing to print…');
+      await globalThis.PDFStudioNative.print(await studio.cleanData(), studio.name);
+      studio.status('Choose a printer to finish.');
+    });
+    return;
+  }
   await studio.run(async () => {
     const pages = studio.viewer.numPages;
     const sheet = el('div', {id: 'print-sheet', 'aria-hidden': 'true'});

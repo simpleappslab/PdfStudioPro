@@ -1,6 +1,7 @@
 // PDF Studio Pro: arrange pages on a full-screen grid. Nothing changes until Apply, and Apply is one undo step.
 import {el, icon, bridge, isTyping} from './dom.mjs';
 import {applyPlan, moveItems} from './organizer-core.mjs';
+import {buzz} from './touch.mjs';
 
 const app = document.getElementById('pdf-app');
 let items = []; // {key, source: 0 for this document or an added file, page: index, turn, view}
@@ -155,7 +156,7 @@ function begin() {
   grid.dataset.dragging = '';
   for (const item of items) item.node.toggleAttribute('data-lifted', chosen.has(item.key));
   try { grid.setPointerCapture(hold.id); } catch { /* the finger already left */ }
-  navigator.vibrate?.(10);
+  buzz();
 }
 grid.addEventListener('pointermove', event => {
   if (!hold || event.pointerId !== hold.id) return;

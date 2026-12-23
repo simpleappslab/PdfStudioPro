@@ -10,12 +10,12 @@ const root = path.resolve(process.env.SITE || '../note-studio-pro/pdf-site');
 const TYPES = {html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json'};
 export {lib};
 
-export async function serve() {
+export async function serve(folder = root) {
   const server = createServer(async (request, response) => {
     const name = decodeURIComponent(new URL(request.url, 'http://x').pathname).replace(/\/$/, '/index.html');
-    const file = path.join(root, name);
+    const file = path.join(folder, name);
     try {
-      if (!file.startsWith(root)) throw Error('outside');
+      if (!file.startsWith(folder)) throw Error('outside');
       const body = await readFile(file);
       response.writeHead(200, {'content-type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream'}).end(body);
     } catch { response.writeHead(404).end(); }

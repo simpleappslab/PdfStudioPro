@@ -385,199 +385,6 @@ body[data-theme="contrast"] #paper { background-image: none; }
 .theme-chip[data-chip="paper"] { background: linear-gradient(135deg, #fbf8f1 50%, #8a4b2a 50%); }
 .theme-chip[data-chip="ocean"] { background: linear-gradient(135deg, #fff 50%, #0b6e75 50%); }
 
-/* ---- Home screen --------------------------------------------------------- */
-.pdf-body { position: relative; }
-#home {
-  position: absolute;
-  inset: 0 0 0 78px;
-  z-index: 2;
-  overflow: auto;
-  background: var(--surface);
-}
-#pdf-app[data-home] :is(.pdf-controls, #page-sidebar, .pdf-options) { visibility: hidden; }
-.home-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: clamp(16px, 3vw, 32px) clamp(14px, 3vw, 36px) 48px;
-}
-#pdf-app .home-command {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
-  color: var(--muted);
-  font-weight: 500;
-  text-align: left;
-}
-.home-command span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-command kbd, #command-palette kbd {
-  padding: 2px 7px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--muted);
-  font: 600 12px Inter, sans-serif;
-}
-.home-hero {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: clamp(20px, 3vw, 28px);
-  border: 1px solid var(--hero-edge);
-  border-radius: var(--radius-card);
-  background: var(--hero);
-  color: var(--hero-text);
-}
-.home-hero-copy { flex: 1; min-width: 0; }
-.home-hero h2 { margin: 2px 0 8px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; line-height: 1.15; }
-.home-hero p { margin: 0; color: var(--hero-muted); max-width: 52ch; }
-.home-hero .home-date { font-size: 13px; }
-.home-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-#pdf-app .home-hero-actions button { min-height: 44px; padding: 0 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pdf-app .home-hero .hero-primary { border: 0; background: var(--hero-text); color: var(--hero); }
-#pdf-app .home-hero .hero-secondary { border: 1px solid var(--hero-edge); background: transparent; color: var(--hero-text); }
-#pdf-app .home-hero .hero-secondary:hover { background: color-mix(in srgb, var(--hero-text) 12%, transparent); }
-body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(--brand); color: var(--on-brand); }
-.home-streak { flex: none; width: 150px; text-align: center; }
-.home-streak p { margin-top: 6px; font-size: 12px; max-width: none; }
-.ring-wrap { position: relative; width: 104px; height: 104px; margin: 0 auto; text-align: center; }
-.ring-wrap svg.streak-ring { display: block; width: 104px; height: 104px; fill: none; }
-.streak-ring .ring-track { stroke: var(--ring-track); }
-.streak-ring .ring-value { stroke: var(--ring); stroke-linecap: round; transition: stroke-dasharray 600ms ease-out; }
-.ring-number { position: absolute; inset: 26px 0 auto; font-size: 30px; font-weight: 750; line-height: 1; }
-.ring-label { position: absolute; inset: 60px 0 auto; font-size: 12px; color: var(--hero-muted); }
-.home-section h3 { margin: 0 0 12px; font-size: 16px; letter-spacing: -.01em; }
-.home-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.home-section-head span { color: var(--muted); font-size: 13px; }
-.home-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.home-action svg.workspace-icon, .home-drop svg.workspace-icon { width: 24px; height: 24px; }
-#pdf-app .home-action {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 118px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--bg);
-  text-align: left;
-}
-#pdf-app .home-action:hover { border-color: var(--accent); background: var(--bg); transform: translateY(-1px); }
-.home-action svg { color: var(--accent-strong); }
-.home-action strong { font-size: 15px; }
-.home-action span { color: var(--muted); font-size: 12px; font-weight: 500; }
-.home-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-.home-file { position: relative; }
-#pdf-app .home-file-open {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--bg);
-  text-align: left;
-}
-#pdf-app .home-file-open:hover { border-color: var(--accent); background: var(--bg); }
-.home-file-open strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; }
-.home-file-open > span:last-child { color: var(--muted); font-size: 12px; font-weight: 500; }
-.home-file-thumb {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  height: 92px;
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-.home-file-thumb i { display: block; height: 5px; border-radius: 3px; background: var(--border); }
-.home-file-thumb i:first-child { width: 55%; height: 7px; background: var(--accent); }
-.home-file-thumb i:nth-child(3) { width: 85%; }
-.home-file-thumb i:nth-child(4) { width: 65%; }
-#pdf-app .home-file-forget {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  min-height: 32px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--bg);
-  opacity: 0;
-}
-.home-file:hover .home-file-forget, .home-file-forget:focus-visible { opacity: 1; }
-@media (pointer: coarse) { #pdf-app .home-file-forget { opacity: 1; } }
-#pdf-app .home-drop {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  min-height: 150px;
-  border: 1.5px dashed var(--border);
-  border-radius: 16px;
-  background: transparent;
-  color: var(--muted);
-}
-.home-theme-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-#pdf-app .home-theme-swatches button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg);
-}
-#pdf-app .home-theme-swatches button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
-.home-theme-swatches .theme-chip { width: 26px; height: 26px; }
-
-/* ---- Command bar --------------------------------------------------------- */
-#pdf-app #command-palette {
-  width: min(560px, calc(100vw - 24px));
-  margin: 12vh auto auto;
-  padding: 0;
-  overflow: hidden;
-  box-shadow: var(--shadow);
-}
-#command-palette::backdrop { background: #0b0f2466; backdrop-filter: blur(2px); }
-.palette-field { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--muted); }
-#pdf-app .palette-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; color: var(--text); }
-#palette-list { list-style: none; margin: 0; padding: 6px; max-height: min(420px, 60vh); overflow: auto; }
-#palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; }
-#palette-list li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
-#palette-list .palette-empty { color: var(--muted); cursor: default; }
-
-@media (max-width: 900px) {
-  #home { inset: 0 0 63px 0; }
-  #pdf-app[data-home] :is(.pdf-controls, #page-sidebar, .pdf-options) { display: none; }
-  .home-hero { flex-direction: column-reverse; align-items: stretch; text-align: left; }
-  .home-streak { display: flex; align-items: center; gap: 14px; width: auto; text-align: left; }
-  .ring-wrap { margin: 0; }
-  .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #pdf-app .home-action { min-height: 104px; }
-  .home-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-command kbd { display: none; }
-  #pdf-app #command-palette { margin-top: 8vh; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .streak-ring .ring-value { transition: none; }
-  #pdf-app .home-action:hover { transform: none; }
-}
-
 /* ---- Scanner ------------------------------------------------------------- */
 #pdf-app #scanner {
   width: 100vw;
@@ -832,9 +639,6 @@ body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { back
   #pdf-app #request-dialog[data-wide] { width: 100vw; height: 100dvh; max-height: 100dvh; max-width: 100vw; border-radius: 0; }
 }
 
-.home-actions[data-count="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .home-actions[data-count="10"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .home-actions[data-count="10"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .home-section-head .sign-link { min-height: 0; padding: 0; font-size: 13px; }
 .home-empty { margin: 0; padding: 16px; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); }
 .home-requests { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -845,7 +649,7 @@ body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { back
 .home-request-badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent-strong); white-space: nowrap; }
 .home-request[data-tone="done"] .home-request-badge { background: #dcf5e9; color: #0d6b47; }
 .home-request[data-tone="stopped"] .home-request-badge { background: var(--surface-2); color: var(--muted); }
-body:is([data-theme="dark"], [data-theme="ocean"]) .home-request[data-tone="done"] .home-request-badge { background: #12402f; color: #8ff0c4; }
+body:is([data-theme="dark"], [data-theme="contrast"]) .home-request[data-tone="done"] .home-request-badge { background: #12402f; color: #8ff0c4; }
 .home-request-actions { display: flex; align-items: center; gap: 8px; }
 #pdf-app .home-request-actions button:not(.sign-link) { min-height: 36px; padding: 0 12px; }
 @media (max-width: 600px) {

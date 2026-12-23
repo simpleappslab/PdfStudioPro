@@ -24,31 +24,13 @@ for (const id of ['empty-open', 'workspace-retry']) {
   document.getElementById(id).addEventListener('click', () => open.click());
 }
 
-const rail = document.querySelector('.workspace-rail');
-const fileActions = document.querySelector('.file-actions');
-const saveAs = fileActions.querySelector('[data-op="save-as"]');
-
-function positionFileActions() {
-  const focused = [open, saveAs].includes(document.activeElement) ? document.activeElement : null;
-  if (compact.matches) {
-    rail.prepend(open);
-    rail.append(saveAs);
-  } else {
-    fileActions.append(open, saveAs);
-  }
-  fileActions.hidden = compact.matches;
-  focused?.focus({ preventScroll: true });
-}
-positionFileActions();
-compact.addEventListener('change', positionFileActions);
-
 function showSearch(show) {
   app.toggleAttribute('data-search', show);
   searchToggle.setAttribute('aria-pressed', String(show));
 }
 
 searchToggle.addEventListener('click', () => {
-  const opening = !compact.matches || !app.hasAttribute('data-search');
+  const opening = !app.hasAttribute('data-search');
   const panel = app.dataset.panel;
   if (panel) (panel === 'pages' ? pages : tools).click();
   showSearch(opening);
@@ -82,20 +64,32 @@ window.addEventListener('load', syncDesktopPanels, { once: true });
 
 for (const handle of document.querySelectorAll('.sheet-handle')) {
   const button = handle.closest('aside') === sidebar ? pages : tools;
+  const sheet = handle.closest('aside');
   let start;
+  const settle = () => {
+    start = undefined;
+    sheet.removeAttribute('data-dragging');
+    sheet.style.transform = '';
+  };
   handle.addEventListener('click', () => {
     if (button.getAttribute('aria-expanded') === 'true') button.click();
     button.focus();
   });
+  // The sheet follows the finger, and closes once it is pulled far enough.
   handle.addEventListener('pointerdown', event => {
     start = event.clientY;
+    sheet.setAttribute('data-dragging', '');
     handle.setPointerCapture(event.pointerId);
   });
-  handle.addEventListener('pointerup', event => {
-    if (start !== undefined && event.clientY - start > 42) handle.click();
-    start = undefined;
+  handle.addEventListener('pointermove', event => {
+    if (start !== undefined) sheet.style.transform = 'translateY(' + Math.max(0, event.clientY - start) + 'px)';
   });
-  handle.addEventListener('pointercancel', () => { start = undefined; });
+  handle.addEventListener('pointerup', event => {
+    const close = start !== undefined && event.clientY - start > 60;
+    settle();
+    if (close) handle.click();
+  });
+  handle.addEventListener('pointercancel', settle);
 }
 
 let timer;

@@ -32,6 +32,7 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
   background: transparent;
 }
 #pdf-app .studio-header button:hover:not(:disabled):not(.primary) { background: var(--accent-soft); }
+#pdf-app :is(#shell-save, .pro-upgrade, #shell-toast button) { flex: none; }
 #pdf-app #shell-save { min-height: 40px; padding: 0 18px; }
 #pdf-app #shell-command {
   display: flex;
@@ -81,6 +82,8 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 .shell-popover svg { color: var(--muted); }
 #pdf-app .shell-popover button:is(:hover, :focus-visible) { background: var(--accent-soft); }
 
+#pdf-app[data-home] :is(#object-bar, #text-bar) { display: none; }
+
 /* ---- Workspace grid (desktop) ---------------------------------------------- */
 .pdf-body { position: relative; }
 .pdf-body, .pdf-body:has(#page-sidebar[data-collapsed]) { grid-template-columns: 78px 156px minmax(0, 1fr) 300px; }
@@ -88,6 +91,7 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 #pdf-app[data-tools-hidden] .pdf-body { grid-template-columns: 78px 156px minmax(0, 1fr); }
 #pdf-app[data-tools-hidden] .pdf-body:has(#page-sidebar[data-collapsed]) { grid-template-columns: 78px minmax(0, 1fr); }
 @media (min-width: 901px) {
+  #dock-markup { display: none !important; }
   #page-sidebar[data-collapsed] { display: none; }
   #toggle-pages { display: none; }
 }
@@ -127,6 +131,8 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 
 /* Menu view hides every tool; tool view shows only the chosen one. */
 .pdf-options > details { display: none; }
+/* On-page tools live in the strip over the page, so the older buttons for them stay out of sight. */
+.pdf-options :is(.tool-grid:has([data-tool="ink"]), #signature-actions, #tool-help) { display: none; }
 .pdf-options[data-view="tool"] > .tools-menu { display: none; }
 .pdf-options[data-group="edit"] section:not([data-group="edit"]),
 .pdf-options[data-group="sign"] section:not([data-group="sign"]) { display: none; }
@@ -138,6 +144,7 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 #pdf-app .pdf-options input[type="color"] { height: 40px; padding: 4px; border-radius: 10px; }
 #pdf-app .pdf-options label { font-weight: 550; }
 #pdf-app .pdf-options details button { min-height: 42px; }
+#pdf-app .pdf-options details > [data-op] { width: 100%; }
 #pdf-app .pdf-options p { color: var(--muted); font-size: 13px; }
 #pdf-app .pdf-options .pro-hint { font-size: 12px; margin: 0 0 6px; }
 .field-row, .tool-grid { gap: 8px; }
@@ -165,7 +172,7 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 }
 #shell-toast:has(button:not([hidden])) { padding-right: 6px; }
 #shell-toast span { overflow-wrap: anywhere; }
-#pdf-app #shell-toast button { min-height: 36px; border: 0; background: color-mix(in srgb, var(--hero-text) 16%, transparent); color: var(--hero-text); }
+#pdf-app #shell-toast button, #pdf-app #shell-toast button:hover:not(:disabled):not(.primary) { min-height: 36px; border: 0; background: color-mix(in srgb, var(--hero-text) 16%, transparent); color: var(--hero-text); }
 .toast-spinner { display: none; flex: none; width: 18px; height: 18px; border: 2px solid var(--ring-track); border-top-color: var(--ring); border-radius: 50%; animation: spin 800ms linear infinite; }
 #shell-toast[data-busy] .toast-spinner { display: block; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
@@ -207,10 +214,10 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 .hero-file { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hero-text); font-weight: 650; }
 .home-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 #pdf-app .home-hero-actions button { min-height: 46px; padding: 0 20px; }
-#pdf-app .home-hero .hero-primary, #pdf-app .home-hero .hero-primary:hover { border: 0; background: var(--hero-text); color: var(--hero); }
+#pdf-app .home-hero .hero-primary, #pdf-app .home-hero .hero-primary:hover:not(:disabled):not(.primary) { border: 0; background: var(--hero-text); color: var(--hero); }
 #pdf-app .home-hero .hero-secondary { border: 1px solid var(--hero-edge); background: transparent; color: var(--hero-text); }
-#pdf-app .home-hero .hero-secondary:hover { background: color-mix(in srgb, var(--hero-text) 12%, transparent); }
-body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(--brand); color: var(--on-brand); }
+#pdf-app .home-hero .hero-secondary:hover:not(:disabled):not(.primary) { border-color: var(--hero-muted); background: color-mix(in srgb, var(--hero-text) 12%, transparent); }
+body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="contrast"] #pdf-app .home-hero .hero-primary:hover:not(:disabled):not(.primary) { background: var(--brand); color: var(--on-brand); }
 #pdf-app .hero-preview { flex: none; width: 116px; padding: 0; border: 0; border-radius: 8px; background: none; }
 .file-preview { display: grid; place-items: center; overflow: hidden; color: var(--muted); background: var(--surface-2); }
 .file-preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; }
@@ -282,10 +289,15 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(
 #pdf-app .button.primary { color: var(--on-brand); }
 #pdf-app .modal-actions { background: var(--bg); }
 #pdf-app input[type="file"] { max-width: 100%; color: var(--muted); }
+#pdf-app .palette-field input:focus-visible { outline: 0; }
 #pdf-app input[type="file"]::file-selector-button { min-height: 42px; margin-right: 12px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
 #pdf-app .pro-plan :is(ul, .pro-price) { font-size: 13px; }
 
 /* ---- Phone and small tablet -------------------------------------------------------- */
+@media (min-width: 901px) {
+  #edit-tools { gap: 0; }
+  #pdf-app #edit-tools button { padding-inline: 5px; }
+}
 @media (max-width: 1180px) and (min-width: 901px) { #pdf-app #shell-command kbd { display: none; } }
 @media (max-width: 900px) {
   #pdf-app #shell-command { display: none; }
@@ -296,7 +308,7 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(
   #pdf-app[data-document]:not([data-home]) :is(.pdf-mark, .pro-upgrade, #theme) { display: none; }
   #pdf-app[data-document]:not([data-home]) #shell-home { display: grid !important; }
   #pdf-app :is(#shell-home, #shell-more, #theme, .shell-history button) { width: 44px; min-width: 44px; min-height: 44px; }
-  #pdf-app .shell-history button:disabled { display: none; }
+  #pdf-app .shell-history button:disabled { display: none !important; }
   .shell-history { gap: 0; }
   #pdf-app #shell-save { min-height: 38px; margin-inline: 4px 0; padding: 0 16px; border-radius: 999px; }
   #pdf-app .pro-upgrade { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; }
@@ -356,9 +368,20 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(
   #pdf-app[data-panel] .pdf-controls { visibility: hidden; }
   #pdf-app:not([data-document]) .pdf-controls { display: none; }
   #pdf-app[data-search] .pdf-controls { display: flex; flex-wrap: nowrap; padding: 8px 12px; }
-  #pdf-app[data-search] .pdf-controls :is(#prev, #next, #zoom) { display: none; }
+  #pdf-app[data-search] .pdf-controls :is(#prev, #next, #zoom, #position, #page-number, #page-total) { display: none; }
   #pdf-app[data-search] .pdf-controls #search { order: 0; flex: 1; min-height: 44px; border-radius: 12px; }
-  #paper { padding-bottom: 76px; }
+  /* On-page tools: a strip within thumb reach, only while marking up */
+  #edit-tools { order: 3; padding: 4px 8px; border: 0; border-top: 1px solid var(--border); }
+  #pdf-app:not([data-markup]) #edit-tools, #pdf-app[data-panel] #edit-tools { display: none; }
+  #pdf-app #edit-tools button { min-height: 50px; min-width: 62px; }
+  #pdf-app[data-markup]:not([data-search]) .pdf-controls { display: none; }
+  #object-bar[data-dock] { bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 8px); }
+  #pdf-app[data-markup] #object-bar[data-dock] { bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 66px); }
+  #pdf-app .swatch { width: 28px; min-width: 28px !important; height: 28px; min-height: 28px !important; }
+  #pdf-app[data-panel] :is(#object-bar, #text-bar) { display: none; }
+  .menu-shortcuts { display: none !important; }
+  #reader { padding-bottom: 76px; }
+
   #mobile-tool-hint { padding: 8px 12px; font-weight: 550; }
 
   /* Messages drop in under the top bar, clear of sheets, the dock and the thumb. */
@@ -394,8 +417,11 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(
   .home-hero[data-continue] h2 { font-size: 20px; }
   .home-hero-copy { flex: 1 1 180px; }
   .home-hero-actions { flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
-  #pdf-app .home-hero-actions button { flex: 0 1 auto; min-height: 44px; padding: 0 16px; white-space: nowrap; }
-  #pdf-app .hero-preview { width: 84px; }
+  #pdf-app .home-hero-actions button { flex: none; min-height: 44px; padding: 0 16px; white-space: nowrap; }
+  #pdf-app .home-hero[data-continue] .home-hero-actions button { padding: 0 12px; }
+  .home-hero[data-continue] { column-gap: 12px; }
+  #pdf-app .hero-preview { width: 80px; }
+  .page-order > [data-op] { display: none !important; }
   .home-streak { width: 100%; padding-top: 14px; border-top: 1px solid var(--hero-edge); }
   .ring-wrap, .ring-wrap svg.streak-ring { width: 44px; height: 44px; }
   .ring-number { font-size: 16px; }

@@ -14,16 +14,17 @@ export const shortcut = key => (isApple ? '⌘' : 'Ctrl ') + key;
 // Each entry shows one of the panel's existing <details> on its own, or runs an action.
 
 const TOOLS = [
-  {id: 'markup', group: 'edit', label: 'Mark up', note: 'Text, pen, highlight, shapes, image', icon: 'highlight', target: () => document.querySelector('[data-tool="highlight"]'), keywords: 'annotate draw write comment watermark'},
-  {id: 'existing', group: 'edit', label: 'Change existing text', note: 'Fix a word or a number', icon: 'edit', target: () => byId('existing-text'), keywords: 'replace typo correct'},
+  {id: 'markup', group: 'edit', label: 'Write, draw, highlight', note: 'Also shapes, images and notes', icon: 'highlight', run: () => openMarkup(), keywords: 'mark up annotate comment text pen shapes image note'},
+  {id: 'existing', group: 'edit', label: 'Change existing text', note: 'Tap a word or number to fix it', icon: 'edit', run: () => openMarkup('textedit'), keywords: 'replace typo correct edit'},
+  {id: 'watermark', group: 'edit', label: 'Watermark', note: 'The same words across pages', icon: 'text', target: () => byId('annotation'), keywords: 'confidential draft coordinates'},
   {id: 'numbers', group: 'edit', label: 'Page numbers and headers', note: 'Also Bates numbering', icon: 'number', target: () => byId('pro-numbering'), pro: true, keywords: 'footer bates'},
   {id: 'stamps', group: 'edit', label: 'Stamps', note: 'Approved, Paid, Draft or your own', icon: 'stamp', target: () => byId('pro-stamps'), pro: true, keywords: 'approved confidential'},
 
-  {id: 'signature', group: 'sign', label: 'Draw your signature', note: 'Sign on the page', icon: 'sign', target: () => document.querySelector('[data-tool="signature"]'),
-    run: () => { if (document.querySelector('[data-tool="signature"]')?.getAttribute('aria-pressed') !== 'true') click('[data-tool="signature"]'); }, keywords: 'signature sign'},
-  {id: 'forms', group: 'sign', label: 'Fill in a form', note: 'Fields, checkboxes, form data', icon: 'form', target: () => byId('forms'), keywords: 'acroform fields'},
+  {id: 'signature', group: 'sign', label: 'Add your signature', note: 'Draw, type or use a picture', icon: 'sign', run: () => { closePanel(); void globalThis.PDFStudioEditor?.sign(); }, keywords: 'signature sign initials'},
+  {id: 'forms', group: 'sign', label: 'Form tools', note: 'Add fields, import or export answers', icon: 'form', target: () => byId('forms'), keywords: 'acroform fields fill flatten'},
 
-  {id: 'organize', group: 'pages', label: 'Extract, split, rotate, delete', note: 'Choose pages, then an action', icon: 'pages', target: () => byId('range'), keywords: 'organize remove'},
+  {id: 'organizer', group: 'pages', label: 'Organize pages', note: 'Reorder, rotate, delete, extract', icon: 'pages', run: () => { closePanel(); globalThis.PDFStudioOrganizer?.open(); }, keywords: 'move thumbnails sort'},
+  {id: 'organize', group: 'pages', label: 'Split or extract by number', note: 'For example 1, 3-5', icon: 'number', target: () => byId('range'), keywords: 'organize remove'},
   {id: 'pro-pages', group: 'pages', label: 'Insert, duplicate, crop', note: 'Add a blank page or trim edges', icon: 'crop', target: () => byId('pro-pages'), pro: true, keywords: 'blank margin'},
   {id: 'bookmarks', group: 'pages', label: 'Bookmarks', note: 'Jump points inside the PDF', icon: 'bookmark', target: () => byId('bookmarks'), keywords: 'outline contents'},
 
@@ -65,7 +66,7 @@ function renderMenu() {
       el('button', {type: 'button', class: 'tool-row', 'data-tool-entry': tool.id, onclick: event => { lastRow = event.currentTarget; openTool(tool.id); }},
         icon(tool.icon),
         el('span', {}, el('strong', {}, tool.label, tool.pro ? el('span', {class: 'pro-badge', text: 'Pro'}) : null), el('small', {text: tool.note})),
-        icon(tool.target && !tool.run ? 'next' : 'plus', 16))))));
+        icon('next', 16))))));
   for (const row of menu.querySelectorAll('.tool-row')) if (row.lastChild.matches('svg')) row.lastChild.classList.add('tool-row-go');
 }
 
@@ -77,6 +78,23 @@ function showPanel() {
     app.removeAttribute('data-tools-hidden');
     toolsTab.setAttribute('aria-expanded', 'true');
   }
+}
+
+function closePanel() {
+  if (compact.matches && app.dataset.panel) click(app.dataset.panel === 'pages' ? '#mobile-pages' : '#mobile-tools');
+}
+
+/** Shows the on-page tools. On a phone they sit above the dock only while they are in use. */
+export function openMarkup(tool = '') {
+  closePanel();
+  app.setAttribute('data-markup', '');
+  if (tool) globalThis.PDFStudioEditor?.setTool(tool);
+  syncDock();
+}
+function closeMarkup() {
+  app.removeAttribute('data-markup');
+  globalThis.PDFStudioEditor?.setTool('select');
+  syncDock();
 }
 
 function clearCurrent() {
@@ -135,16 +153,11 @@ export const toolCommands = () => TOOLS;
 
 const rail = document.querySelector('.workspace-rail');
 const dockButton = (id, glyph, label, onclick) => el('button', {type: 'button', id, 'aria-pressed': 'false', onclick}, icon(glyph), label);
-const markupTab = dockButton('dock-markup', 'highlight', 'Mark up', () => toggleView(() => panel.dataset.view === 'tool' && panel.dataset.tool === 'markup', () => openTool('markup')));
-const signTab = dockButton('dock-sign', 'sign', 'Sign', () => toggleView(() => panel.dataset.group === 'sign', () => openGroup('sign')));
+const markupTab = dockButton('dock-markup', 'highlight', 'Mark up', () => app.hasAttribute('data-markup') ? closeMarkup() : openMarkup());
+const signTab = dockButton('dock-sign', 'sign', 'Sign', () => { if (panelVisible() && panel.dataset.group === 'sign') toolsTab.click(); else openGroup('sign'); });
 byId('mobile-pages').after(markupTab, signTab);
 rail.append(toolsTab);
 toolsTab.querySelector('svg').replaceWith(icon('tools'));
-
-function toggleView(isCurrent, show) {
-  if (panelVisible() && isCurrent()) toolsTab.click();
-  else show();
-}
 
 // The Tools tab always leads back to the full menu first; a second press closes the panel.
 document.addEventListener('click', event => {
@@ -157,11 +170,11 @@ document.addEventListener('click', event => {
 
 function syncDock() {
   const visible = panelVisible();
-  const markup = visible && panel.dataset.view === 'tool' && panel.dataset.tool === 'markup';
-  const sign = visible && (panel.dataset.group === 'sign' || (panel.dataset.view === 'tool' && ['signature', 'forms'].includes(panel.dataset.tool)));
+  const markup = !(compact.matches && app.dataset.panel) && app.hasAttribute('data-markup');
+  const sign = visible && (panel.dataset.group === 'sign' || (panel.dataset.view === 'tool' && panel.dataset.tool === 'forms'));
   markupTab.setAttribute('aria-pressed', String(markup));
   signTab.setAttribute('aria-pressed', String(sign));
-  toolsTab.toggleAttribute('data-quiet', markup || sign);
+  toolsTab.toggleAttribute('data-quiet', sign);
 }
 new MutationObserver(syncDock).observe(app, {attributes: true, attributeFilter: ['data-panel', 'data-tools-hidden']});
 
@@ -199,14 +212,19 @@ function save() {
 const moreItems = [
   ['open', 'Open another PDF', () => click('#open')],
   ['save', 'Save a copy', () => click('[data-op="save-as"]')],
+  ['print', 'Print', () => globalThis.PDFStudioPrint?.()],
+  ['pages', 'Organize pages', () => globalThis.PDFStudioOrganizer?.open()],
   ['merge', 'Merge PDFs', () => click('#merge')],
   ['compare', 'Compare with another PDF', () => click('[data-op="compare"]')],
   ['batch', 'Process many files', () => click('#open-batch')],
   ['palette', 'Theme', () => app.dispatchEvent(new CustomEvent('open-theme-menu', {detail: moreButton}))],
+  ['keyboard', 'Keyboard shortcuts', () => globalThis.PDFStudioShortcuts?.(), 'menu-shortcuts'],
+  ['save', 'Install app', () => void globalThis.PDFStudioInstall?.install(), 'menu-install'],
 ];
 const moreMenu = el('div', {id: 'shell-menu', class: 'shell-popover', role: 'menu', 'aria-label': 'More', hidden: true},
-  ...moreItems.map(([glyph, label, run]) => el('button', {type: 'button', role: 'menuitem', onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
+  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: name === 'menu-install', onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
 app.append(moreMenu);
+app.addEventListener('pdf-installable', () => { moreMenu.querySelector('.menu-install').hidden = false; });
 
 function toggleMore(show = moreMenu.hidden, restoreFocus = false) {
   if (show) {
@@ -223,7 +241,7 @@ document.addEventListener('pointerdown', event => {
   if (!moreMenu.hidden && !event.target.closest('#shell-menu, #shell-more')) toggleMore(false);
 }, true);
 moreMenu.addEventListener('keydown', event => {
-  const items = [...moreMenu.querySelectorAll('button')];
+  const items = [...moreMenu.querySelectorAll('button')].filter(item => item.offsetParent !== null);
   const index = items.indexOf(document.activeElement);
   if (event.key === 'ArrowDown') items[(index + 1) % items.length].focus();
   else if (event.key === 'ArrowUp') items[(index - 1 + items.length) % items.length].focus();
@@ -258,6 +276,7 @@ const toast = el('div', {id: 'shell-toast', hidden: true}, el('i', {class: 'toas
 app.append(toast);
 const statusLine = byId('status');
 const QUIET = /^(Ready|Page \d+ of \d+)$|· \d+ pages?$/;
+const coarse = matchMedia('(pointer: coarse)');
 let toastTimer = 0;
 let dataBefore = null;
 let failed = false;
@@ -267,9 +286,11 @@ function hideToast() {
   clearTimeout(toastTimer);
   toast.hidden = true;
 }
+// Once someone starts on the page, the hint has done its job.
+byId('paper').addEventListener('pointerdown', () => { if (!bridge()?.busy) hideToast(); });
 function showToast(message, {busy = false, canUndo = false} = {}) {
   clearTimeout(toastTimer);
-  toastText.textContent = message;
+  toastText.textContent = coarse.matches ? message.replace(/^Click\b/, 'Tap') : message;
   toastUndo.hidden = !canUndo;
   toast.toggleAttribute('data-busy', busy);
   toast.hidden = false;
@@ -309,4 +330,4 @@ app.addEventListener('pdf-operation', ({detail}) => {
 showMenu();
 renderMenu();
 syncTitle();
-globalThis.PDFStudioShell = Object.freeze({openTool, openGroup, addTools, showMenu});
+globalThis.PDFStudioShell = Object.freeze({openTool, openGroup, openMarkup, addTools, showMenu});

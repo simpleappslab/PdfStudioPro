@@ -49,6 +49,8 @@ const GLYPHS = {
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
   save: 'M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4',
   open: 'M3 18V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v2M3 18l3-7h15l-3 7Z',
+  print: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7Z',
+  keyboard: 'M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8',
   file: 'M6 3h8l4 4v14H6ZM14 3v4h4',
   plus: 'M12 5v14M5 12h14',
 };

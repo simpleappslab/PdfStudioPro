@@ -219,7 +219,7 @@ function withDocument(action) {
 
 const ACTIONS = [
   {id: 'edit', label: 'Edit PDF', note: 'Text, images and pages', icon: 'edit', keywords: 'open modify text',
-    run: withDocument(() => openTool('markup'))},
+    run: withDocument(() => openTool('existing'))},
   {id: 'sign', label: 'Fill & sign', note: 'Fill forms and sign yourself', icon: 'sign', keywords: 'signature form',
     run: withDocument(() => openGroup('sign'))},
   {id: 'certify', label: 'Digital ID',  note: 'Seal with a certificate', icon: 'certify', keywords: 'sign with certificate p12 pfx digital id pades seal',
@@ -261,6 +261,7 @@ function commands() {
     {label: 'Process many files', note: 'The same change on up to 30 PDFs', icon: 'batch', keywords: 'bulk batch same change', run: () => { showHome(false); click('#open-batch'); }},
     {label: 'Photos to PDF', note: 'JPG or PNG', icon: 'image', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
     ready && {label: 'Save a copy', note: 'Choose a name or place', icon: 'save', keywords: 'download export save as', run: () => click('[data-op="save-as"]')},
+    ready && {label: 'Print', note: 'Paper or PDF printer', icon: 'print', keywords: 'printer paper', run: () => { showHome(false); globalThis.PDFStudioPrint?.(); }},
     {label: 'Go to Home', icon: 'home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     {label: 'Try the sample PDF', icon: 'sample', keywords: 'demo example', run: () => click('#workspace-sample')},
     {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},

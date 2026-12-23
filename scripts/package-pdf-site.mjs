@@ -134,9 +134,6 @@ await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new UR
 
 const enginePath = path.join(output, 'pdf-studio.mjs');
 const engine = await readFile(enginePath, 'utf8');
-if (!engine.includes("transformPdf(data, 'rewrite')")) {
-  throw Error('This Note Studio Pro version leaves deleted pages in saved PDFs. Use one that includes its pull request 13.');
-}
 const operationEvent = "document.getElementById('pdf-app').dispatchEvent(new CustomEvent('pdf-operation', { detail:";
 await writeFile(enginePath, replaceChecked(engine, [
   ['  busy = true;\n  refreshControls();\n  try {\n    await operation();',
@@ -170,3 +167,6 @@ window.addEventListener('beforeunload', event => {`],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));
+if (!(await readFile(enginePath, 'utf8')).includes("transformPdf(data, 'rewrite')")) {
+  throw Error('This Note Studio Pro version leaves deleted pages in saved PDFs. Use one that includes its pull request 13.');
+}

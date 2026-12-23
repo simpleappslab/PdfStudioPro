@@ -162,8 +162,26 @@ const enginePath = path.join(output, 'pdf-studio.mjs');
 const engine = await readFile(enginePath, 'utf8');
 const operationEvent = "document.getElementById('pdf-app').dispatchEvent(new CustomEvent('pdf-operation', { detail:";
 await writeFile(enginePath, replaceChecked(engine, [
+  // Edits on the page are saved in the background. Buttons stay on meanwhile, and a click waits for the save.
+  ['async function run(operation) {\n  if (busy) return;\n', `let saving = null;
+let settling = false;
+async function run(operation, quiet = false) {
+  if (busy && saving) await saving;
+  if (busy) return;
+  let saved;
+  if (quiet) saving = new Promise(resolve => { saved = resolve; });
+  try { await work(operation); } finally { if (quiet) { saving = null; refreshControls(); saved(); } }
+}
+async function work(operation) {
+`],
+  ['control.disabled = busy ||', 'control.disabled = (busy && !saving) ||'],
+  ['$(id).disabled = busy;', '$(id).disabled = busy && !saving;'],
+  ["'aria-busy', String(busy)", "'aria-busy', String(busy && !saving)"],
+  ['if (!tool || busy ||', 'if (!tool || (busy && !saving) ||'],
+  // Such a save keeps the tool in use and the redactions that are marked but not exported yet.
+  ['  regions = [];\n  ignoredText.clear();\n  renderRegions();\n  setTool(\'\');\n', "  if (!settling) {\n    regions = [];\n    ignoredText.clear();\n    setTool('');\n  }\n  renderRegions();\n"],
   ['  busy = true;\n  refreshControls();\n  try {\n    await operation();',
-    '  busy = true;\n  refreshControls();\n  ' + operationEvent + ' { active: true } }));\n  try {\n    // Save edits still open on the page before anything else reads the document.\n    for (const hook of beforeOperation) await hook();\n    await operation();'],
+    '  busy = true;\n  refreshControls();\n  ' + operationEvent + ' { active: true } }));\n  try {\n    // Save edits still open on the page before anything else reads the document.\n    settling = true;\n    try { for (const hook of beforeOperation) await hook(); } finally { settling = false; }\n    await operation();'],
   ['let thumbGeneration = 0;', `let thumbGeneration = 0;
 let documentId = 0;
 const beforeOperation = new Set();

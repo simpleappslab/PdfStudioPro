@@ -174,7 +174,6 @@ run('selected text is redacted for good, and other objects stay in the copy', as
   assert.equal(await page.locator('.page-regions span').count(), 1);
   // Draw a second one with the engine's own tool.
   await page.evaluate(() => { for (let node = document.querySelector('[data-tool="redact"]'); node; node = node.parentElement) if (node.tagName === 'DETAILS') node.open = true; document.querySelector('[data-tool="redact"]').click(); });
-  await settled(page);
   await page.mouse.move(...await at(page, 1, 49, 60));
   await page.mouse.down();
   await page.mouse.move(...await at(page, 1, 200, 90), {steps: 5});

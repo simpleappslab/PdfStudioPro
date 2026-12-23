@@ -268,20 +268,11 @@ function scheduleCommit() {
   clearTimeout(commitTimer);
   commitTimer = setTimeout(() => {
     if (drag || pressed || bridge().busy) scheduleCommit();
-    else void bridge().run(async () => {});
+    else void bridge().run(async () => {}, true);
   }, 450);
 }
 const hasPending = () => removed.length > 0 || pendingForm.size > 0 || objects.some(object => object.dirty) || Boolean(editing);
 
-/** Saves without disturbing redactions that are marked but not yet exported, or an engine tool in use. */
-async function changeQuietly(data) {
-  const studio = bridge();
-  // Keep the list itself, not a copy: a region can be drawn while the save is running.
-  const {tool: engineTool, regions: marked} = studio;
-  await studio.change(data);
-  if (marked.length && marked !== studio.regions) { studio.regions.push(...marked); studio.regionsChanged(); }
-  if (engineTool && engineTool !== 'signature') studio.setTool(engineTool);
-}
 async function commitObjects() {
   const work = objects.filter(object => object.dirty);
   if (!work.length && !removed.length) return;
@@ -305,7 +296,7 @@ async function commitObjects() {
     snapshots.set(data, objects.map(copyObject));
     sameContent(previous, data);
     ownCommit = data;
-    try { await changeQuietly(data); } finally { ownCommit = null; }
+    try { await bridge().change(data); } finally { ownCommit = null; }
   } catch (error) {
     if (bridge().data === previous) {
       // Nothing was saved: go back to what the document holds.
@@ -629,7 +620,6 @@ export function setTool(next) {
 export const getTool = () => tool;
 app.addEventListener('pdf-engine-tool', () => {
   if (tool !== 'select') setTool('select'); else select(null);
-  if (hasPending() && !bridge().busy) queueMicrotask(() => void bridge().run(async () => {}));
 });
 
 const GLYPH_MARKS = {check: [[[0, 7], [4, 11], [12, 0]]], cross: [[[0, 0], [10, 10]], [[10, 0], [0, 10]]], dot: [[[0, 0], [.4, .4]]]};
@@ -1176,7 +1166,7 @@ function scheduleForm() {
     // Wait until typing moves out of the form so fields keep focus while tabbing through them.
     if (!pendingForm.size) return;
     if (document.activeElement?.closest?.('.page-forms') && isTyping(document.activeElement) || bridge().busy) { scheduleForm(); return; }
-    void bridge().run(async () => {});
+    void bridge().run(async () => {}, true);
   }, 700);
 }
 async function commitForm() {
@@ -1204,7 +1194,7 @@ async function commitForm() {
       }
     } catch (error) { failed.push(name + ': ' + error.message); }
   }
-  await changeQuietly(await doc.save({objectsPerTick: 400}));
+  await bridge().change(await doc.save({objectsPerTick: 400}));
   if (failed.length) studio.status('Not saved: ' + failed.join(' '));
 }
 function drawForm(view) {

@@ -31,6 +31,17 @@ await Promise.all(assets.map(asset =>
   cp(path.join('dist', asset), path.join(output, asset), { recursive: true })
 ));
 
+// pdf.js carries fill-ins for older browsers but misses these two. Without the first no PDF opens before
+// Chrome 119 or Safari 17.4, and without the second text is not drawn before Chrome 114 or Safari 17.4.
+// Its worker is a separate world, so both files need them.
+const missingInPdfjs = `Promise.withResolvers ??= function () { let resolve, reject; const promise = new this((yes, no) => { resolve = yes; reject = no; }); return {promise, resolve, reject}; };
+ArrayBuffer.prototype.transferToFixedLength ??= function (length = this.byteLength) { const next = new Uint8Array(length); next.set(new Uint8Array(this, 0, Math.min(length, this.byteLength))); return next.buffer; };
+`;
+for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
+  const file = path.join(output, 'vendor/pdfjs', name);
+  await writeFile(file, missingInPdfjs + await readFile(file, 'utf8'));
+}
+
 const uiDirectory = new URL('../ui/', import.meta.url);
 await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))

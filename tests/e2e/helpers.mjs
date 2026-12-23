@@ -23,7 +23,8 @@ export async function serve(folder = root) {
   await new Promise(resolve => server.listen(0, 'localhost', resolve));
   return {url: 'http://localhost:' + server.address().port + '/', close: () => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); })};
 }
-export const launch = () => chromium.launch();
+// BROWSER runs the same tests in another Chromium, such as the older one a phone app is given.
+export const launch = () => chromium.launch(process.env.BROWSER ? {executablePath: process.env.BROWSER, args: ['--no-sandbox', '--headless=new', '--disable-gpu']} : {});
 
 export const DESKTOP = {viewport: {width: 1440, height: 900}, serviceWorkers: 'block'};
 export const PHONE = {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block'};

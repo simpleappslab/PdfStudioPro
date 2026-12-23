@@ -73,11 +73,24 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// PDFSTUDIO_SCRIPT. This code is left out of apps built for a real iPhone.
     private func runSimulatorTest() {
         let environment = ProcessInfo.processInfo.environment
-        if let path = environment["PDFSTUDIO_OPEN"], let copy = Self.receive(URL(fileURLWithPath: path)) { Self.open(copy) }
+        if let path = environment["PDFSTUDIO_OPEN"], let copy = Self.receive(URL(fileURLWithPath: path)) {
+            NSLog("PDF Studio test file received")
+            Self.open(copy)
+        }
         guard let path = environment["PDFSTUDIO_SCRIPT"], let script = try? String(contentsOfFile: path, encoding: .utf8) else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            (self?.window?.rootViewController as? CAPBridgeViewController)?.webView?.evaluateJavaScript(script) { _, error in
-                if let error { print("TEST-FAILED \(error)") }
+        runWhenLoaded(script)
+    }
+
+    /// A script started before the page has loaded is thrown away with the empty page it ran in.
+    private func runWhenLoaded(_ script: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            guard let webView = (self.window?.rootViewController as? CAPBridgeViewController)?.webView, webView.url != nil, !webView.isLoading else {
+                self.runWhenLoaded(script)
+                return
+            }
+            webView.evaluateJavaScript(script) { _, error in
+                NSLog("PDF Studio test started: \(error.map { "\($0)" } ?? "ok")")
             }
         }
     }

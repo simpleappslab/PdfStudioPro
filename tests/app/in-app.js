@@ -26,6 +26,6 @@
     await until('listed on Home', () => /"path":/.test(localStorage.getItem('pdfstudio.recent')));
     result.recent = JSON.parse(localStorage.getItem('pdfstudio.recent'))[0];
     result.ok = true;
-  } catch (error) { result.error = String(error?.stack || error); }
+  } catch (error) { result.error = String(error?.stack || error); result.status = document.querySelector('#status').textContent; result.busy = globalThis.PDFStudioBridge?.busy; }
   return result;
 })()

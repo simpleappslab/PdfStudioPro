@@ -96,7 +96,9 @@ try {
   console.log('Android app checks passed.');
 } catch (error) {
   await screenshot('failure').catch(() => {});
-  await writeFile(out + '/logcat.txt', adb('logcat', '-d', '-t', '2000')).catch(() => {});
+  const log = adb('logcat', '-d', '-t', '4000');
+  await writeFile(out + '/logcat.txt', log).catch(() => {});
+  console.error(log.split('\n').filter(line => /Capacitor|chromium|Permission|AndroidRuntime|UriGrants/.test(line)).slice(-60).join('\n'));
   console.error(error, 'In front: ' + front());
   process.exitCode = 1;
 } finally { socket?.close(); }

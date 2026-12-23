@@ -27,7 +27,7 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -127,6 +127,9 @@ function replaceChecked(source, changes) {
   }
   return source;
 }
+
+// The shell stylesheet comes last: it lays out the top bar, dock and tool menu.
+replacements.push(['  <script defer src="workspace.js"></script>', '  <link rel="stylesheet" href="shell.css">\n  <script defer src="workspace.js"></script>']);
 
 const page = await readFile('dist/pdf-studio.html', 'utf8');
 await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, replacements)));

@@ -1,4 +1,5 @@
 // Checks the APK on a running emulator: opens a PDF from another app, saves, shares, prints and goes back.
+// The file picker comes last, because emulators do not reliably leave it with Back.
 // Usage: node tests/app/android.mjs <app.apk> <folder for screenshots>
 import {execFileSync} from 'node:child_process';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
@@ -68,10 +69,6 @@ try {
   await pause(2500);
   await screenshot('1-home');
 
-  await run("document.querySelector('#open').click()");
-  await until('the file picker', () => /documentsui/.test(front()));
-  await leave('choosing a file');
-
   shell(`am start -W -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/${id} --grant-read-uri-permission -n ${APP}/.MainActivity`);
   const result = await run(await readFile(new URL('in-app.js', import.meta.url), 'utf8'));
   console.log(result);
@@ -102,11 +99,17 @@ try {
   shell('input keyevent BACK');
   await until('Back leaves the app', () => !front().startsWith(APP));
   assert.ok(shell('pidof ' + APP).trim(), 'the app keeps running');
+
+  shell(`am start -W -n ${APP}/.MainActivity`);
+  await until('the app again', () => front().startsWith(APP));
+  await run("document.querySelector('#open').click()");
+  await until('the file picker', () => /documentsui/.test(front()));
   console.log('Android app checks passed.');
 } catch (error) {
   await screenshot('failure').catch(() => {});
   const log = adb('logcat', '-d', '-t', '4000');
   await writeFile(out + '/logcat.txt', log).catch(() => {});
+  console.error('Focus: ' + shell('dumpsys window | grep -E mCurrentFocus'));
   console.error(log.split('\n').filter(line => /Capacitor|chromium|AndroidRuntime|UriGrants|START u0/.test(line)).slice(-80).join('\n'));
   console.error(error, 'In front: ' + front());
   process.exitCode = 1;

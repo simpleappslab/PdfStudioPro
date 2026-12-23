@@ -3,11 +3,10 @@
 .pro-badge {
   padding: 2px 7px;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--brand), #8b5cf6);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .08em;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 700;
 }
 #pdf-app .pro-note { color: var(--muted); margin: 2px 0 6px; }
 #pdf-app .pro-hint { color: var(--muted); font-size: 11px; margin: 0 0 6px; }
@@ -21,13 +20,12 @@
 #pdf-app .pro-upgrade {
   margin-left: auto;
   padding: 7px 14px;
-  border: 0;
-  background: linear-gradient(135deg, var(--brand), #8b5cf6);
-  color: #fff;
-  font-weight: 750;
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
   white-space: nowrap;
 }
-#pdf-app .pro-upgrade:hover { filter: brightness(1.08); }
 #pdf-app .pro-upgrade.active { background: var(--accent-soft); color: var(--accent-strong); }
 #pdf-app .pro-upgrade + #theme { margin-left: 0; }
 

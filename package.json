@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "e2e": "node --test tests/e2e/editing.e2e.mjs tests/e2e/app.e2e.mjs",
     "license:init": "node scripts/license-keys.mjs init",
     "license:issue": "node scripts/license-keys.mjs issue"
   },

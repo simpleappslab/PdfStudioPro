@@ -2,6 +2,18 @@
 
 PDF Studio Pro is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit; this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
 
+## Editing on the page
+
+The engine from note-studio-pro still owns the document, undo and file operations. On top of it:
+
+- `ui/viewer.mjs` shows all pages in one scroll, with sharp zoom, pinch, text selection, links and search. Only pages near the screen are drawn.
+- `ui/editor.mjs` adds text, drawings, shapes, highlights, images, signatures and notes, and changes the document's own text and images. Forms are filled in on the page.
+  - Added objects are saved as standard PDF annotations, so other apps show them. A private `PDFStudioPro` record in each one lets this app open it again for editing (`ui/annot-core.mjs`).
+  - Existing text is rewritten in the page content with the font already in the file. When that font lacks a letter, a close match is used (`ui/content-core.mjs`).
+- `ui/organizer.mjs` arranges pages: select, drag, rotate, duplicate, delete, extract, and insert PDFs or images.
+- `ui/essentials.mjs` handles printing, keyboard shortcuts (press `?`), recovery of unsaved work, and installing. Drafts stay in IndexedDB on the device, and password-protected files are never kept.
+- `ui/sw.js` makes the app work offline. The build fills in the file list, and large extras such as OCR models are kept after their first use.
+
 ## Pro tools
 
 `ui/pro-tools.mjs` adds a **Pro tools** panel and a **Go Pro** upgrade dialog:
@@ -38,6 +50,9 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 Licence keys are Ed25519-signed and checked offline, so the app still needs no server. Client-side checks can be bypassed by a determined user; anything that costs you money to run (AI, cloud storage, e-sign) should be checked on a server.
 
 ## Tests
+
+`npm run e2e` drives the finished site in Chromium. Build it first, then set `SITE` to the `pdf-site` folder and have Playwright installed. The same tests run on every pull request and before every publish.
+
 
 `npm install && npm test` runs the unit tests for the Pro and Home helpers.
 

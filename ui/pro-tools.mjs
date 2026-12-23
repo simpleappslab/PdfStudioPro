@@ -262,11 +262,11 @@ function button(label, handler, attributes = {}) {
 function buildPanel() {
   const tools = document.getElementById('document-tools');
   const heading = tools.querySelector('.panel-heading');
-  const badge = el('span', {class: 'pro-badge', text: 'PRO'});
-  const panel = el('details', {id: 'pro-tools', open: true},
+  const badge = el('span', {class: 'pro-badge', text: 'Pro'});
+  const panel = el('details', {id: 'pro-tools'},
     el('summary', {}, 'Pro tools ', badge),
     el('p', {id: 'pro-plan-note', class: 'pro-note'}),
-    el('details', {class: 'pro-group', open: true},
+    el('details', {id: 'pro-numbering', class: 'pro-group'},
       el('summary', {text: 'Page numbers, headers and Bates'}),
       el('label', {}, 'Text', el('input', {id: 'pro-hf-text', value: 'Page {page} of {total}', maxlength: '200'})),
       el('p', {class: 'pro-hint', text: 'Use {page}, {total}, {date}, {file} or {bates}.'}),
@@ -282,13 +282,13 @@ function buildPanel() {
         el('label', {}, 'Start', el('input', {id: 'pro-bates-start', type: 'number', value: '1', min: '0'})),
         el('label', {}, 'Digits', el('input', {id: 'pro-bates-digits', type: 'number', value: '6', min: '1', max: '12'}))),
       button('Apply to pages', pro('Headers and Bates numbering', headerFooter), {class: 'pro-action'})),
-    el('details', {class: 'pro-group'},
+    el('details', {id: 'pro-stamps', class: 'pro-group'},
       el('summary', {text: 'Stamps'}),
       el('div', {class: 'field-row'},
         el('label', {}, 'Stamp', select('pro-stamp', [...Object.entries(STAMPS).map(([id, [label]]) => [id, label[0] + label.slice(1).toLowerCase()]), ['custom', 'Custom…']], 'approved')),
         el('label', {}, 'Custom text', el('input', {id: 'pro-stamp-text', maxlength: '40', placeholder: 'e.g. Reviewed'}))),
       button('Stamp current page', pro('Stamps', stamp), {class: 'pro-action'})),
-    el('details', {class: 'pro-group'},
+    el('details', {id: 'pro-pages', class: 'pro-group'},
       el('summary', {text: 'Pages'}),
       el('div', {class: 'tool-grid'},
         button('Insert blank', pro('Insert page', insertBlank)),
@@ -297,7 +297,7 @@ function buildPanel() {
         el('label', {}, 'Crop margin (pt)', el('input', {id: 'pro-crop', type: 'number', value: '18', min: '0', max: '300'})),
         el('label', {}, 'Pages', el('input', {id: 'pro-crop-pages', value: 'all', maxlength: '2000'}))),
       button('Crop pages', pro('Crop pages', cropPages))),
-    el('details', {class: 'pro-group'},
+    el('details', {id: 'pro-convert', class: 'pro-group'},
       el('summary', {text: 'Convert'}),
       el('div', {class: 'tool-grid'},
         button('PDF to Word', pro('PDF to Word', exportWord)),

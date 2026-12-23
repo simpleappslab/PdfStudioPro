@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
@@ -31,9 +32,11 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
+
+await cp(new URL('assets/', uiDirectory), path.join(output, 'assets'), { recursive: true });
 
 // Cloud features (signature requests, Office to PDF) switch on when the build knows the Supabase
 // project: from the PDFSTUDIO_SUPABASE_URL and PDFSTUDIO_SUPABASE_KEY variables, or ui/cloud.config.json.
@@ -109,8 +112,28 @@ const replacements = [
   ['    <a href="index.html">← Notes</a>', '    <img class="pdf-mark" src="assets/pdf-studio-mark.svg" alt="" width="40" height="40">'],
   ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
-  ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <link rel="stylesheet" href="pro-tools.css">\n  <script defer src="workspace.js"></script>'],
-  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>\n  <script type="module" src="home.mjs"></script>'],
+  ['  <title>AllNote PDF Studio</title>', `  <title>PDF Studio Pro: free PDF editor that works on your device</title>
+  <meta name="description" content="Edit text, sign, fill forms, scan, merge, compress and convert PDFs in your browser. Your files stay on your device.">
+  <meta name="theme-color" content="#4f46d6">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PDF Studio Pro">
+  <meta property="og:description" content="Edit, sign, fill and organize PDFs. Everything happens on your device.">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PDF Studio">`],
+  // The on-page toolbar replaces the engine's single-page drawing buttons.
+  ['<div class="tool-grid" role="group" aria-label="Place on page">', '<div class="tool-grid" role="group" aria-label="Place on page" hidden>'],
+  ['      <details open>\n        <summary>Markup</summary>', '      <details>\n        <summary>Watermark and exact placement</summary>'],
+  ['<p id="tool-help">', '<p id="tool-help" hidden>'],
+  ['<details id="existing-text">', '<details id="existing-text" hidden>'],
+  ['<summary>AcroForm</summary>', '<summary>Form fields</summary>'],
+  ['<option value="fit">Fit width</option>', '<option value="auto">Automatic</option><option value="fit">Fit width</option><option value="page">Whole page</option>'],
+  ['<option value="1" selected>100%</option>', '<option value="1">100%</option><option value="1.25">125%</option>'],
+  ['<option value="2">200%</option>', '<option value="2">200%</option><option value="3">300%</option><option value="4">400%</option>'],
+  ['<button id="find">Find next</button>', '<button id="find-prev" type="button" aria-label="Previous match" title="Previous match">' + icon('prev') + '</button><button id="find" aria-label="Next match" title="Next match">' + icon('next') + '</button><output id="find-count"></output>'],
+  ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <link rel="stylesheet" href="pro-tools.css">\n  <link rel="stylesheet" href="editor.css">\n  <script defer src="workspace.js"></script>'],
+  ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="viewer.mjs"></script>\n  <script type="module" src="editor.mjs"></script>\n  <script type="module" src="organizer.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>\n  <script type="module" src="home.mjs"></script>\n  <script type="module" src="essentials.mjs"></script>'],
   ['  <div class="pdf-body">', '  <div class="pdf-body">\n    ' + rail],
   ['        <button class="mobile-only" id="mobile-pages" aria-controls="page-sidebar" aria-expanded="false">Pages</button>\n', ''],
   ['        <button class="mobile-only" id="mobile-tools" aria-controls="document-tools" aria-expanded="false">Tools</button>\n', ''],
@@ -138,6 +161,9 @@ function replaceChecked(source, changes) {
   return source;
 }
 
+// The shell stylesheet comes last: it lays out the top bar, dock and tool menu.
+replacements.push(['  <script defer src="workspace.js"></script>', '  <link rel="stylesheet" href="shell.css">\n  <script defer src="workspace.js"></script>']);
+
 const page = await readFile('dist/pdf-studio.html', 'utf8');
 await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, [...pageFixes, ...replacements])));
 await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
@@ -152,15 +178,98 @@ const enginePath = path.join(output, 'pdf-studio.mjs');
 const engine = replaceChecked(await readFile(enginePath, 'utf8'), engineFixes);
 const operationEvent = "document.getElementById('pdf-app').dispatchEvent(new CustomEvent('pdf-operation', { detail:";
 await writeFile(enginePath, replaceChecked(engine, [
+  // Edits on the page are saved in the background. Buttons stay on meanwhile, and a click waits for the save.
+  ['async function run(operation) {\n  if (busy) return;\n', `let saving = null;
+let settling = false;
+async function run(operation, quiet = false) {
+  if (busy && saving) await saving;
+  if (busy) return;
+  let saved;
+  if (quiet) saving = new Promise(resolve => { saved = resolve; });
+  try { await work(operation); } finally { if (quiet) { saving = null; refreshControls(); saved(); } }
+}
+async function work(operation) {
+`],
+  ['control.disabled = busy ||', 'control.disabled = (busy && !saving) ||'],
+  ['$(id).disabled = busy;', '$(id).disabled = busy && !saving;'],
+  ["'aria-busy', String(busy)", "'aria-busy', String(busy && !saving)"],
+  ['if (!tool || busy ||', 'if (!tool || (busy && !saving) ||'],
+  // Such a save keeps the tool in use and the redactions that are marked but not exported yet.
+  ['  regions = [];\n  ignoredText.clear();\n  renderRegions();\n  setTool(\'\');\n', "  if (!settling) {\n    regions = [];\n    ignoredText.clear();\n    setTool('');\n  }\n  renderRegions();\n"],
   ['  busy = true;\n  refreshControls();\n  try {\n    await operation();',
-    '  busy = true;\n  refreshControls();\n  ' + operationEvent + ' { active: true } }));\n  try {\n    await operation();'],
+    '  busy = true;\n  refreshControls();\n  ' + operationEvent + ' { active: true } }));\n  try {\n    // Save edits still open on the page before anything else reads the document.\n    settling = true;\n    try { for (const hook of beforeOperation) await hook(); } finally { settling = false; }\n    await operation();'],
+  ['let thumbGeneration = 0;', `let thumbGeneration = 0;
+let documentId = 0;
+const beforeOperation = new Set();
+const announce = (name, detail) => studio.dispatchEvent(new CustomEvent(name, {detail}));`],
+  // The continuous viewer draws the pages. The engine keeps one page at scale 1 to check that edits still open.
+  ["  const scale = Math.min($('zoom').value === 'fit' ? 1 : Number($('zoom').value), 8100", '  const scale = Math.min(1, 8100'],
+  ["  $('pages').children[page - 1]?.firstElementChild.setAttribute('aria-current', 'page');\n}", `  $('pages').children[page - 1]?.firstElementChild.setAttribute('aria-current', 'page');
+}
+
+function syncPage(index, view) {
+  markup.width = Math.ceil(view.width);
+  markup.height = Math.ceil(view.height);
+  viewport = view;
+  if (page !== index) {
+    resetEditBlocks();
+    page = index;
+    $('range').value = String(page);
+    $('position').textContent = page + ' / ' + viewer.numPages;
+    $('pages').querySelector('[aria-current]')?.removeAttribute('aria-current');
+    $('pages').children[page - 1]?.firstElementChild.setAttribute('aria-current', 'page');
+    refreshControls();
+  }
+  drawDraft();
+}`],
+  ["  if (old) void old.destroy().catch(() => {});\n}", "  announce('pdf-document', {index, documentId});\n  if (old) void old.destroy().catch(() => {});\n}"],
+  ["  const rendered = await viewPage(viewer, index);\n  setTool('');\n  showPage(index, rendered);\n  $('pages')", "  const pdfPage = await viewer.getPage(index);\n  setTool('');\n  syncPage(index, pdfPage.getViewport({scale: 1}));\n  announce('pdf-page', {index});\n  $('pages')"],
+  ['async function replaceDocument(state, name, file = null, handle = null) {\n', 'async function replaceDocument(state, name, file = null, handle = null) {\n  documentId++;\n'],
+  ["  ctx.fillStyle = '#a8353280';\n  if (viewport) {", "  announce('pdf-regions', {});\n  if (false) {"],
+  ['  while (undo.length > 5 || undo.reduce((total, item) => total + item.state.data.length, 0) > 100 * 1024 * 1024) {', '  while (undo.length > 60 || undo.reduce((total, item) => total + item.state.data.length, 0) > 200 * 1024 * 1024) {'],
+  ["  const next = button.dataset.tool;\n", "  const next = button.dataset.tool;\n    announce('pdf-engine-tool', {tool: next});\n"],
+  ['function renderRegions() {\n', "function renderRegions() {\n  announce('pdf-regions', {});\n"],
+  // Pixel exports keep what this app placed on the page, exactly as it is shown.
+  ["  await intelligenceOperation(async signal => {\n    const data = await rasterRedact(lib, viewer.numPages, index => renderPixels(index, 2, viewer, signal), selected,", `  await intelligenceOperation(async signal => {
+    const {flattenObjects} = await import('./annot-core.mjs');
+    const flat = await engine.open(current.data);
+    const flatTask = flattenObjects(lib, flat) ? readPdf(await flat.save({updateFieldAppearances: false})) : null;
+    const pixels = flatTask ? await flatTask.promise : viewer;
+    const data = await rasterRedact(lib, viewer.numPages, index => renderPixels(index, 2, pixels, signal), selected,`],
+  ["    signal.throwIfAborted();\n    download(await exportBytes(data), stem() + (redacting", "    void flatTask?.destroy();\n    signal.throwIfAborted();\n    download(await exportBytes(data), stem() + (redacting"],
+  ["  pdfPage.cleanup();\n  return rows;\n}", `  // Text this app placed is an annotation, so look for sensitive details there too.
+  for (const note of await pdfPage.getAnnotations()) {
+    const text = note.contentsObj?.str?.trim();
+    if (!text || !note.rect || note.subtype === 'Popup') continue;
+    const [a, b] = [view.convertToViewportPoint(note.rect[0], note.rect[1]), view.convertToViewportPoint(note.rect[2], note.rect[3])];
+    rows.push({index, text: text.slice(0, 4000), box: rectangle(a, b, view.width, view.height)});
+  }
+  pdfPage.cleanup();
+  return rows;
+}`],
   ["    if (error?.name !== 'AbortError') status(error?.message || 'The PDF operation failed.');",
     "    if (error?.name !== 'AbortError') {\n      const message = error?.message || 'The PDF operation failed.';\n      status(message);\n      " + operationEvent + " { error: String(message) } }));\n    }"],
   ["$('open').onclick = () => void run", "document.querySelector('#workspace-sample').addEventListener('click', () => void run(async () => {\n  if (!confirmReplacement()) return;\n  const { makeSamplePdf } = await import('./sample-document.mjs');\n  const bytes = await makeSamplePdf(lib);\n  await openFile(new File([bytes], 'Northline Studio - Invoice 1042.pdf', { type: 'application/pdf' }));\n}));\n\n$('open').onclick = () => void run"],
   // Expose a narrow bridge so the Pro tools module can read and replace the open document.
   ["window.addEventListener('beforeunload', event => {",
     `globalThis.PDFStudioBridge = Object.freeze({
-  lib, core, engine,
+  lib, core, engine, pdfjs, beforeOperation, rasterPage: renderPixels, canvasBlob, readPdf,
+  get documentId() { return documentId; },
+  get dirty() { return current !== saved; },
+  get canUndo() { return undo.length > 0; },
+  get regions() { return regions; },
+  get tool() { return tool; },
+  get password() { return current?.password || ''; },
+  get filename() { return filename; },
+  sync: syncPage,
+  go: index => run(() => go(index)),
+  setTool,
+  move: movePage,
+  regionsChanged() { renderRegions(); refreshControls(); drawDraft(); },
+  restore: (data, name) => run(async () => {
+    if (!confirmReplacement()) return;
+    await replaceDocument({data, password: ''}, name);
+  }),
   get ready() { return Boolean(current && viewer); },
   get busy() { return busy; },
   get data() { return current.data; },
@@ -183,3 +292,20 @@ window.addEventListener('beforeunload', event => {`],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));
+
+// Offline use: the service worker holds the app itself and keeps large optional files (OCR, character
+// maps, encryption) after their first use. The version follows the content, so any change is an update.
+const files = (await readdir(output, { recursive: true, withFileTypes: true }))
+  .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
+const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|sign\.html|sign-page\.|cloud\.json)/.test(name) || optional(name);
+const digest = async names => {
+  const hash = createHash('sha256');
+  for (const name of names) hash.update(name + '\0').update(await readFile(path.join(output, name)));
+  return hash.digest('hex').slice(0, 16);
+};
+const precache = files.filter(name => !skip(name));
+const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
+await writeFile(path.join(output, 'sw.js'), worker
+  .replace('__VERSION__', await digest(precache)).replace('__LARGE__', await digest(files.filter(optional)))
+  .replace('__FILES__', JSON.stringify(precache)));

@@ -3,6 +3,8 @@ import {
   THEMES, SYSTEM_THEME, resolveTheme, isDarkTheme, dayKey, recordActiveDay, visibleStreak,
   nextMilestone, greeting, formatSize, relativeTime, mergeRecent, filterCommands,
 } from './home-core.mjs';
+import {el, icon} from './icons.mjs';
+import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
 import {
@@ -23,57 +25,6 @@ const MAX_STORED_BYTES = 30 * 1024 * 1024;
 const bridge = () => globalThis.PDFStudioBridge;
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
-
-function el(tag, attributes = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name === 'text') node.textContent = value;
-    else if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
-    else if (value === true) node.setAttribute(name, '');
-    else if (value !== false && value != null) node.setAttribute(name, value);
-  }
-  node.append(...children.filter(child => child != null && child !== false));
-  return node;
-}
-
-const SVG = 'http://www.w3.org/2000/svg';
-const GLYPHS = {
-  home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z',
-  edit: 'M4 20h4L19 9l-4-4L4 16Z',
-  sign: 'M3 17c3-6 5 2 8-3s4 4 7 0M3 21h18',
-  merge: 'M7 4v6a4 4 0 0 0 4 4h6M17 20v-6M14 11l3 3 3-3',
-  scan: 'M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16',
-  convert: 'M7 7h11l-3-3M17 17H6l3 3',
-  compress: 'M8 3v6H2m14 12v-6h6M2 9l7-7m13 13-7 7',
-  compare: 'M9 4v16M15 4v16M4 8h5M15 16h5',
-  batch: 'M4 6h12M4 12h16M4 18h9',
-  sample: 'M6 3h8l4 4v14H6ZM9 13h6M9 17h4',
-  search: 'M10.5 5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm4.5 10 4.5 4.5',
-  upload: 'M12 16V4M6 10l6-6 6 6M4 20h16',
-  close: 'M6 6l12 12M18 6 6 18',
-  check: 'm5 12 5 5 9-10',
-  certify: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5ZM12 14v3',
-  send: 'M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z',
-  office: 'M14 3H6v18h12V7ZM14 3v4h4M9 12l1.5 5L12 13l1.5 4L15 12',
-  palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.7-.4-1.1.4-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-10-9-10ZM7.5 11h.01M10 7h.01M15 7h.01',
-};
-function icon(name, size = 20) {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', size);
-  svg.setAttribute('height', size);
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.8');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.classList.add('workspace-icon');
-  const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', GLYPHS[name]);
-  svg.append(path);
-  return svg;
-}
 
 // ---- Themes ---------------------------------------------------------------
 
@@ -112,8 +63,8 @@ const themeMenu = el('div', {id: 'theme-menu', role: 'menu', 'aria-label': 'Them
   }, el('span', {class: 'theme-chip', 'data-chip': theme.id}), el('span', {}, el('strong', {text: theme.name}), el('small', {text: theme.note})))));
 app.append(themeMenu);
 
-function openThemeMenu() {
-  const box = themeButton.getBoundingClientRect();
+function openThemeMenu(anchor = themeButton) {
+  const box = anchor.getBoundingClientRect();
   themeMenu.style.top = Math.round(box.bottom + 8) + 'px';
   themeMenu.style.right = Math.max(8, Math.round(innerWidth - box.right)) + 'px';
   themeMenu.hidden = false;
@@ -147,6 +98,7 @@ themeMenu.addEventListener('keydown', event => {
   event.stopPropagation();
 });
 prefersDark.addEventListener('change', applyTheme);
+app.addEventListener('open-theme-menu', ({detail}) => openThemeMenu(detail));
 applyTheme();
 
 // ---- Streak ---------------------------------------------------------------
@@ -184,19 +136,60 @@ async function rememberFile(file) {
   const after = mergeRecent(before, entry);
   write(RECENT_KEY, after);
   try {
-    if (entry.stored) await store('readwrite', files => files.put(file, entry.name));
+    if (entry.stored) {
+      // Bytes rather than the File itself: private Safari windows refuse to store a File.
+      const bytes = await file.arrayBuffer();
+      await store('readwrite', files => files.put(bytes, entry.name));
+    }
     const keep = new Set(after.map(item => item.name));
-    for (const old of before) if (!keep.has(old.name)) await store('readwrite', files => files.delete(old.name));
+    for (const old of before) if (!keep.has(old.name)) await dropStored(old.name);
   } catch { /* storage unavailable: the list still shows names */ }
+}
+
+const PREVIEW = 'preview:';
+const dropStored = async name => {
+  await store('readwrite', files => files.delete(name));
+  await store('readwrite', files => files.delete(PREVIEW + name));
+};
+
+/** Keeps a small picture of page 1 for Home. Password-protected files never get one. */
+async function rememberPreview(name) {
+  const studio = bridge();
+  try {
+    if (studio.encrypted) { await store('readwrite', files => files.delete(PREVIEW + name)); return; }
+    const page = await studio.viewer.getPage(1);
+    const natural = page.getViewport({scale: 1});
+    const viewport = page.getViewport({scale: 360 / Math.max(natural.width, natural.height)});
+    const canvas = el('canvas', {width: Math.ceil(viewport.width), height: Math.ceil(viewport.height)});
+    const canvasContext = canvas.getContext('2d');
+    canvasContext.fillStyle = '#fff';
+    canvasContext.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({canvasContext, viewport}).promise;
+    await store('readwrite', files => files.put(canvas.toDataURL('image/jpeg', .8), PREVIEW + name));
+    renderHome();
+  } catch { /* the file icon stands in for the preview */ }
+}
+
+function preview(entry) {
+  const frame = el('span', {class: 'file-preview', 'aria-hidden': 'true'}, icon('file', 26));
+  store('readonly', files => files.get(PREVIEW + entry.name)).then(source => {
+    if (typeof source === 'string') frame.replaceChildren(el('img', {src: source, alt: ''}));
+  }).catch(() => {});
+  return frame;
 }
 
 async function forgetFile(name) {
   write(RECENT_KEY, (read(RECENT_KEY) || []).filter(item => item.name !== name));
-  try { await store('readwrite', files => files.delete(name)); } catch { /* ignore */ }
+  try { await dropStored(name); } catch { /* ignore */ }
   renderHome();
 }
 
+let openName = '';
+const isOpen = entry => Boolean(bridge()?.ready) && entry.name === openName;
+
 async function reopen(entry) {
+  // Already on screen: go back to it instead of loading it again over unsaved changes.
+  if (isOpen(entry)) { showHome(false); return; }
   let blob;
   try { blob = await store('readonly', files => files.get(entry.name)); } catch { blob = null; }
   if (!blob) {
@@ -228,67 +221,55 @@ function withDocument(action) {
   };
 }
 
-function showToolsPanel() {
-  if (compact.matches) {
-    const tools = document.getElementById('mobile-tools');
-    if (tools.getAttribute('aria-expanded') !== 'true') tools.click();
-  } else app.removeAttribute('data-tools-hidden');
-}
-
-function revealDetails(target) {
-  for (let node = target; node; node = node.parentElement?.closest('details')) {
-    if (node.tagName === 'DETAILS') node.open = true;
-  }
-  target?.scrollIntoView({block: 'nearest'});
-}
-
-function openConvert() {
-  showToolsPanel();
-  const group = [...document.querySelectorAll('#pro-tools details > summary')]
-    .find(summary => /convert/i.test(summary.textContent))?.parentElement;
-  revealDetails(group || document.getElementById('pro-tools'));
-  (group?.querySelector('button') || group?.querySelector('summary'))?.focus();
-}
-
 const ACTIONS = [
   {id: 'edit', label: 'Edit PDF', note: 'Text, images and pages', icon: 'edit', keywords: 'open modify text',
-    run: withDocument(() => {})},
+    run: withDocument(() => openTool('existing'))},
   {id: 'sign', label: 'Fill & sign', note: 'Fill forms and sign yourself', icon: 'sign', keywords: 'signature form',
-    run: withDocument(() => { showToolsPanel(); click('[data-tool="signature"]:not([aria-pressed="true"])'); })},
-  {id: 'certify', label: 'Sign with digital ID', note: 'Certificate seal, tamper-evident', icon: 'certify', keywords: 'certificate p12 pfx digital id pades seal',
+    run: withDocument(() => openGroup('sign'))},
+  {id: 'certify', label: 'Digital ID',  note: 'Seal with a certificate', icon: 'certify', keywords: 'sign with certificate p12 pfx digital id pades seal',
     run: withDocument(() => openSigning())},
-  {id: 'request', label: 'Request signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'esign e-signature send others envelope docusign', cloud: true,
+  {id: 'request', label: 'Get signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'request esign e-signature send others envelope docusign', cloud: true,
     run: withDocument(() => openRequest())},
   {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
     run: () => openScanner()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
-    run: withDocument(openConvert)},
+    run: withDocument(() => openTool('convert'))},
   {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: true,
     run: () => { showHome(false); void openOfficeConvert(); }},
   {id: 'compress', label: 'Compress', note: 'Smaller for email', icon: 'compress', keywords: 'reduce size optimise optimize',
-    run: withDocument(() => { showToolsPanel(); const select = document.getElementById('compression'); revealDetails(select); select?.focus(); })},
+    run: withDocument(() => openTool('compress'))},
   {id: 'merge', label: 'Merge', note: 'Combine PDFs into one', icon: 'merge', keywords: 'combine join',
     run: () => { showHome(false); click('#merge'); }},
   {id: 'compare', label: 'Compare', note: 'Spot changes between versions', icon: 'compare', keywords: 'diff versions',
     run: withDocument(() => click('[data-op="compare"]'))},
 ];
 
+// Signing others in and certificates live in their own modules, so they join the tool menu here.
+const joinToolMenu = ids => addTools(ACTIONS.filter(action => ids.includes(action.id)).map(({id, label, note, icon: glyph, keywords, run}) =>
+  ({id, group: 'sign', label: id === 'certify' ? 'Sign with a digital ID' : 'Get signatures from others', note, icon: glyph, keywords, run})));
+joinToolMenu(['certify']);
+
 const availableActions = () => ACTIONS.filter(action => !action.cloud || cloudEnabled);
 
 function commands() {
   const ready = Boolean(bridge()?.ready);
+  const home = availableActions().map(action => ({label: action.label, note: action.note, icon: action.icon, keywords: action.keywords + ' ' + action.note, run: action.run}));
+  const taken = new Set(availableActions().map(action => action.id).concat('convert', 'compress'));
   return [
-    {label: 'Open a PDF', keywords: 'file browse', hint: 'Ctrl O', run: () => { showHome(false); choosePdf(); }},
-    ...availableActions().map(action => ({label: action.label, keywords: action.keywords + ' ' + action.note, run: action.run})),
-    {label: 'Batch', keywords: 'bulk many same change files', run: () => { showHome(false); click('#open-batch'); }},
-    {label: 'Photos to PDF', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
-    {label: 'Go to Home', keywords: 'start today dashboard recent', run: () => showHome(true)},
-    ready && {label: 'Save', keywords: 'download', run: () => click('[data-op="save"]')},
-    ready && {label: 'Save as…', keywords: 'download export', run: () => click('[data-op="save-as"]')},
-    ready && {label: 'Find text in this PDF', keywords: 'search', run: () => { showHome(false); click('#workspace-search'); document.getElementById('search')?.focus(); }},
-    {label: 'Try the sample PDF', keywords: 'demo example', run: () => click('#workspace-sample')},
-    {label: 'See Pro plans', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
-    ...themeChoices.map(theme => ({label: 'Theme: ' + theme.name, keywords: 'appearance colour color mode ' + theme.note, run: () => setTheme(theme.id)})),
+    {label: 'Open a PDF', note: 'Choose a file', icon: 'open', keywords: 'file browse', run: choosePdf},
+    ready && {label: 'Save', note: 'Keep your changes', icon: 'save', keywords: 'download', run: () => click('#shell-save')},
+    ready && {label: 'Find text in this PDF', note: 'Search every page', icon: 'search', keywords: 'search', run: () => { showHome(false); if (!app.hasAttribute('data-search')) click('#workspace-search'); document.getElementById('search')?.focus(); }},
+    ...home,
+    ...(read(RECENT_KEY) || []).map(entry => ({label: entry.name, note: 'Recent file', icon: 'file', keywords: 'recent open', run: () => reopen(entry)})),
+    ...toolCommands().filter(tool => !taken.has(tool.id)).map(tool => ({label: tool.label, note: tool.note, icon: tool.icon, keywords: tool.keywords + ' ' + tool.note, run: withDocument(() => openTool(tool.id))})),
+    {label: 'Process many files', note: 'The same change on up to 30 PDFs', icon: 'batch', keywords: 'bulk batch same change', run: () => { showHome(false); click('#open-batch'); }},
+    {label: 'Photos to PDF', note: 'JPG or PNG', icon: 'image', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
+    ready && {label: 'Save a copy', note: 'Choose a name or place', icon: 'save', keywords: 'download export save as', run: () => click('[data-op="save-as"]')},
+    ready && {label: 'Print', note: 'Paper or PDF printer', icon: 'print', keywords: 'printer paper', run: () => { showHome(false); globalThis.PDFStudioPrint?.(); }},
+    {label: 'Go to Home', icon: 'home', keywords: 'start today dashboard recent', run: () => showHome(true)},
+    {label: 'Try the sample PDF', icon: 'sample', keywords: 'demo example', run: () => click('#workspace-sample')},
+    {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
+    ...themeChoices.map(theme => ({label: 'Theme: ' + theme.name, note: theme.note, icon: 'palette', keywords: 'appearance colour color mode', run: () => setTheme(theme.id)})),
   ].filter(Boolean);
 }
 
@@ -296,7 +277,9 @@ function commands() {
 
 const homeButton = el('button', {id: 'workspace-home', type: 'button', 'aria-pressed': 'false', onclick: () => showHome(!app.hasAttribute('data-home'))},
   icon('home'), 'Home');
-document.querySelector('.workspace-rail').prepend(homeButton);
+const rail = document.querySelector('.workspace-rail');
+const homeOnly = (glyph, label, onclick) => el('button', {type: 'button', class: 'dock-home', onclick}, icon(glyph), label);
+rail.prepend(homeButton, homeOnly('open', 'Open', choosePdf), homeOnly('scan', 'Scan', () => openScanner()), homeOnly('search', 'Search', () => openPalette()));
 
 const home = el('section', {id: 'home', 'aria-labelledby': 'home-title', hidden: true});
 body.append(home);
@@ -311,16 +294,14 @@ function showHome(show) {
 }
 
 function ring(current, goal) {
-  const size = 104, stroke = 10, radius = (size - stroke) / 2, length = 2 * Math.PI * radius;
+  const size = 60, stroke = 6, radius = (size - stroke) / 2, length = 2 * Math.PI * radius;
   const done = Math.min(current / goal, 1);
-  const svg = document.createElementNS(SVG, 'svg');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
-  svg.setAttribute('width', size);
-  svg.setAttribute('height', size);
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('streak-ring');
   for (const [name, dash] of [['track', length], ['value', length * done]]) {
-    const circle = document.createElementNS(SVG, 'circle');
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     circle.setAttribute('cx', size / 2);
     circle.setAttribute('cy', size / 2);
     circle.setAttribute('r', radius);
@@ -343,51 +324,49 @@ function renderHome() {
   const goal = nextMilestone(streak.current);
   const latest = recent[0];
 
-  const heroText = streak.activeToday
-    ? 'You worked on a document today. Come back tomorrow to make it ' + (streak.current + 1) + ' days in a row.'
-    : streak.current
-      ? 'Open or finish one document today to keep your ' + streak.current + '-day streak going.'
-      : 'Open, sign or scan one document a day to start a streak.';
+  const open = latest && isOpen(latest);
+  const goalText = streak.activeToday ? 'Done for today. ' + (goal - streak.current) + ' more to reach ' + goal + ' days'
+    : 'Work on a PDF today to keep it going';
+  const streakCard = streak.current ? el('div', {class: 'home-streak'},
+    el('div', {class: 'ring-wrap', 'aria-hidden': 'true'}, ring(streak.current, goal), el('span', {class: 'ring-number', text: String(streak.current)})),
+    el('p', {}, el('strong', {text: streak.current + '-day streak'}), goalText)) : null;
 
-  const hero = el('section', {class: 'home-hero', 'aria-label': 'Today'},
+  const hero = el('section', {class: 'home-hero', 'aria-labelledby': 'home-title', 'data-continue': latest ? true : null},
+    latest ? el('button', {type: 'button', class: 'hero-preview', tabindex: '-1', 'aria-hidden': 'true', onclick: () => reopen(latest)}, preview(latest)) : null,
     el('div', {class: 'home-hero-copy'},
-      el('p', {class: 'home-date', text: now.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'})}),
       el('h2', {id: 'home-title', text: greeting(now.getHours())}),
-      el('p', {text: heroText}),
+      latest
+        ? el('p', {}, el('strong', {class: 'hero-file', text: latest.name}), open ? 'Open now' : 'Opened ' + relativeTime(latest.opened, now.getTime()).replace(/^[JY]/, letter => letter.toLowerCase()))
+        : el('p', {text: 'Edit, sign, scan and convert PDFs. Your files stay on this device.'}),
       el('div', {class: 'home-hero-actions'},
         latest
-          ? el('button', {type: 'button', class: 'hero-primary', onclick: () => reopen(latest)}, 'Continue ' + latest.name)
+          ? el('button', {type: 'button', class: 'hero-primary', onclick: () => reopen(latest)}, open ? 'Back to PDF' : 'Continue')
           : el('button', {type: 'button', class: 'hero-primary', onclick: choosePdf}, 'Open a PDF'),
-        el('button', {type: 'button', class: 'hero-secondary', onclick: () => click('#workspace-sample')}, 'Try a sample'))),
-    el('div', {class: 'home-streak', role: 'img', 'aria-label': streak.current + ' day streak. Best ' + Math.max(streak.best, streak.current) + ' days.'},
-      el('div', {class: 'ring-wrap'}, ring(streak.current, goal),
-        el('span', {class: 'ring-number', text: String(streak.current)}),
-        el('span', {class: 'ring-label', text: streak.current === 1 ? 'day' : 'days'})),
-      el('p', {text: streak.current ? (goal - streak.current) + ' to a ' + goal + '-day badge' : 'Your streak starts today'})));
+        latest
+          ? el('button', {type: 'button', class: 'hero-secondary', onclick: choosePdf}, 'Open another')
+          : el('button', {type: 'button', class: 'hero-secondary', onclick: () => click('#workspace-sample')}, 'Try a sample'))),
+    streakCard);
 
   const command = el('button', {type: 'button', class: 'home-command', onclick: () => openPalette()},
-    icon('search', 18), el('span', {text: 'Search actions or type a command: “sign”, “merge”, “dark”'}),
-    el('kbd', {text: /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}));
+    icon('search', 18), el('span', {text: 'Search tools and files'}));
 
   const actions = el('section', {class: 'home-section', 'aria-labelledby': 'home-actions-title'},
-    el('h3', {id: 'home-actions-title', text: 'Do something'}),
+    el('h3', {id: 'home-actions-title', text: 'Start with a tool'}),
     el('div', {class: 'home-actions', 'data-count': String(availableActions().length)}, ...availableActions().map(action =>
       el('button', {type: 'button', class: 'home-action', 'data-action': action.id, onclick: action.run},
         icon(action.icon, 22), el('strong', {text: action.label}), el('span', {text: action.note})))));
 
-  const files = el('section', {class: 'home-section', 'aria-labelledby': 'home-recent-title'},
+  const files = recent.length ? el('section', {class: 'home-section', 'aria-labelledby': 'home-recent-title'},
     el('div', {class: 'home-section-head'},
-      el('h3', {id: 'home-recent-title', text: 'Pick up where you left off'}),
+      el('h3', {id: 'home-recent-title', text: 'Recent files'}),
       el('span', {text: 'Kept only on this device'})),
     el('div', {class: 'home-files'},
       ...recent.map(entry => el('div', {class: 'home-file'},
         el('button', {type: 'button', class: 'home-file-open', onclick: () => reopen(entry)},
-          el('span', {class: 'home-file-thumb', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i')),
+          preview(entry),
           el('strong', {text: entry.name}),
-          el('span', {text: relativeTime(entry.opened, now.getTime()) + ' · ' + formatSize(entry.size)})),
-        el('button', {type: 'button', class: 'home-file-forget', 'aria-label': 'Remove ' + entry.name + ' from recent files', onclick: () => forgetFile(entry.name)}, icon('close', 16)))),
-      el('button', {type: 'button', class: 'home-drop', onclick: choosePdf},
-        icon('upload', 24), el('span', {text: recent.length ? 'Open another PDF' : 'Open a PDF or drop one here'}))));
+          el('span', {text: relativeTime(entry.opened, now.getTime()) + ', ' + formatSize(entry.size)})),
+        el('button', {type: 'button', class: 'home-file-forget', 'aria-label': 'Remove ' + entry.name + ' from recent files', onclick: () => forgetFile(entry.name)}, icon('close', 16)))))) : null;
 
   const themes = el('section', {class: 'home-section', 'aria-labelledby': 'home-theme-title'},
     el('h3', {id: 'home-theme-title', text: 'Theme'}),
@@ -396,17 +375,21 @@ function renderHome() {
         el('span', {class: 'theme-chip', 'data-chip': theme.id}), theme.name))));
 
   const tracker = trackerSection(relativeTime);
-  const sections = hasWaiting() ? [tracker, actions] : [actions, tracker];
-  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, ...sections, files, themes));
+  const sections = hasWaiting() ? [tracker, actions, files] : [actions, files, tracker];
+  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, ...sections.filter(Boolean), themes));
 }
 
 new MutationObserver(() => showHome(!emptyState.hidden))
   .observe(emptyState, {attributes: true, attributeFilter: ['hidden']});
 
 home.addEventListener('dragover', event => {
-  if ([...event.dataTransfer.items].some(item => item.kind === 'file')) event.preventDefault();
+  if (![...event.dataTransfer.items].some(item => item.kind === 'file')) return;
+  event.preventDefault();
+  home.setAttribute('data-drop', '');
 });
+home.addEventListener('dragleave', event => { if (!home.contains(event.relatedTarget)) home.removeAttribute('data-drop'); });
 home.addEventListener('drop', event => {
+  home.removeAttribute('data-drop');
   const files = [...event.dataTransfer.files];
   const file = files.find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
   const officeTypes = new RegExp('(' + OFFICE_ACCEPT.replace(/\./g, '\\.').replace(/,/g, '|') + ')$', 'i');
@@ -417,11 +400,16 @@ home.addEventListener('drop', event => {
   else void convertDroppedOffice(office);
 });
 onTrackerChange(() => renderHome());
-cloudReady.then(enabled => { if (enabled) renderHome(); });
+cloudReady.then(enabled => {
+  if (!enabled) return;
+  joinToolMenu(['request']);
+  renderHome();
+});
 
 app.addEventListener('pdf-opened', ({detail}) => {
   markActive();
-  void rememberFile(detail.file);
+  openName = detail.file?.name || '';
+  void rememberFile(detail.file).then(() => rememberPreview(openName));
   showHome(false);
   const action = pending;
   pending = null;
@@ -432,29 +420,29 @@ app.addEventListener('pdf-operation', ({detail}) => {
 });
 document.getElementById('files')?.addEventListener('cancel', () => { pending = null; });
 
-// Leaving Home whenever someone uses the workspace around it.
-for (const id of ['mobile-pages', 'mobile-tools', 'workspace-search']) {
-  document.getElementById(id)?.addEventListener('click', () => { if (bridge()?.ready) showHome(false); });
-}
-
 // ---- Command bar ----------------------------------------------------------
 
-const paletteInput = el('input', {type: 'search', 'aria-label': 'Search actions', placeholder: 'Type a command or search…', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-list'});
+const paletteInput = el('input', {type: 'search', 'aria-label': 'Search actions', placeholder: 'Search tools and files', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-list'});
 const paletteList = el('ul', {id: 'palette-list', role: 'listbox', 'aria-label': 'Actions'});
 const palette = el('dialog', {id: 'command-palette', 'aria-label': 'Command bar'},
-  el('div', {class: 'palette-field'}, icon('search', 18), paletteInput, el('kbd', {text: 'Esc'})), paletteList);
+  el('div', {class: 'palette-field'}, icon('search', 18), paletteInput, el('button', {type: 'button', class: 'palette-close', onclick: () => palette.close()}, 'Cancel')), paletteList);
 app.append(palette);
 let shown = [];
 let selected = 0;
 
 function renderPalette() {
-  shown = filterCommands(commands(), paletteInput.value).slice(0, 12);
+  shown = filterCommands(commands(), paletteInput.value);
   selected = Math.min(selected, Math.max(shown.length - 1, 0));
   paletteList.replaceChildren(...(shown.length ? shown.map((command, index) => el('li', {
     id: 'palette-option-' + index, role: 'option', 'aria-selected': String(index === selected),
-    onclick: () => runCommand(index), onpointermove: () => { if (selected !== index) { selected = index; renderPalette(); } },
-  }, el('span', {text: command.label}), command.hint ? el('kbd', {text: command.hint}) : null))
-    : [el('li', {class: 'palette-empty', text: 'No matching action'})]));
+    onclick: () => runCommand(index), onpointermove: () => { if (selected !== index) { selected = index; markSelected(); } },
+  }, icon(command.icon), el('span', {class: 'palette-label', text: command.label}), command.note ? el('small', {text: command.note}) : null))
+    : [el('li', {class: 'palette-empty', text: 'Nothing found. Try “sign”, “word” or “password”.'})]));
+  markSelected();
+}
+
+function markSelected() {
+  [...paletteList.children].forEach((row, index) => { if (row.id) row.setAttribute('aria-selected', String(index === selected)); });
   paletteInput.setAttribute('aria-activedescendant', shown.length ? 'palette-option-' + selected : '');
   paletteList.querySelector('[aria-selected="true"]')?.scrollIntoView({block: 'nearest'});
 }
@@ -492,4 +480,5 @@ window.addEventListener('keydown', event => {
   }
 });
 
+app.addEventListener('open-command-bar', openPalette);
 showHome(true);

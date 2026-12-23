@@ -303,15 +303,15 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   #pdf-app #shell-command { display: none; }
   #pdf-app .studio-header { min-height: 56px; padding: 6px 8px; gap: 2px; background: var(--bg); }
   #pdf-app:is([data-home], :not([data-document])) .studio-header { padding-inline: 16px 8px; gap: 10px; }
-  #pdf-app .studio-header h1 { font-size: 18px; }
+  #pdf-app .studio-header h1 { min-width: 0; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
   #pdf-app:is([data-home], :not([data-document])) .studio-header h1 { margin-right: auto; }
   #pdf-app[data-document]:not([data-home]) :is(.pdf-mark, .pro-upgrade, #theme) { display: none; }
   #pdf-app[data-document]:not([data-home]) #shell-home { display: grid !important; }
   #pdf-app :is(#shell-home, #shell-more, #theme, .shell-history button) { width: 44px; min-width: 44px; min-height: 44px; }
   #pdf-app .shell-history button:disabled { display: none !important; }
   .shell-history { gap: 0; }
-  #pdf-app #shell-save { min-height: 38px; margin-inline: 4px 0; padding: 0 16px; border-radius: 999px; }
-  #pdf-app .pro-upgrade { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; }
+  #pdf-app #shell-save { min-height: 38px !important; margin-inline: 4px 0; padding: 0 16px; border-radius: 999px; }
+  #pdf-app .studio-header .pro-upgrade { min-height: 38px !important; padding: 0 14px; border-radius: 999px; font-size: 13px; }
 
   /* Dock */
   #pdf-app .pdf-body { padding-bottom: var(--dock); }
@@ -363,7 +363,7 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
     box-shadow: var(--lift);
     transform: translateX(-50%);
   }
-  #pdf-app:not([data-search]) .pdf-controls :is(button, select) { border: 0; background: transparent; }
+  #pdf-app:not([data-search]) .pdf-controls :is(button, select, #page-number) { border: 0; background: transparent; }
   #pdf-app:not([data-search]) .pdf-controls select { width: 104px; padding: 0 4px; font-size: 14px; }
   #pdf-app[data-panel] .pdf-controls { visibility: hidden; }
   #pdf-app:not([data-document]) .pdf-controls { display: none; }
@@ -418,7 +418,7 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   .home-hero-copy { flex: 1 1 180px; }
   .home-hero-actions { flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
   #pdf-app .home-hero-actions button { flex: none; min-height: 44px; padding: 0 16px; white-space: nowrap; }
-  #pdf-app .home-hero[data-continue] .home-hero-actions button { padding: 0 12px; }
+  #pdf-app .home-hero[data-continue] .home-hero-actions button { padding: 0 10px; font-size: 13.5px; }
   .home-hero[data-continue] { column-gap: 12px; }
   #pdf-app .hero-preview { width: 80px; }
   .page-order > [data-op] { display: none !important; }

@@ -20,6 +20,18 @@ async function until(what, ready, tries = 40) {
 const screenshot = async name => writeFile(out + '/' + name + '.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 1 << 26}));
 const front = () => /topResumedActivity=.*?\s(\S+\/\S+)/.exec(shell('dumpsys activity activities'))?.[1] || '';
 
+/** Presses Back until the app is in front: a screen that is still opening ignores the first press. */
+async function leave(what) {
+  await pause(1500);
+  await until('the app after ' + what, async () => {
+    if (front().startsWith(APP)) return true;
+    shell('input keyevent BACK');
+    await pause(1500);
+    return front().startsWith(APP);
+  }, 8);
+  await pause(500);
+}
+
 await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
 adb('install', '-r', apk);
@@ -58,8 +70,7 @@ try {
 
   await run("document.querySelector('#open').click()");
   await until('the file picker', () => /documentsui/.test(front()));
-  shell('input keyevent BACK');
-  await until('the app again', () => front().startsWith(APP));
+  await leave('choosing a file');
 
   shell(`am start -W -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/${id} --grant-read-uri-permission -n ${APP}/.MainActivity`);
   const result = await run(await readFile(new URL('in-app.js', import.meta.url), 'utf8'));
@@ -77,16 +88,14 @@ try {
   await until('the share sheet', () => !front().startsWith(APP));
   await pause(1500);
   await screenshot('3-share');
-  shell('input keyevent BACK');
-  await until('the app after sharing', () => front().startsWith(APP));
+  await leave('sharing');
   await until('sharing is over', () => run('!PDFStudioBridge.busy'));
 
   await run("void PDFStudioPrint()");
   await until('the print screen', () => /printspooler/.test(front()));
   await pause(1500);
   await screenshot('4-print');
-  shell('input keyevent BACK');
-  await until('the app after printing', () => front().startsWith(APP));
+  await leave('printing');
 
   shell('input keyevent BACK');
   await until('Home after Back', () => run("!document.querySelector('#home').hidden"));
@@ -98,7 +107,7 @@ try {
   await screenshot('failure').catch(() => {});
   const log = adb('logcat', '-d', '-t', '4000');
   await writeFile(out + '/logcat.txt', log).catch(() => {});
-  console.error(log.split('\n').filter(line => /Capacitor|chromium|Permission|AndroidRuntime|UriGrants/.test(line)).slice(-60).join('\n'));
+  console.error(log.split('\n').filter(line => /Capacitor|chromium|AndroidRuntime|UriGrants|START u0/.test(line)).slice(-80).join('\n'));
   console.error(error, 'In front: ' + front());
   process.exitCode = 1;
 } finally { socket?.close(); }

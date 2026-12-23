@@ -48,6 +48,13 @@ jobs:
           npm run build:pdf
           node ../scripts/package-pdf-site.mjs
           npm test
+      - name: Test the finished site in a browser
+        env:
+          SITE: source/pdf-site
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm run e2e
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

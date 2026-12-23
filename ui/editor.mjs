@@ -471,10 +471,13 @@ function applyColor(color) {
   const group = styleGroup(selected?.kind || tool);
   if (styles[group]) { styles[group] = {...styles[group], color}; writeStore(STYLE_KEY, styles); }
 }
+// iPhones slide the keyboard over the page without resizing it.
+const keyboardHeight = () => { const view = globalThis.visualViewport; return view && view.scale < 1.05 ? Math.max(0, innerHeight - view.offsetTop - view.height) : 0; };
+for (const type of ['resize', 'scroll']) globalThis.visualViewport?.addEventListener(type, () => placeBar());
 function placeBar() {
   if (bar.hidden) return;
   const anchor = editingLine?.box || (selected && (MARKS.has(selected.kind) ? reader.querySelector(`.obj-mark[data-id="${selected.id}"] span`) : frame.isConnected ? frame : null));
-  if (compact.matches || !anchor) { bar.dataset.dock = ''; bar.style.left = bar.style.top = ''; bar.style.bottom = innerHeight - paper.getBoundingClientRect().bottom + 10 + 'px'; return; }
+  if (compact.matches || !anchor) { bar.dataset.dock = ''; bar.style.left = bar.style.top = ''; bar.style.bottom = Math.max(innerHeight - paper.getBoundingClientRect().bottom, keyboardHeight()) + 10 + 'px'; return; }
   delete bar.dataset.dock;
   bar.style.bottom = '';
   const target = anchor.getBoundingClientRect(), area = paper.getBoundingClientRect();

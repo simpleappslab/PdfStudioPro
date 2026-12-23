@@ -1,0 +1,45 @@
+name: Check pull request
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: simpleappslab/note-studio-pro
+          ref: main
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Test Pro tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Build standalone PDF Studio
+        working-directory: source
+        run: |
+          npm ci
+          npm run build:pdf
+          node ../scripts/package-pdf-site.mjs
+          npm test
+      - name: Test the finished site in a browser
+        env:
+          SITE: source/pdf-site
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm run e2e

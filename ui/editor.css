@@ -86,9 +86,9 @@
 .obj-mark span { position: absolute; border-radius: 1px; }
 .obj-mark[data-selected] span { outline: calc(1.5px / var(--zoom)) dashed #4f46d6; }
 .obj-preview { position: absolute; pointer-events: none; }
-.obj-frame { position: absolute; z-index: 4; pointer-events: none; outline: calc(1.5px / var(--zoom)) solid #4f46d6; --u: calc(1px / var(--zoom)); }
+.obj-frame { touch-action: none; position: absolute; z-index: 4; pointer-events: none; outline: calc(1.5px / var(--zoom)) solid #4f46d6; --u: calc(1px / var(--zoom)); }
 .obj-frame i { position: absolute; width: calc(10 * var(--u)); height: calc(10 * var(--u)); margin: calc(-5 * var(--u)); background: #fff; border: calc(1.5 * var(--u)) solid #4f46d6; box-sizing: border-box; border-radius: 50%; pointer-events: auto; touch-action: none; }
-.obj-frame i::after { content: ''; position: absolute; inset: calc(-7 * var(--u)); }
+.obj-frame i::after { content: "";position: absolute; inset: calc(-3 * var(--u)); }
 .obj-frame [data-handle*="n"] { top: 0; } .obj-frame [data-handle*="s"] { top: 100%; }
 .obj-frame [data-handle*="w"] { left: 0; } .obj-frame [data-handle*="e"] { left: 100%; }
 .obj-frame :is([data-handle="n"], [data-handle="s"]) { left: 50%; } .obj-frame :is([data-handle="e"], [data-handle="w"]) { top: 50%; }
@@ -101,6 +101,14 @@
   .obj-frame i::after { inset: calc(-13 * var(--u)); }
   .obj-frame [data-handle="rotate"] { top: calc(-36 * var(--u)); }
 }
+@media (pointer: coarse) {
+  .obj-frame[data-small] :is([data-handle="nw"], [data-handle="n"], [data-handle="ne"], [data-handle="w"], [data-handle="sw"], [data-handle="s"]) { display: none; }
+  .obj-frame[data-small] [data-handle="se"] { top: calc(100% + 12 * var(--u)); left: calc(100% + 12 * var(--u)); }
+  .obj-frame[data-small] [data-handle="e"] { left: calc(100% + 22 * var(--u)); }
+  .obj-frame[data-small] [data-handle="e"]::after { inset: calc(-10 * var(--u)) calc(-13 * var(--u)) calc(-2 * var(--u)) calc(-4 * var(--u)); }
+  .obj-frame[data-small] [data-handle="se"]::after { inset: 0 calc(-14 * var(--u)) calc(-14 * var(--u)) calc(-4 * var(--u)); }
+  .obj-frame[data-small]:not([data-typing])::before { content: ''; position: absolute; inset: calc(-14 * var(--u)); pointer-events: auto; touch-action: none; }
+}
 .obj-guide { position: absolute; background: #e5337f; pointer-events: none; }
 .obj-guide[data-axis="x"] { top: 0; bottom: 0; width: calc(1px / var(--zoom)); }
 .obj-guide[data-axis="y"] { left: 0; right: 0; height: calc(1px / var(--zoom)); }
@@ -108,7 +116,7 @@
 /* ---- The document's own text and images ----------------------------------- */
 #pdf-app :is(.edit-line, .edit-image) { position: absolute; min-width: 0; min-height: 0; padding: 0; margin: 0; pointer-events: auto; background: transparent; border: 0; border-radius: 2px; outline: calc(1px / var(--zoom)) dashed #4f46d666; cursor: text; transition: none; }
 #pdf-app .edit-image { cursor: move; outline-style: solid; }
-#pdf-app :is(.edit-line, .edit-image):is(:hover, :focus-visible) { background: #4f46d61f; outline: calc(1.5px / var(--zoom)) solid #4f46d6; }
+#pdf-app :is(.edit-line, .edit-image):is(:hover, :focus-visible) { background: #4f46d61f !important; outline: calc(1.5px / var(--zoom)) solid #4f46d6; }
 #pdf-app .edit-line:active { transform: none; }
 .edit-box { position: absolute; z-index: 4; pointer-events: auto; outline: calc(2px / var(--zoom)) solid #4f46d6; box-shadow: 0 calc(6px / var(--zoom)) calc(22px / var(--zoom)) #17224233; }
 .edit-input { min-height: 1em; white-space: pre; outline: 0; caret-color: #4f46d6; padding-right: 2px; }
@@ -147,7 +155,7 @@
 #pdf-app .bar-button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
 .bar-width i { width: 18px; height: var(--line); border-radius: 9px; background: currentColor; }
 #pdf-app .bar-done { min-height: 34px; }
-#pdf-app .swatch { position: relative; display: block; width: 24px; min-width: 24px; height: 24px; min-height: 24px; margin: 3px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px var(--border); flex: none; cursor: pointer; }
+#pdf-app .swatch { position: relative; display: block; width: 24px; min-width: 24px; height: 24px; min-height: 24px !important; margin: 3px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px var(--border); flex: none; cursor: pointer; }
 #pdf-app .swatch:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--swatch); box-shadow: 0 0 0 2px var(--accent); }
 .swatch-custom { background: conic-gradient(#f44, #fc3, #4c6, #3bf, #a4f, #f44) !important; }
 .swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -212,8 +220,8 @@ kbd { padding: 2px 7px; border: 1px solid var(--border); border-bottom-width: 2p
 #pdf-app .organizer-page { position: relative; display: grid; justify-items: center; gap: 8px; width: 100%; padding: 12px 10px 8px; border: 2px solid transparent; background: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pdf-app .organizer-page:hover { background: var(--bg); }
 #pdf-app .organizer-page[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
-.organizer-sheet { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
-.organizer-sheet canvas { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 6px #17224233; border-radius: 2px; transition: rotate var(--motion); }
+.organizer-sheet { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.organizer-sheet canvas { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 6px #17224233; border-radius: 2px; transition: rotate var(--motion); }
 .organizer-sheet[data-turn="90"] canvas { rotate: 90deg; } .organizer-sheet[data-turn="180"] canvas { rotate: 180deg; } .organizer-sheet[data-turn="270"] canvas { rotate: 270deg; }
 .organizer-tick { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--border); border-radius: 50%; background: var(--bg); color: transparent; }
 [aria-pressed="true"] > .organizer-tick { background: var(--brand); border-color: var(--brand); color: #fff; }
@@ -234,18 +242,20 @@ kbd { padding: 2px 7px; border: 1px solid var(--border); border-bottom-width: 2p
   #reader { gap: 8px; padding: 8px; }
   #edit-tools { padding: 4px 6px; justify-content: start; }
   #pdf-app #edit-tools button { flex-direction: column; gap: 2px; min-width: 60px; min-height: 48px; padding: 4px 6px; font-size: 11px; }
-  #object-bar[data-dock] { left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); width: max-content; margin-inline: auto; overflow-x: auto; scrollbar-width: none; }
+  #object-bar[data-dock] { left: 8px; right: 8px; width: max-content; margin-inline: auto; overflow-x: auto; scrollbar-width: none; }
   #pdf-app .pdf-controls :is(#zoom-in, #zoom-out) { display: none; }
   #pdf-app:not([data-search]) .pdf-controls :is(#find-prev, #find-count) { display: none; }
   #pdf-app .field { min-height: 0 !important; font-size: inherit; }
   #pdf-app :is(.edit-line, .edit-image) { min-height: 0 !important; min-width: 0 !important; }
+  #pdf-app .swatch { width: 30px; min-width: 30px; height: 30px; margin: 5px; }
+  #pdf-app .pad-forget { min-height: 24px; min-width: 24px; }
   .notice { flex-wrap: wrap; bottom: calc(76px + env(safe-area-inset-bottom)); }
   .organizer-head, .organizer-bar { padding-inline: 8px; }
   .organizer-bar { position: static; }
   #pdf-app .organizer-tools button { flex-direction: column; gap: 1px; padding: 4px 6px; font-size: 11px; }
   .organizer-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 10px; }
 }
-#object-bar[data-dock] { left: 50%; bottom: 70px; translate: -50% 0; }
+#object-bar[data-dock] { left: 50%; translate: -50% 0; }
 @media (max-width: 900px) { #object-bar[data-dock] { left: 8px; translate: none; } }
 @media (prefers-reduced-motion: reduce) { .reader-page::before { animation: none !important; } }
 @media print {

@@ -82,7 +82,7 @@ window.addEventListener('keydown', event => {
   if (command && !event.altKey) {
     if (key === 'o') return done(() => $('open').click());
     if (!studio?.ready || app.hasAttribute('data-home')) return;
-    if (key === 's') return done(() => op(event.shiftKey ? 'save-as' : 'save')?.click());
+    if (key === 's') return done(() => { const save = op('save'); (event.shiftKey || !save || save.disabled ? op('save-as') : save)?.click(); });
     if (key === 'p') return done(() => void print());
     if (key === 'f') return done(() => { if (!app.hasAttribute('data-search')) $('workspace-search')?.click(); $('search').focus(); $('search').select(); });
     if (key === '=' || key === '+') return done(() => stepZoom(1));

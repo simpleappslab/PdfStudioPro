@@ -292,7 +292,7 @@ async function commitObjects() {
     snapshots.set(data, objects.map(copyObject));
     sameContent(previous, data);
     ownCommit = data;
-    await studio.change(data);
+    try { await studio.change(data); } finally { ownCommit = null; }
   } catch (error) {
     if (bridge().data === previous) {
       // Nothing was saved: go back to what the document holds.
@@ -345,6 +345,9 @@ function drawFrame() {
   }
   placeNode(frame, selected);
   frame.dataset.kind = selected.kind;
+  // Handles would cover a small object, so they move outside it.
+  frame.toggleAttribute('data-small', Math.min(selected.w, selected.h) * getScale() < 48);
+  frame.toggleAttribute('data-typing', editing?.object === selected);
   const view = pages[selected.page - 1];
   view?.objects.append(frame);
   placeBar();
@@ -458,8 +461,9 @@ function applyColor(color) {
 function placeBar() {
   if (bar.hidden) return;
   const anchor = editingLine?.box || (selected && (MARKS.has(selected.kind) ? reader.querySelector(`.obj-mark[data-id="${selected.id}"] span`) : frame.isConnected ? frame : null));
-  if (compact.matches || !anchor) { bar.dataset.dock = ''; bar.style.left = bar.style.top = ''; return; }
+  if (compact.matches || !anchor) { bar.dataset.dock = ''; bar.style.left = bar.style.top = ''; bar.style.bottom = innerHeight - paper.getBoundingClientRect().bottom + 10 + 'px'; return; }
   delete bar.dataset.dock;
+  bar.style.bottom = '';
   const target = anchor.getBoundingClientRect(), area = paper.getBoundingClientRect();
   const width = bar.offsetWidth, height = bar.offsetHeight;
   let top = target.top - height - 34;
@@ -519,6 +523,7 @@ function editText(object) {
     document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
   };
   text.onblur = event => { if (!bar.contains(event.relatedTarget)) setTimeout(() => { if (editing?.object === object && document.activeElement !== text && !bar.contains(document.activeElement)) finishText(); }, 0); };
+  drawFrame();
   text.focus({preventScroll: true});
   const range = document.createRange();
   range.selectNodeContents(text);
@@ -600,7 +605,7 @@ export function setTool(next) {
   select(null);
   for (const button of document.querySelectorAll('[data-edit-tool]')) button.setAttribute('aria-pressed', String(button.dataset.editTool === tool || button.dataset.editTool === 'shapes' && DRAG_TOOLS.has(tool) || button.dataset.editTool === 'marks' && ['check', 'cross', 'dot'].includes(tool)));
   drawBar();
-  if (TOOL_HELP[tool]) status(TOOL_HELP[tool]);
+  if (TOOL_HELP[tool]) status(matchMedia('(pointer: coarse)').matches ? TOOL_HELP[tool].replace(/^Click/, 'Tap') : TOOL_HELP[tool]);
   if (tool === 'textedit') for (const view of pages) if (view.canvas) void drawLines(view);
   if (tool !== 'textedit') for (const node of reader.querySelectorAll('.edit-lines')) node.remove();
   app.dispatchEvent(new CustomEvent('pdf-edit-tool', {detail: {tool}}));
@@ -679,7 +684,7 @@ let drag = null;
 let inkRun = null;
 const preview = el('div', {class: 'obj-preview'});
 
-const objectAt = target => { const id = Number(target.closest?.('.obj')?.dataset.id); return objects.find(object => object.id === id) || null; };
+const objectAt = target => { if (target === frame) return selected; const id = Number(target.closest?.('.obj')?.dataset.id); return objects.find(object => object.id === id) || null; };
 
 function snap(object, dx, dy) {
   const view = pages[object.page - 1];
@@ -958,7 +963,7 @@ for (const [name, label, action] of [
 function placeTextBar() {
   const selection = getSelection();
   const node = selection.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
-  const inside = node && node.startContainer.parentElement?.closest('#reader .textLayer') && selection.toString().trim();
+  const inside = node && [node.startContainer, node.endContainer].some(end => (end.nodeType === 1 ? end : end.parentElement)?.closest('#reader .textLayer')) && selection.toString().trim();
   textBar.hidden = !inside || Boolean(drag);
   if (textBar.hidden) return;
   const box = node.getBoundingClientRect(), area = paper.getBoundingClientRect();
@@ -1141,8 +1146,8 @@ async function editPageImage(object, target) {
 const pendingForm = new Map(); // field name → {kind, value}
 let formTimer;
 let formHinted = null;
-function formChanged(name, kind, value) {
-  pendingForm.set(name, {kind, value});
+function formChanged(name, kind, value, size) {
+  pendingForm.set(name, {kind, value, size});
   app.toggleAttribute('data-pending', true);
   scheduleForm();
 }
@@ -1164,16 +1169,24 @@ async function commitForm() {
   const form = pdfForm(lib, doc);
   const embed = fontEmbedder(doc);
   pendingForm.clear();
-  for (const [name, {kind, value}] of work) {
+  const failed = [];
+  for (const [name, {kind, value, size}] of work) {
     const field = form.getFieldMaybe(name);
     if (!field || field.isReadOnly()) continue;
-    if (kind === 'radio') field.acroField.setValue(lib.PDFName.of(value));
-    else {
-      setField(lib, field, value);
-      if (typeof value === 'string' && value && kind !== 'choice') field.updateAppearances(await embed(value.replace(/\n/g, ' '), {}));
-    }
+    try {
+      // A radio button is known by its label or, in other files, only by its internal state name.
+      if (kind === 'radio' && !field.getOptions().includes(value)) field.acroField.setValue(lib.PDFName.of(value));
+      else {
+        setField(lib, field, value);
+        if (kind === 'text') {
+          if (size) try { field.setFontSize(size); } catch { /* the field has no text style of its own */ }
+          if (value) field.updateAppearances(await embed(value.replace(/\n/g, ' '), {}));
+        }
+      }
+    } catch (error) { failed.push(name + ': ' + error.message); }
   }
   await studio.change(await doc.save({objectsPerTick: 400}));
+  if (failed.length) studio.status('Not saved: ' + failed.join(' '));
 }
 function drawForm(view) {
   const active = view.forms.contains(document.activeElement) ? document.activeElement : null;
@@ -1210,10 +1223,12 @@ function drawForm(view) {
     } else if (item.fieldType === 'Tx') {
       node = el(item.multiLine ? 'textarea' : 'input', {class: 'field', 'aria-label': item.alternativeText || name, maxlength: item.maxLen || null, type: item.multiLine ? null : 'text', autocomplete: 'off', spellcheck: 'false'});
       node.value = pending ? pending.value : item.fieldValue || '';
-      const size = item.defaultAppearanceData?.fontSize || Math.min(12, Math.max(6, box.h * (item.multiLine ? .2 : .68)));
+      const own = item.defaultAppearanceData?.fontSize || 0;
+      const most = Math.max(6, box.h * (item.multiLine ? .4 : .75));
+      const size = own && own <= most ? own : Math.round(Math.min(12, most) * 10) / 10;
       node.style.fontSize = size + 'px';
       node.style.textAlign = ['left', 'center', 'right'][item.textAlignment] || 'left';
-      node.oninput = () => { node.dataset.pending = ''; formChanged(name, 'text', node.value); };
+      node.oninput = () => { node.dataset.pending = ''; formChanged(name, 'text', node.value, size === own ? 0 : size); };
     } else continue;
     node.dataset.field = name;
     if (pending) node.dataset.pending = '';
@@ -1229,7 +1244,7 @@ function drawForm(view) {
   }
   if (nodes.length && formHinted !== bridge().documentId) {
     formHinted = bridge().documentId;
-    setTimeout(() => status('This PDF has form fields. Click a field to fill it in.'), 900);
+    setTimeout(() => status('This PDF has form fields. ' + (matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click') + ' a field to fill it in.'), 900);
   }
 }
 

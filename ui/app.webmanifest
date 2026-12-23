@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "PDF Studio Pro",
+  "short_name": "PDF Studio",
+  "description": "Edit, sign, fill, scan and organize PDFs on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f9fd",
+  "theme_color": "#4f46d6",
+  "categories": ["productivity", "business", "utilities"],
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "file_handlers": [{"action": "./", "accept": {"application/pdf": [".pdf"]}}]
+}

@@ -2,6 +2,9 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const output = 'pdf-site';
+if (!(await readFile('dist/pdf-studio.mjs', 'utf8')).includes("transformPdf(data, 'rewrite')")) {
+  throw Error('This Note Studio Pro version leaves deleted pages in saved PDFs. Use one that includes its pull request 13.');
+}
 await mkdir(path.join(output, 'vendor'), { recursive: true });
 await mkdir(path.join(output, 'assets'), { recursive: true });
 
@@ -167,6 +170,3 @@ window.addEventListener('beforeunload', event => {`],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));
-if (!(await readFile(enginePath, 'utf8')).includes("transformPdf(data, 'rewrite')")) {
-  throw Error('This Note Studio Pro version leaves deleted pages in saved PDFs. Use one that includes its pull request 13.');
-}

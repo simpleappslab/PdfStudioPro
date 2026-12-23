@@ -41,3 +41,21 @@ test('fields on deleted pages leave the form', async () => {
 test('refuses an empty plan', async () => {
   await assert.rejects(applyPlan(lib, engine, [await sample([101])], []), /at least one page/);
 });
+
+test('the content of deleted pages leaves the file, even when a bookmark or link points to it', async () => {
+  const doc = await lib.PDFDocument.create();
+  for (const word of ['KEEP', 'SECRET', 'KEEP']) doc.addPage([200, 100]).drawText(word, {x: 5, y: 50, size: 10});
+  doc.catalog.set(lib.PDFName.of('OpenAction'), doc.context.obj([doc.getPage(1).ref, 'Fit']));
+  const words = async bytes => {
+    const saved = await engine.open(bytes);
+    return saved.context.enumerateIndirectObjects().filter(([, item]) => item instanceof lib.PDFRawStream)
+      .map(([, item]) => Buffer.from(lib.decodePDFRawStream(item).decode()).toString()).join('\n');
+  };
+  const hex = word => Buffer.from(word).toString('hex').toUpperCase();
+  const before = await doc.save();
+  assert.ok((await words(before)).includes(hex('SECRET')));
+  const after = await applyPlan(lib, engine, [before], [{source: 0, page: 2, turn: 0}, {source: 0, page: 0, turn: 0}]);
+  assert.ok(!(await words(after)).includes(hex('SECRET')));
+  assert.equal((await words(after)).split(hex('KEEP')).length, 3);
+  assert.equal((await engine.open(after)).getPageCount(), 2);
+});

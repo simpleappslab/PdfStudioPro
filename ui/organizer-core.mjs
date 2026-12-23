@@ -47,7 +47,11 @@ export async function applyPlan(lib, engine, sources, plan, {copy = false} = {})
       }
       for (let index = own.length - 1; index >= 0; index--) doc.removePage(index);
       for (const page of placed) doc.addPage(page);
-      dropLostFields(lib, doc, own.filter(page => !placed.includes(page)));
+      const lost = own.filter(page => !placed.includes(page));
+      dropLostFields(lib, doc, lost);
+      // Bookmarks and links can still point at a deleted page, so empty it as well as dropping what nothing uses.
+      for (const page of lost) for (const key of page.node.keys()) if (!['Type', 'MediaBox'].includes(key.decodeText())) page.node.delete(key);
+      if (lost.length) dropUnused(lib, doc);
     }
   } else for (const page of placed) doc.addPage(page);
   plan.forEach((item, index) => {
@@ -74,4 +78,24 @@ function dropLostFields(lib, doc, pages) {
     }
   };
   prune(fields);
+}
+
+/** pdf-lib writes every object it has loaded, so content that nothing refers to any more must be removed. */
+function dropUnused(lib, doc) {
+  const {PDFRef, PDFDict, PDFArray, PDFStream} = lib;
+  const {context} = doc;
+  const seen = new Set();
+  const queue = Object.values(context.trailerInfo);
+  while (queue.length) {
+    const item = queue.pop();
+    if (item instanceof PDFRef) {
+      if (seen.has(item)) continue;
+      seen.add(item);
+      const target = context.lookup(item);
+      if (target) queue.push(target);
+    } else if (item instanceof PDFStream) queue.push(item.dict);
+    else if (item instanceof PDFDict) queue.push(...item.values());
+    else if (item instanceof PDFArray) queue.push(...item.asArray());
+  }
+  for (const [ref] of context.enumerateIndirectObjects()) if (!seen.has(ref)) context.delete(ref);
 }

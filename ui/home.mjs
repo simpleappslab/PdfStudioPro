@@ -136,7 +136,11 @@ async function rememberFile(file) {
   const after = mergeRecent(before, entry);
   write(RECENT_KEY, after);
   try {
-    if (entry.stored) await store('readwrite', files => files.put(file, entry.name));
+    if (entry.stored) {
+      // Bytes rather than the File itself: private Safari windows refuse to store a File.
+      const bytes = await file.arrayBuffer();
+      await store('readwrite', files => files.put(bytes, entry.name));
+    }
     const keep = new Set(after.map(item => item.name));
     for (const old of before) if (!keep.has(old.name)) await dropStored(old.name);
   } catch { /* storage unavailable: the list still shows names */ }

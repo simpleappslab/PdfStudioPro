@@ -28,7 +28,6 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
@@ -136,13 +135,15 @@ function replaceChecked(source, changes) {
   return source;
 }
 
-const page = replaceChecked(await readFile('dist/pdf-studio.html', 'utf8'), pageFixes);
+const page = await readFile('dist/pdf-studio.html', 'utf8');
+await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, [...pageFixes, ...replacements])));
+await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
+
+await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 for (const [name, fixes] of [['pdf-batch.mjs', batchFixes], ['pdf-studio-core.js', coreFixes]]) {
   const file = path.join(output, name);
   await writeFile(file, replaceChecked(await readFile(file, 'utf8'), fixes));
 }
-await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, replacements)));
-await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 const enginePath = path.join(output, 'pdf-studio.mjs');
 const engine = replaceChecked(await readFile(enginePath, 'utf8'), engineFixes);

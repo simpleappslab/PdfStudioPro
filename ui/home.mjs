@@ -44,9 +44,6 @@ function applyTheme() {
   for (const item of themeMenu.querySelectorAll('[data-theme-choice]')) {
     item.setAttribute('aria-checked', String(item.dataset.themeChoice === themePreference));
   }
-  for (const swatch of document.querySelectorAll('.home-theme-swatches [data-theme-choice]')) {
-    swatch.setAttribute('aria-pressed', String(swatch.dataset.themeChoice === themePreference));
-  }
 }
 
 function setTheme(preference) {
@@ -77,6 +74,8 @@ function closeThemeMenu(restoreFocus) {
   themeButton.setAttribute('aria-expanded', 'false');
   if (restoreFocus) themeButton.focus();
 }
+// It opens a list of themes, so it shows a palette rather than a light/dark switch.
+themeButton.replaceChildren(icon('palette'));
 themeButton.setAttribute('aria-haspopup', 'menu');
 themeButton.setAttribute('aria-expanded', 'false');
 // The engine's own handler only toggles dark mode; the menu replaces it.
@@ -275,7 +274,11 @@ function commands() {
 
 // ---- Home screen ----------------------------------------------------------
 
-const homeButton = el('button', {id: 'workspace-home', type: 'button', 'aria-pressed': 'false', onclick: () => showHome(!app.hasAttribute('data-home'))},
+const homeButton = el('button', {id: 'workspace-home', type: 'button', 'aria-pressed': 'false', onclick: () => {
+  // Pressing Home while already there goes back to the top, as tab bars do.
+  if (app.hasAttribute('data-home')) home.scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  else showHome(true);
+}},
   icon('home'), 'Home');
 const rail = document.querySelector('.workspace-rail');
 const homeOnly = (glyph, label, onclick) => el('button', {type: 'button', class: 'dock-home', onclick}, icon(glyph), label);
@@ -368,15 +371,9 @@ function renderHome() {
           el('span', {text: relativeTime(entry.opened, now.getTime()) + ', ' + formatSize(entry.size)})),
         el('button', {type: 'button', class: 'home-file-forget', 'aria-label': 'Remove ' + entry.name + ' from recent files', onclick: () => forgetFile(entry.name)}, icon('close', 16)))))) : null;
 
-  const themes = el('section', {class: 'home-section', 'aria-labelledby': 'home-theme-title'},
-    el('h3', {id: 'home-theme-title', text: 'Theme'}),
-    el('div', {class: 'home-theme-swatches', role: 'group', 'aria-labelledby': 'home-theme-title'},
-      ...themeChoices.map(theme => el('button', {type: 'button', 'data-theme-choice': theme.id, 'aria-pressed': String(theme.id === themePreference), onclick: () => setTheme(theme.id)},
-        el('span', {class: 'theme-chip', 'data-chip': theme.id}), theme.name))));
-
   const tracker = trackerSection(relativeTime);
   const sections = hasWaiting() ? [tracker, actions, files] : [actions, files, tracker];
-  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, ...sections.filter(Boolean), themes));
+  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, ...sections.filter(Boolean)));
 }
 
 new MutationObserver(() => showHome(!emptyState.hidden))

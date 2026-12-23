@@ -293,17 +293,31 @@ window.addEventListener('beforeunload', event => {`],
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));
 
+const digest = async names => {
+  const hash = createHash('sha256');
+  for (const name of names) hash.update(name + '\0').update(await readFile(path.join(output, name)));
+  return hash.digest('hex').slice(0, 16);
+};
+
+// Browsers keep each file for ten minutes, so right after a publish a phone could pair the new page
+// with old scripts. A version in every address makes a page load only the files it was built with.
+const own = (await readdir(output)).filter(name => /\.(?:css|js|mjs|html)$/.test(name) && name !== 'sw.js').sort();
+const release = (await digest(own)).slice(0, 10);
+for (const name of own) {
+  const file = path.join(output, name);
+  const source = await readFile(file, 'utf8');
+  const stamped = name.endsWith('.html')
+    ? source.replace(/((?:href|src)=")([\w.-]+\.(?:css|js|mjs))"/g, `$1$2?v=${release}"`)
+    : name.endsWith('.mjs') ? source.replace(/((?:\bfrom|\bimport)\s*\(?\s*)(['"])(\.\/[\w.-]+\.mjs)\2/g, `$1$2$3?v=${release}$2`) : source;
+  if (stamped !== source) await writeFile(file, stamped);
+}
+
 // Offline use: the service worker holds the app itself and keeps large optional files (OCR, character
 // maps, encryption) after their first use. The version follows the content, so any change is an update.
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
 const skip = name => /LICENSE|\.map$|^(?:sw\.js|sign\.html|sign-page\.|cloud\.json)/.test(name) || optional(name);
-const digest = async names => {
-  const hash = createHash('sha256');
-  for (const name of names) hash.update(name + '\0').update(await readFile(path.join(output, name)));
-  return hash.digest('hex').slice(0, 16);
-};
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker

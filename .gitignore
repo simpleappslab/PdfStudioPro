@@ -1,0 +1,6 @@
+node_modules/
+license-private.pem
+*.pem
+
+# Local cloud settings for test builds
+ui/cloud.config.json

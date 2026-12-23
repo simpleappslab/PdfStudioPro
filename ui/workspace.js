@@ -1,3 +1,12 @@
+// Apply the saved theme before the engine paints, so there is no flash of the wrong colours.
+try {
+  const saved = JSON.parse(localStorage.getItem('pdfstudio.theme'));
+  const themes = ['light', 'dark', 'contrast', 'paper', 'ocean'];
+  const theme = themes.includes(saved) ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.body.dataset.theme = theme;
+  localStorage.setItem('allnote-pdf-theme', theme === 'dark' || theme === 'contrast' ? 'dark' : 'light');
+} catch { /* private mode */ }
+
 const app = document.querySelector('#pdf-app');
 const open = document.querySelector('#open');
 const pages = document.querySelector('#mobile-pages');

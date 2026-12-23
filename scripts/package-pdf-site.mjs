@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
 await mkdir(path.join(output, 'vendor'), { recursive: true });
@@ -27,6 +28,7 @@ await Promise.all(assets.map(asset =>
 ));
 
 const uiDirectory = new URL('../ui/', import.meta.url);
+await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
@@ -55,6 +57,12 @@ const allowCloud = html => cloudOrigin ? replaceChecked(html, [["connect-src 'se
 const forgeDirectory = new URL('../node_modules/node-forge/', import.meta.url);
 await Promise.all([['dist/forge.min.js', 'forge.min.js'], ['dist/prime.worker.min.js', 'prime.worker.min.js'], ['LICENSE', 'LICENSE-node-forge.txt']].map(([from, to]) =>
   cp(new URL(from, forgeDirectory), path.join(output, 'vendor', to))
+));
+
+// The bundled fontkit needs this runtime (MIT) to shape Hindi text; without it OCR and stamps in Hindi fail.
+const runtimeDirectory = new URL('../node_modules/regenerator-runtime/', import.meta.url);
+await Promise.all([['runtime.js', 'regenerator-runtime.js'], ['LICENSE', 'LICENSE-regenerator-runtime.txt']].map(([from, to]) =>
+  cp(new URL(from, runtimeDirectory), path.join(output, 'vendor', to))
 ));
 
 const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="mark-bg" x1="6" y1="3" x2="60" y2="67" gradientUnits="userSpaceOnUse"><stop stop-color="#7163F1"/><stop offset="1" stop-color="#3B28A9"/></linearGradient><linearGradient id="mark-sheet" x1="21" y1="14" x2="45" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#DCD6FF"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#mark-bg)"/><path d="M10 44 20 14l27 6-7 30a4 4 0 0 1-5 3l-22-4a4 4 0 0 1-3-5Z" fill="#BAADFF" fill-opacity=".55"/><path d="M22 13h15l11 11v22a5 5 0 0 1-5 5H22a5 5 0 0 1-5-5V18a5 5 0 0 1 5-5Z" fill="url(#mark-sheet)"/><path d="M37 13v8a3 3 0 0 0 3 3h8L37 13Z" fill="#B6AAFF"/><path d="M24 37c2-1 4-2 6-5l4-5 4 7 4 3" stroke="#533AC9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 43h15" stroke="#A397E9" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="36" r="2" fill="#7962F6"/></svg>';
@@ -128,12 +136,16 @@ function replaceChecked(source, changes) {
   return source;
 }
 
-const page = await readFile('dist/pdf-studio.html', 'utf8');
+const page = replaceChecked(await readFile('dist/pdf-studio.html', 'utf8'), pageFixes);
+for (const [name, fixes] of [['pdf-batch.mjs', batchFixes], ['pdf-studio-core.js', coreFixes]]) {
+  const file = path.join(output, name);
+  await writeFile(file, replaceChecked(await readFile(file, 'utf8'), fixes));
+}
 await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, replacements)));
 await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 const enginePath = path.join(output, 'pdf-studio.mjs');
-const engine = await readFile(enginePath, 'utf8');
+const engine = replaceChecked(await readFile(enginePath, 'utf8'), engineFixes);
 const operationEvent = "document.getElementById('pdf-app').dispatchEvent(new CustomEvent('pdf-operation', { detail:";
 await writeFile(enginePath, replaceChecked(engine, [
   ['  busy = true;\n  refreshControls();\n  try {\n    await operation();',

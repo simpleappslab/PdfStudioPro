@@ -4,7 +4,7 @@ import forge from 'node-forge';
 import * as PDFLib from 'pdf-lib';
 import {
   readDigitalId, createTestId, certificateWarnings, appearanceLines, stampRect,
-  signPdf, verifySignature, hasSignatures, preparePdf, signedBytes,
+  signPdf, verifySignature, hasSignatures, preparePdf, signedBytes, embedSignature,
 } from '../ui/sign-core.mjs';
 
 const keys = forge.pki.rsa.generateKeyPair({bits: 2048, e: 0x10001});
@@ -71,4 +71,50 @@ test('the signed range leaves out exactly the signature gap', async () => {
   assert.equal(prepared.range[0], 0);
   assert.equal(prepared.range[1] + (prepared.end - prepared.start) + prepared.range[3], prepared.bytes.length);
   assert.equal(signedBytes(prepared).length, prepared.range[1] + prepared.range[3]);
+});
+
+test('IDs keep names in any script', () => {
+  for (const name of ['रमेश कुमार', 'Zoë Çelik']) {
+    assert.equal(readDigitalId(forge, createTestId(forge, {name, password: 'secret', keys, now}), 'secret').name, name);
+  }
+});
+
+test('brackets in the name and place do not damage the signed file', async () => {
+  const id = readDigitalId(forge, createTestId(forge, {name: 'Asha (HR', password: 'secret', keys, now}), 'secret');
+  const signed = await signPdf(PDFLib, forge, await samplePdf(), id, {location: 'Pune (HQ', date: now});
+  assert.equal(verifySignature(forge, signed).valid, true);
+  const doc = await PDFLib.PDFDocument.load(signed);
+  const [field] = doc.getForm().getFields();
+  const value = field.acroField.dict.lookup(PDFLib.PDFName.of('V'));
+  assert.equal(value.lookup(PDFLib.PDFName.of('Location')).decodeText(), 'Pune (HQ');
+  assert.equal(value.lookup(PDFLib.PDFName.of('Name')).decodeText(), 'Asha (HR');
+});
+
+test('every signature verifies, also those that end in a zero byte', async () => {
+  const id = readDigitalId(forge, p12, 'secret');
+  const prepared = await preparePdf(PDFLib, await samplePdf(), id, {date: now});
+  let endsInZero = null;
+  for (let second = 0; second < 5000 && !endsInZero; second++) {
+    const signed = embedSignature(forge, prepared, id, new Date(now.getTime() + second * 1000));
+    const hex = new TextDecoder('latin1').decode(signed.subarray(prepared.start + 1, prepared.end - 1));
+    const length = 4 + Number.parseInt(hex.slice(4, 8), 16);
+    if (hex.slice(length * 2 - 2, length * 2) === '00') endsInZero = signed;
+  }
+  assert.ok(endsInZero);
+  assert.equal(verifySignature(forge, endsInZero).valid, true);
+});
+
+test('the stamp stays on the visible page when it is turned or cropped', async () => {
+  const id = readDigitalId(forge, p12, 'secret');
+  for (const rotation of [0, 90, 180, 270]) {
+    const doc = await PDFLib.PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+    page.setCropBox(100, 200, 400, 500);
+    page.setRotation(PDFLib.degrees(rotation));
+    const prepared = await preparePdf(PDFLib, await doc.save(), id, {date: now});
+    const field = (await PDFLib.PDFDocument.load(prepared.bytes)).getForm().getFields()[0];
+    const {x, y, width, height} = field.acroField.getWidgets()[0].getRectangle();
+    assert.ok(x >= 100 && y >= 200 && x + width <= 500 && y + height <= 700, rotation + ' degrees');
+    assert.equal(width > height, rotation % 180 === 0);
+  }
 });

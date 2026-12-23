@@ -4,7 +4,7 @@ import {generateKeyPairSync, sign, createPublicKey} from 'node:crypto';
 import {unzipSync, zipSync, strToU8, strFromU8} from 'fflate';
 import {
   fillTemplate, batesLabel, toPagePoint, displaySize, anchor, cropBox,
-  paragraphsFromItems, buildDocx, rowsFromItems, toCsv, verifyLicense, consumeTrial,
+  paragraphsFromItems, buildDocx, rowsFromItems, toCsv, verifyLicense, consumeTrial, trialLeft,
 } from '../ui/pro-core.mjs';
 
 const item = (str, x, y, size = 12, width = str.length * size * .5) => ({str, transform: [size, 0, 0, size, x, y], width, height: size});
@@ -91,4 +91,11 @@ test('daily trial resets each day', () => {
   assert.deepEqual([state.allowed, state.remaining], [true, 0]);
   assert.equal(consumeTrial(state.usage, '2026-12-18', 2).allowed, false);
   assert.equal(consumeTrial(state.usage, '2026-12-19', 2).allowed, true);
+});
+
+test('checking the free tries left does not spend one', () => {
+  assert.equal(trialLeft(null, '2026-12-23'), 3);
+  assert.equal(trialLeft({day: '2026-12-23', count: 2}, '2026-12-23'), 1);
+  assert.equal(trialLeft({day: '2026-12-23', count: 3}, '2026-12-23'), 0);
+  assert.equal(trialLeft({day: '2026-12-22', count: 3}, '2026-12-23'), 3);
 });

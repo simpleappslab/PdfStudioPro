@@ -62,6 +62,7 @@ const location = el('input', {id: 'sign-location', maxlength: '60', placeholder:
 const pageChoice = el('select', {id: 'sign-page'});
 const corner = el('select', {id: 'sign-corner'}, ...CORNERS.map(([value, text]) => el('option', {value, text})));
 const existingWarning = el('p', {class: 'sign-warning', hidden: true, text: 'This PDF is already signed. Signing it here saves a new copy, which makes the earlier signatures invalid.'});
+const signError = el('p', {class: 'sign-error', role: 'alert'});
 const signButton = el('button', {type: 'button', class: 'primary', onclick: () => sign()}, 'Sign & save');
 const signStep = el('section', {class: 'sign-step', hidden: true, 'aria-labelledby': 'sign-options-title'},
   el('h3', {id: 'sign-options-title', text: 'Signing as'}),
@@ -73,7 +74,7 @@ const signStep = el('section', {class: 'sign-step', hidden: true, 'aria-labelled
     el('label', {for: 'sign-location'}, 'Location (optional)', location),
     el('label', {for: 'sign-page'}, 'Page', pageChoice),
     el('label', {for: 'sign-corner'}, 'Stamp position', corner)),
-  existingWarning);
+  existingWarning, signError);
 
 const dialog = el('dialog', {id: 'sign-dialog', 'aria-labelledby': 'sign-title'},
   el('div', {class: 'sign-head'},
@@ -161,15 +162,18 @@ async function createTest() {
 
 function saveTestId() {
   if (!testBytes) return;
-  const link = el('a', {href: URL.createObjectURL(new Blob([testBytes], {type: 'application/x-pkcs12'})), download: id.name.replace(/[^\w .-]+/g, '') + ' test ID.p12'});
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  const name = id.name.replace(/[^\p{L}\p{M}\p{N}_ .-]+/gu, '').trim() || 'My';
+  bridge().download(testBytes, name + ' test ID.p12', 'application/x-pkcs12');
 }
 
 async function sign() {
   const studio = bridge();
   if (!studio?.ready || !id) return;
-  if (studio.encrypted) { studio.status('Remove the password from this PDF before signing it.'); return; }
+  signError.textContent = '';
+  if (studio.encrypted) {
+    signError.textContent = 'This PDF has a password. Choose Remove password under Compress and protect, then sign it.';
+    return;
+  }
   setBusy(signButton, true, 'Signing…');
   try {
     const forge = await loadForge();
@@ -186,7 +190,7 @@ async function sign() {
     dialog.close();
     studio.status('Signed by ' + check.signer + ' and saved as ' + name + '. Keep that file as it is: any edit breaks the seal.');
   } catch (error) {
-    studio.status('Could not sign: ' + (error?.message || error));
+    signError.textContent = 'Could not sign: ' + (error?.message || error);
   } finally {
     setBusy(signButton, false, 'Sign & save');
   }
@@ -199,6 +203,7 @@ export async function openSigning() {
   pageChoice.replaceChildren(...Array.from({length: count}, (_, index) => el('option', {value: String(index), text: 'Page ' + (index + 1) + (index + 1 === studio.page ? ' (this page)' : index === count - 1 ? ' (last)' : '')})));
   pageChoice.value = String(count - 1);
   existingWarning.hidden = true;
+  signError.textContent = '';
   if (!id) resetId(); else showId();
   dialog.showModal();
   try { existingWarning.hidden = !(await hasSignatures(studio.lib, studio.data)); } catch { /* unreadable: the engine will say so */ }

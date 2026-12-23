@@ -3,6 +3,9 @@
 // browser and in Node tests. Produces a detached PKCS#7 signature
 // (SubFilter adbe.pkcs7.detached, SHA-256) that Acrobat and other readers verify.
 
+import {displaySize, toPagePoint} from './pro-core.mjs';
+import {textWriter} from './text-font.mjs';
+
 const SIGNATURE_BYTES = 16384;          // room for the CMS blob, chain included
 const BYTE_RANGE_PLACEHOLDER = '**********';
 
@@ -23,11 +26,27 @@ export function readDigitalId(forge, bytes, password) {
   const key = keyBags.find(bag => bag.key)?.key;
   if (!key) throw Error('This digital ID has no private key, so it cannot sign.');
   const certificates = (p12.getBags({bagType: forge.pki.oids.certBag})[forge.pki.oids.certBag] || [])
-    .map(bag => bag.cert).filter(Boolean);
+    .map(bag => bag.cert).filter(Boolean).map(cert => decodeNames(forge, cert));
   const certificate = certificates.find(cert => cert.publicKey?.n?.equals?.(key.n)) || certificates[0];
   if (!certificate) throw Error('This digital ID has no certificate.');
   const chain = certificates.filter(cert => cert !== certificate);
   return {key, certificate, chain, ...describeCertificate(certificate)};
+}
+
+const decoded = new WeakSet();
+/**
+ * forge reads UTF-8 names as raw bytes but encodes them again when it writes a signature.
+ * Decoding them once gives readable names, and an issuer that matches the certificate.
+ */
+function decodeNames(forge, certificate) {
+  for (const {attributes} of [certificate.subject, certificate.issuer]) {
+    for (const attribute of attributes) {
+      if (decoded.has(attribute) || attribute.valueTagClass !== forge.asn1.Type.UTF8) continue;
+      decoded.add(attribute);
+      try { attribute.value = forge.util.decodeUtf8(attribute.value); } catch { /* already text */ }
+    }
+  }
+  return certificate;
 }
 
 function field(name, attribute) {
@@ -68,7 +87,7 @@ export function createTestId(forge, {name, email = '', password, years = 3, keys
   certificate.validity.notBefore = new Date(now.getTime() - 60000);
   certificate.validity.notAfter = new Date(now);
   certificate.validity.notAfter.setFullYear(now.getFullYear() + years);
-  const attributes = [{name: 'commonName', value: name}];
+  const attributes = [{name: 'commonName', value: name, valueTagClass: forge.asn1.Type.UTF8}];
   if (email) attributes.push({name: 'emailAddress', value: email});
   certificate.setSubject(attributes);
   certificate.setIssuer(attributes);
@@ -98,8 +117,8 @@ export function stampRect(pageWidth, pageHeight, corner = 'bottom-right', width 
   const right = corner.endsWith('right');
   const top = corner.startsWith('top');
   return {
-    x: right ? pageWidth - width - margin : margin,
-    y: top ? pageHeight - height - margin : margin,
+    x: Math.max(0, right ? pageWidth - width - margin : margin),
+    y: Math.max(0, top ? pageHeight - height - margin : margin),
     width,
     height,
   };
@@ -117,23 +136,27 @@ export async function hasSignatures(PDFLib, bytes) {
  * Adds a visible stamp and an empty signature field to the PDF and returns
  * bytes with room for the signature, plus where that room is.
  */
-export async function preparePdf(PDFLib, bytes, id, {pageIndex = 0, corner = 'bottom-right', reason = '', location = '', date = new Date()} = {}) {
-  const {PDFDocument, PDFName, PDFNumber, PDFHexString, PDFString, PDFArray, StandardFonts, rgb} = PDFLib;
+export async function preparePdf(PDFLib, bytes, id, {pageIndex = 0, corner = 'bottom-right', reason = '', location = '', date = new Date(), loadFont} = {}) {
+  const {PDFDocument, PDFName, PDFNumber, PDFHexString, PDFString, PDFArray, rgb} = PDFLib;
   const doc = await PDFDocument.load(bytes, {updateMetadata: false});
   const page = doc.getPage(Math.min(Math.max(pageIndex, 0), doc.getPageCount() - 1));
-  const {width, height} = page.getSize();
-  const rect = stampRect(width, height, corner);
+  // Work in the page as the reader sees it, so the stamp is upright and visible on turned and cropped pages.
+  const rotation = page.getRotation().angle;
+  const box = page.getCropBox();
+  const visual = displaySize(rotation, box);
+  const rect = stampRect(visual.width, visual.height, corner);
+  const from = toPagePoint(rotation, box, rect.x, rect.y);
+  const to = toPagePoint(rotation, box, rect.x + rect.width, rect.y + rect.height);
 
   // Visible stamp.
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  page.drawRectangle({x: rect.x, y: rect.y, width: rect.width, height: rect.height, borderColor: rgb(0.06, 0.5, 0.55), borderWidth: 1, color: rgb(0.94, 0.98, 0.98)});
-  const lines = appearanceLines(id, {reason, location, date});
+  const lines = appearanceLines(id, {reason, location, date}).map(line => line.length > 46 ? line.slice(0, 45) + '…' : line);
+  const [title, ...details] = lines;
+  const bold = await textWriter(PDFLib, doc, [title], {fontName: 'HelveticaBold', loadFont});
+  const regular = await textWriter(PDFLib, doc, details, {loadFont});
+  page.drawRectangle({x: from.x, y: from.y, rotate: PDFLib.degrees(rotation), width: rect.width, height: rect.height, borderColor: rgb(0.06, 0.5, 0.55), borderWidth: 1, color: rgb(0.94, 0.98, 0.98)});
   lines.forEach((line, index) => {
-    page.drawText(line.length > 46 ? line.slice(0, 45) + '…' : line, {
-      x: rect.x + 8, y: rect.y + rect.height - 15 - index * 12, size: index ? 7.5 : 8.5,
-      font: index ? font : bold, color: rgb(0.06, 0.16, 0.18),
-    });
+    const point = toPagePoint(rotation, box, rect.x + 8, rect.y + rect.height - 15 - index * 12);
+    (index ? regular : bold).draw(page, line, {...point, size: index ? 7.5 : 8.5, angle: rotation, color: rgb(0.06, 0.16, 0.18)});
   });
 
   // Signature dictionary with placeholders, filled in after saving.
@@ -147,17 +170,18 @@ export async function preparePdf(PDFLib, bytes, id, {pageIndex = 0, corner = 'bo
     SubFilter: 'adbe.pkcs7.detached',
     ByteRange: byteRange,
     Contents: PDFHexString.of('0'.repeat(SIGNATURE_BYTES * 2)),
-    Reason: PDFString.of(reason || 'Signed'),
+    // Hex strings: a bracket or a non-Latin letter in a plain string would damage the file.
+    Reason: PDFHexString.fromText(reason || 'Signed'),
     M: PDFString.fromDate(date),
-    Name: PDFString.of(id.name),
-    ...(location ? {Location: PDFString.of(location)} : {}),
+    Name: PDFHexString.fromText(id.name),
+    ...(location ? {Location: PDFHexString.fromText(location)} : {}),
   });
   const signatureRef = context.register(signature);
   const widget = context.obj({
     Type: 'Annot',
     Subtype: 'Widget',
     FT: 'Sig',
-    Rect: [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height],
+    Rect: [Math.min(from.x, to.x), Math.min(from.y, to.y), Math.max(from.x, to.x), Math.max(from.y, to.y)],
     V: signatureRef,
     T: PDFString.of('Signature ' + Date.now().toString(36)),
     F: 132, // print + locked
@@ -260,8 +284,8 @@ export function verifySignature(forge, bytes) {
   if (!match) return {valid: false, reason: 'No signature found.'};
   const [a, b, c, d] = match.slice(1).map(Number);
   if (a !== 0 || c + d !== pdf.length) return {valid: false, reason: 'The signature does not cover the whole file.'};
-  const hex = text.slice(b + 1, c - 1).replace(/(00)+$/, '');
-  const asn1 = forge.asn1.fromDer(forge.util.hexToBytes(hex.length % 2 ? hex + '0' : hex));
+  // The zero padding stays: stripping it also cut signatures that end in a zero byte.
+  const asn1 = forge.asn1.fromDer(forge.util.hexToBytes(text.slice(b + 1, c - 1)), {parseAllBytes: false});
   const p7 = forge.pkcs7.messageFromAsn1(asn1);
   const signer = p7.rawCapture;
   const content = new Uint8Array(b + d);
@@ -273,7 +297,7 @@ export function verifySignature(forge, bytes) {
   if (!digestAttr || digestAttr.value[1].value[0].value !== digest) return {valid: false, reason: 'The document changed after signing.'};
   const set = forge.asn1.create(forge.asn1.Class.UNIVERSAL, forge.asn1.Type.SET, true, attributes);
   const signedAttrs = forge.md.sha256.create().update(forge.asn1.toDer(set).getBytes());
-  const certificate = p7.certificates[0];
+  const certificate = decodeNames(forge, p7.certificates[0]);
   const ok = certificate.publicKey.verify(signedAttrs.digest().getBytes(), signer.signature);
   return ok ? {valid: true, signer: describeCertificate(certificate).name} : {valid: false, reason: 'The signature does not match the certificate.'};
 }

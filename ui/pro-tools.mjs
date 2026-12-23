@@ -3,8 +3,10 @@ import config from './plans.config.mjs';
 import {zipSync, strToU8} from './vendor/fflate.mjs';
 import {
   fillTemplate, batesLabel, toPagePoint, displaySize, anchor, cropBox,
-  paragraphsFromItems, buildDocx, rowsFromItems, toCsv, verifyLicense, consumeTrial,
+  paragraphsFromItems, buildDocx, rowsFromItems, toCsv, verifyLicense, consumeTrial, trialLeft,
 } from './pro-core.mjs';
+import {dayKey} from './home-core.mjs';
+import {textWriter} from './text-font.mjs';
 
 const app = document.getElementById('pdf-app');
 const LICENSE_KEY = 'pdfstudio.license';
@@ -15,7 +17,7 @@ const bridge = () => globalThis.PDFStudioBridge;
 const status = message => bridge()?.status(message);
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayKey();
 
 function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -54,20 +56,22 @@ function pro(label, operation) {
       return;
     }
     if (studio.busy) return;
-    let note = '';
-    if (!entitled()) {
-      const result = consumeTrial(read(USAGE_KEY), today(), config.trialUsesPerDay);
-      if (!result.allowed) {
-        openPlans(label + ' is a Pro tool. You have used today\'s free tries.');
-        return;
-      }
-      write(USAGE_KEY, result.usage);
-      note = ' ' + result.remaining + ' free Pro ' + (result.remaining === 1 ? 'use' : 'uses') + ' left today.';
-      renderPlanState();
+    if (!entitled() && !trialLeft(read(USAGE_KEY), today(), config.trialUsesPerDay)) {
+      openPlans(label + ' is a Pro tool. You have used today\'s free tries.');
+      return;
     }
     void studio.run(async () => {
       const message = await operation(studio);
-      if (message) status(message + note);
+      if (!message) return;
+      // A free try is only spent once the tool has worked.
+      let note = '';
+      if (!entitled()) {
+        const result = consumeTrial(read(USAGE_KEY), today(), config.trialUsesPerDay);
+        write(USAGE_KEY, result.usage);
+        note = ' ' + result.remaining + ' free Pro ' + (result.remaining === 1 ? 'use' : 'uses') + ' left today.';
+        renderPlanState();
+      }
+      status(message + note);
     });
   };
 }
@@ -84,23 +88,14 @@ async function openDoc(studio) {
   return studio.engine.open(studio.data);
 }
 
-function safeText(font, text) {
-  // Standard fonts only cover WinAnsi; swap anything else for "?" rather than failing.
-  return [...text].map(char => {
-    try { font.encodeText(char); return char; } catch { return '?'; }
-  }).join('');
-}
-
-function drawUpright(studio, page, text, {position, size, font, color, opacity = 1, margin = 28}) {
-  const {degrees} = studio.lib;
+function drawUpright(page, text, {position, size, writer, color, opacity = 1, margin = 28}) {
   const rotation = page.getRotation().angle;
   const box = page.getCropBox();
   const visual = displaySize(rotation, box);
-  const width = font.widthOfTextAtSize(text, size);
+  const width = writer.width(text, size);
   const origin = typeof position === 'string' ? anchor(position, visual, width, size, margin) : position;
   const point = toPagePoint(rotation, box, origin.x, origin.y);
-  page.drawText(text, {x: point.x, y: point.y, size, font, color, opacity, rotate: degrees(rotation)});
-  return {origin, width, rotation, box};
+  writer.draw(page, text, {x: point.x, y: point.y, size, color, opacity, angle: rotation});
 }
 
 const hexColor = (lib, hex) => {
@@ -128,17 +123,18 @@ async function headerFooter(studio) {
   const digits = Number(document.getElementById('pro-bates-digits').value);
   if (template.includes('{bates}') && !useBates) throw Error('Turn on Bates numbering to use {bates}.');
   const doc = await openDoc(studio);
-  const font = await doc.embedFont(studio.lib.StandardFonts.Helvetica);
   const total = doc.getPageCount();
   const indices = pageIndices(document.getElementById('pro-hf-pages').value, total);
   const color = hexColor(studio.lib, document.getElementById('pro-hf-color').value);
   const date = new Date().toLocaleDateString();
-  indices.forEach((index, order) => {
+  const lines = indices.map((index, order) => {
     const values = {page: index + 1, total, date, file: studio.name, bates: useBates ? batesLabel(prefix, start + order, digits) : ''};
-    let text = safeText(font, fillTemplate(template, values));
+    let text = fillTemplate(template, values);
     if (useBates && !template.includes('{bates}')) text = (text + '  ' + values.bates).trim();
-    drawUpright(studio, doc.getPage(index), text, {position, size, font, color});
+    return text;
   });
+  const writer = await textWriter(studio.lib, doc, lines);
+  indices.forEach((index, order) => drawUpright(doc.getPage(index), lines[order], {position, size, writer, color}));
   await studio.change(await doc.save());
   return 'Added ' + (useBates ? 'Bates numbers and ' : '') + 'header or footer text to ' + indices.length + ' pages.';
 }
@@ -158,18 +154,18 @@ async function stamp(studio) {
   const [label, hex] = choice === 'custom' ? [custom.toUpperCase(), '#3b46b8'] : STAMPS[choice];
   if (!label) throw Error('Enter the custom stamp text.');
   const doc = await openDoc(studio);
-  const font = await doc.embedFont(studio.lib.StandardFonts.HelveticaBold);
-  const small = await doc.embedFont(studio.lib.StandardFonts.Helvetica);
   const page = doc.getPage(studio.page - 1);
   const color = hexColor(studio.lib, hex);
-  const text = safeText(font, label.slice(0, 40));
+  const text = label.slice(0, 40);
   const size = 22;
   const rotation = page.getRotation().angle;
   const box = page.getCropBox();
   const visual = displaySize(rotation, box);
-  const width = font.widthOfTextAtSize(text, size);
   const dateText = new Date().toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
-  const frameWidth = Math.max(width, small.widthOfTextAtSize(dateText, 9)) + 24;
+  const bold = await textWriter(studio.lib, doc, [text], {fontName: 'HelveticaBold'});
+  const small = await textWriter(studio.lib, doc, [dateText]);
+  const width = bold.width(text, size);
+  const frameWidth = Math.max(width, small.width(dateText, 9)) + 24;
   const frameHeight = size + 26;
   const left = Math.max(12, visual.width - frameWidth - 36);
   const bottom = Math.max(12, visual.height - frameHeight - 36);
@@ -178,8 +174,8 @@ async function stamp(studio) {
     x: corner.x, y: corner.y, width: frameWidth, height: frameHeight, rotate: studio.lib.degrees(rotation),
     borderColor: color, borderWidth: 2.5, opacity: 0, borderOpacity: .9,
   });
-  drawUpright(studio, page, text, {position: {x: left + 12, y: bottom + 17}, size, font, color, opacity: .9});
-  drawUpright(studio, page, dateText, {position: {x: left + 12, y: bottom + 6}, size: 9, font: small, color, opacity: .9});
+  drawUpright(page, text, {position: {x: left + 12, y: bottom + 17}, size, writer: bold, color, opacity: .9});
+  drawUpright(page, dateText, {position: {x: left + 12, y: bottom + 6}, size: 9, writer: small, color, opacity: .9});
   await studio.change(await doc.save());
   return 'Stamped page ' + studio.page + ' as ' + text + '.';
 }

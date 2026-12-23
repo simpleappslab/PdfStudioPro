@@ -606,6 +606,8 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary { background: var(
 .scan-top, .scan-review-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
 .scan-review-top { justify-content: flex-start; }
 .scan-review-top h2 { margin: 0; font-size: 18px; }
+.scan-note { margin: 0; color: #ffcf6b; font-weight: 600; }
+.scan-note:empty { display: none; }
 #pdf-app #scanner button { color: #fff; font-weight: 650; }
 #pdf-app #scanner .scan-round {
   display: grid;

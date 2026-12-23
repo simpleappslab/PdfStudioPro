@@ -87,12 +87,13 @@ const reviewTitle = el('h2', {id: 'scan-review-title', text: 'Review scan'});
 const pageGrid = el('ol', {class: 'scan-pages', 'aria-label': 'Scanned pages'});
 const filterGroup = el('div', {class: 'scan-filters', role: 'radiogroup', 'aria-label': 'Clean-up'},
   ...FILTERS.map(filter => el('button', {type: 'button', role: 'radio', 'data-filter': filter.id, 'aria-checked': 'false', onclick: () => setFilter(filter.id)}, filter.name)));
+const reviewNote = el('p', {class: 'scan-note', role: 'status'});
 const saveButton = el('button', {type: 'button', class: 'scan-save', onclick: () => savePdf()}, 'Save as PDF');
 const reviewView = el('section', {class: 'scan-review', 'aria-labelledby': 'scan-review-title', hidden: true},
   el('div', {class: 'scan-review-top'},
     el('button', {type: 'button', class: 'scan-round', 'aria-label': 'Back to camera', onclick: () => showCamera()}, glyph(ICONS.back)),
     reviewTitle),
-  pageGrid,
+  reviewNote, pageGrid,
   el('div', {class: 'scan-review-bottom'},
     filterGroup,
     el('div', {class: 'scan-review-actions'},
@@ -114,6 +115,10 @@ let pages = []; // {flat: ImageData-like, rotation}
 let lastQuad = null;
 let steady = 0;
 let capturing = false;
+let cameraRequest = 0;
+let captured = null; // where the last saved page was; auto-capture waits until it moves
+let moved = 0;
+let hintUntil = 0;
 const detectCanvas = document.createElement('canvas');
 const detectContext = detectCanvas.getContext('2d', {willReadFrequently: true});
 
@@ -123,7 +128,10 @@ function setMode(id) {
   filter = MODES.find(item => item.id === id).filter;
 }
 
-function setHint(text) {
+/** Shows a hint; `hold` keeps it up for that many milliseconds. */
+function setHint(text, hold = 0) {
+  if (!hold && Date.now() < hintUntil) return;
+  hintUntil = hold && Date.now() + hold;
   if (hint.textContent !== text) hint.textContent = text;
 }
 
@@ -144,24 +152,33 @@ function updateCount() {
 
 async function startCamera() {
   stopCamera();
+  const request = cameraRequest;
   if (!navigator.mediaDevices?.getUserMedia) {
     setHint('This device has no camera access here. Import photos instead.');
     return false;
   }
+  let granted;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
+    granted = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1440}},
     });
   } catch (error) {
+    if (request !== cameraRequest) return false;
     setHint(error?.name === 'NotAllowedError'
       ? 'Camera access is off. Allow it in your settings, or import photos instead.'
       : 'No camera found. Import photos instead.');
     return false;
   }
+  if (request !== cameraRequest) { // closed, or moved on to the review, while permission was pending
+    granted.getTracks().forEach(item => item.stop());
+    return false;
+  }
+  stream = granted;
   track = stream.getVideoTracks()[0];
   video.srcObject = stream;
   await video.play().catch(() => {});
+  if (request !== cameraRequest) return false;
   torchButton.hidden = !track.getCapabilities?.().torch;
   setHint('Point at a page');
   shutter.disabled = false;
@@ -170,13 +187,14 @@ async function startCamera() {
 }
 
 function stopCamera() {
+  cameraRequest++;
   clearTimeout(timer);
   timer = 0;
   stream?.getTracks().forEach(item => item.stop());
   stream = track = null;
   video.srcObject = null;
-  lastQuad = null;
-  steady = 0;
+  lastQuad = captured = null;
+  steady = moved = 0;
   polygon.setAttribute('points', '');
 }
 
@@ -204,11 +222,17 @@ function loop() {
   if (video.readyState >= 2 && !capturing) {
     const quad = detect(video, video.videoWidth, video.videoHeight);
     drawOutline(quad);
-    const drift = quadDrift(quad, lastQuad, Math.max(video.videoWidth, video.videoHeight));
-    steady = quad && drift < 0.015 ? steady + 1 : 0;
+    const side = Math.max(video.videoWidth, video.videoHeight);
+    const drift = quadDrift(quad, lastQuad, side);
+    if (captured) {
+      moved = quadDrift(quad, captured, side) > 0.05 ? moved + 1 : 0;
+      if (moved >= 3) captured = null;
+    }
+    steady = !captured && quad && drift < 0.015 ? steady + 1 : 0;
     lastQuad = quad;
     const auto = autoToggle.getAttribute('aria-pressed') === 'true';
-    if (!quad) setHint('Point at a page on a darker surface');
+    if (captured && auto) setHint('Page ' + pages.length + ' saved. Move to the next one.');
+    else if (!quad) setHint('Point at a page on a darker surface');
     else if (auto && steady >= STEADY_FRAMES) { setHint('Captured'); void capture(); }
     else setHint(auto ? 'Hold still…' : 'Page found. Tap the button.');
   }
@@ -255,16 +279,18 @@ async function capture() {
     }
     addPage(frame, quad);
     navigator.vibrate?.(30);
-    setHint('Page ' + pages.length + ' saved. Turn the page for the next one.');
+    setHint('Page ' + pages.length + ' saved. Move to the next one.', 1500);
+    captured = lastQuad;
+    moved = 0;
   } finally {
-    // Wait for the page to move before auto-capturing again.
-    steady = -STEADY_FRAMES * 2;
+    steady = 0;
     capturing = false;
     shutter.disabled = false;
   }
 }
 
 async function importPhotos(files) {
+  const failed = [];
   for (const file of files) {
     try {
       const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
@@ -273,11 +299,13 @@ async function importPhotos(files) {
       addPage(frame, quad && scaleQuad(quad, frame.width / bitmap.width));
       bitmap.close();
     } catch {
-      bridge()?.status('Could not read ' + file.name + ' as an image.');
+      failed.push(file.name);
     }
   }
   photosInput.value = '';
-  if (pages.length) showReview();
+  const problem = failed.length ? 'Could not read ' + failed.join(', ') + '. Use JPEG or PNG photos.' : '';
+  if (problem) setHint(problem, 6000);
+  if (pages.length) showReview(problem);
 }
 
 // ---- Review ---------------------------------------------------------------
@@ -328,8 +356,9 @@ function setFilter(id) {
   renderReview();
 }
 
-function showReview() {
+function showReview(note = '') {
   if (!pages.length) return;
+  reviewNote.textContent = note;
   stopCamera();
   cameraView.hidden = true;
   reviewView.hidden = false;
@@ -363,12 +392,19 @@ async function savePdf() {
     }
     const bytes = await pdf.save();
     const file = new File([bytes], scanName(new Date()), {type: 'application/pdf'});
+    // Keep the pages until the PDF is really open: the person can still choose to keep the current one.
+    let opened = false;
+    const confirmOpened = ({detail}) => { if (detail.file === file) opened = true; };
+    app.addEventListener('pdf-opened', confirmOpened);
+    await studio.open(file);
+    app.removeEventListener('pdf-opened', confirmOpened);
+    if (!opened) studio.download(bytes, file.name);
     pages = [];
     updateCount();
     close();
-    await studio.open(file);
+    if (!opened) studio.status('Your open PDF was kept. The scan was downloaded as ' + file.name + '.');
   } catch (error) {
-    studio.status('Could not make the PDF: ' + (error?.message || error));
+    reviewNote.textContent = 'Could not make the PDF: ' + (error?.message || error);
   } finally {
     saveButton.disabled = false;
     saveButton.textContent = 'Save as PDF';

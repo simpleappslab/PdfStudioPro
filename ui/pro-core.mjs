@@ -198,6 +198,11 @@ export async function verifyLicense(token, publicKeyB64url, now = new Date(), su
   return payload;
 }
 
+/** Free uses left today, without spending one. */
+export function trialLeft(usage, today, limit = TRIAL_USES_PER_DAY) {
+  return Math.max(0, limit - (usage?.day === today ? usage.count : 0));
+}
+
 /** Daily free trial of Pro tools. Returns the new usage record and whether this use is allowed. */
 export function consumeTrial(usage, today, limit = TRIAL_USES_PER_DAY) {
   const count = usage?.day === today ? usage.count : 0;

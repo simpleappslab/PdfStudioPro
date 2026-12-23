@@ -71,6 +71,36 @@ test('unsaved work is offered again after a crash, but not for a tab that is sti
   await context.close();
 });
 
+test('every button in the phone dock responds on Home with no PDF open', async () => {
+  const context = await browser.newContext(PHONE);
+  // iPhones have no file system picker, so the app falls back to a file input there.
+  await context.addInitScript(() => { delete window.showOpenFilePicker; });
+  const page = await context.newPage();
+  await page.goto(site.url);
+  const dock = page.locator('.workspace-rail button:visible');
+  await dock.first().waitFor();
+  assert.deepEqual(await dock.allInnerTexts(), ['Home', 'Open', 'Scan', 'Search']);
+  const press = name => page.locator('.workspace-rail').getByRole('button', {name, exact: true}).tap();
+  await Promise.all([page.waitForEvent('filechooser'), press('Open')]);
+  await press('Scan');
+  await page.locator('#scanner').waitFor();
+  await page.getByRole('button', {name: 'Close scanner'}).tap();
+  await press('Search');
+  await page.locator('#command-palette').waitFor();
+  await page.getByRole('button', {name: 'Cancel', exact: true}).tap();
+  await page.setViewportSize({width: 390, height: 420});
+  await page.evaluate(() => document.getElementById('home').scrollTo(0, 9999));
+  assert.ok(await page.evaluate(() => document.getElementById('home').scrollTop > 0));
+  await press('Home');
+  await page.waitForFunction(() => document.getElementById('home').scrollTop === 0);
+  // Themes are chosen from the top bar only.
+  await page.locator('#theme').tap();
+  await page.getByRole('menuitemradio', {name: /Ocean/}).tap();
+  assert.equal(await page.evaluate(() => document.body.dataset.theme), 'ocean');
+  assert.equal(await page.locator('#home [data-theme-choice]').count(), 0);
+  await context.close();
+});
+
 test('printing prepares every page and cleans up', async () => {
   const {page, context, errors} = await openApp(browser, site.url, await sample());
   await page.evaluate(() => { globalThis.print = () => { globalThis.printed = document.querySelectorAll('#print-sheet img').length; dispatchEvent(new Event('afterprint')); }; return PDFStudioPrint(); });

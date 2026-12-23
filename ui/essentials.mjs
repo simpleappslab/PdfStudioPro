@@ -177,6 +177,12 @@ if (!native && 'serviceWorker' in navigator && (location.protocol === 'https:' |
   const start = () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(registration => {
     const offer = worker => {
       if (!replacing) return;
+      // Nothing is open yet, so there is nothing to lose: move to the new version straight away.
+      if (!bridge()?.ready && !bridge()?.busy && !document.querySelector('dialog[open]')) {
+        reload = true;
+        worker.postMessage('update');
+        return;
+      }
       notice('A new version of PDF Studio is ready.', [['Later'], ['Update', () => {
         const go = () => { reload = true; worker.postMessage('update'); };
         if (bridge()?.ready && bridge().dirty) bridge().status('Save your document first, then reload to update.'); else go();

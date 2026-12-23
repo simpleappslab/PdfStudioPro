@@ -282,8 +282,6 @@ body[data-dark] #pdf-app {
   width: 36px;
 }
 #pdf-app #mobile-more { display: none; }
-#theme .sun-icon, #theme[aria-pressed="true"] .moon-icon { display: none; }
-#theme[aria-pressed="true"] .sun-icon { display: block; }
 .file-actions { display: flex; align-items: center; justify-content: end; gap: 8px; }
 #pdf-app .file-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 #pdf-app .file-actions button:disabled { opacity: .53; }

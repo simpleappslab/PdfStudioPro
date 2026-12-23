@@ -1,0 +1,54 @@
+name: Deploy cloud backend
+# Run by hand from the Actions tab after the one-time setup in backend/README.md.
+# It creates the database tables, deploys the three edge functions and stores their secrets.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Check settings
+        run: |
+          missing=""
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN(secret)"
+          [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing SUPABASE_DB_PASSWORD(secret)"
+          [ -n "$PROJECT_REF" ] || missing="$missing SUPABASE_PROJECT_REF(variable)"
+          if [ -n "$missing" ]; then echo "::error::Add these in Settings > Secrets and variables > Actions:$missing"; exit 1; fi
+      - name: Link project
+        working-directory: backend
+        run: supabase link --project-ref "$PROJECT_REF" --yes
+      - name: Create or update tables
+        working-directory: backend
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+      - name: Store function secrets
+        working-directory: backend
+        env:
+          SITE_URL: ${{ vars.PDFSTUDIO_SITE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ vars.RESEND_FROM }}
+          GOTENBERG_URL: ${{ vars.GOTENBERG_URL }}
+          GOTENBERG_USERNAME: ${{ vars.GOTENBERG_USERNAME }}
+          GOTENBERG_PASSWORD: ${{ secrets.GOTENBERG_PASSWORD }}
+        run: |
+          : > /tmp/function-secrets.env
+          for name in SITE_URL RESEND_API_KEY RESEND_FROM GOTENBERG_URL GOTENBERG_USERNAME GOTENBERG_PASSWORD; do
+            value="${!name}"
+            if [ -n "$value" ]; then printf '%s=%s\n' "$name" "$value" >> /tmp/function-secrets.env; fi
+          done
+          if [ -s /tmp/function-secrets.env ]; then supabase secrets set --env-file /tmp/function-secrets.env --yes; fi
+          rm -f /tmp/function-secrets.env
+      - name: Deploy functions
+        working-directory: backend
+        run: supabase functions deploy --no-verify-jwt --use-api --yes

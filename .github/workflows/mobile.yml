@@ -32,8 +32,14 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: source/package-lock.json
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund
       - name: Build bundled PDF workspace
         working-directory: source
+        env:
+          # Optional: turn on signature requests and Office to PDF (see backend/README.md).
+          PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
+          PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
         run: |
           npm ci
           npm run build:pdf
@@ -44,6 +50,16 @@ jobs:
           npm install --no-audit --no-fund
           npm run stage
           npx --no-install cap add ${{ matrix.platform }}
+      - name: Allow the camera for the scanner (Android)
+        if: matrix.platform == 'android'
+        working-directory: mobile/android/app/src/main
+        run: |
+          grep -q 'android.permission.CAMERA' AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' AndroidManifest.xml
+          grep -q 'android.permission.CAMERA' AndroidManifest.xml
+      - name: Allow the camera for the scanner (iOS)
+        if: matrix.platform == 'ios'
+        working-directory: mobile/ios/App/App
+        run: plutil -replace NSCameraUsageDescription -string "PDF Studio Pro uses the camera to scan documents into PDFs. Photos stay on your device." Info.plist
       - uses: actions/setup-java@v5
         if: matrix.platform == 'android'
         with:

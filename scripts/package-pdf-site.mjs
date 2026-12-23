@@ -2,6 +2,9 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const output = 'pdf-site';
+if (!(await readFile('dist/pdf-studio.mjs', 'utf8')).includes("transformPdf(data, 'rewrite')")) {
+  throw Error('This Note Studio Pro version leaves deleted pages in saved PDFs. Use one that includes its pull request 13.');
+}
 await mkdir(path.join(output, 'vendor'), { recursive: true });
 await mkdir(path.join(output, 'assets'), { recursive: true });
 
@@ -152,6 +155,8 @@ await writeFile(enginePath, replaceChecked(engine, [
   get page() { return page; },
   get viewer() { return viewer; },
   get name() { return stem(); },
+  // The open PDF without deleted pages or text. Use this for anything that leaves the app.
+  cleanData: () => exportBytes(current.data, ''),
   change, run, status, download,
   open: file => run(async () => {
     if (!confirmReplacement()) return;

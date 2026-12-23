@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: simpleappslab/note-studio-pro
-          ref: 555b75cdc3c39d6782c21e7d358934567b075801
+          ref: e2f6a985b12ac8da5aea079e67dfd308881287da
           path: source
           persist-credentials: false
       - uses: actions/setup-node@v7

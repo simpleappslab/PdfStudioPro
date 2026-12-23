@@ -433,7 +433,7 @@ async function send() {
   try {
     const form = new FormData();
     const name = (bridge().name || 'Document').replace(/\.pdf$/i, '');
-    form.append('pdf', new Blob([bridge().data], {type: 'application/pdf'}), name + '.pdf');
+    form.append('pdf', new Blob([await bridge().cleanData()], {type: 'application/pdf'}), name + '.pdf');
     form.append('meta', JSON.stringify({
       title: titleInput.value.trim() || name, message: messageInput.value.trim(), senderName, ordered: state.ordered,
       signers: state.signers.map(signer => ({name: signer.name.trim(), email: signer.email.trim()})),

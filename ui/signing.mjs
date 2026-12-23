@@ -173,7 +173,7 @@ async function sign() {
   setBusy(signButton, true, 'Signing…');
   try {
     const forge = await loadForge();
-    const signed = await signPdf(studio.lib, forge, studio.data, id, {
+    const signed = await signPdf(studio.lib, forge, await studio.cleanData(), id, {
       pageIndex: Number(pageChoice.value),
       corner: corner.value,
       reason: reason.value,

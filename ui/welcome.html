@@ -24,6 +24,7 @@
   <link rel="preload" href="assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <script src="welcome.js"></script>
   <link rel="stylesheet" href="welcome.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PDF Studio Pro","url":"https://simpleappslab.github.io/PdfStudioPro/","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Change text, sign, fill in forms, scan and combine PDFs on your own phone or computer."}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the page</a>
@@ -106,6 +107,15 @@
             <li>Click <strong>Install</strong>.</li>
           </ol>
         </section>
+      </div>
+    </section>
+
+    <section class="tasks" id="tasks" aria-labelledby="tasks-title">
+      <div class="wrap">
+        <h2 id="tasks-title">What do you need to do?</h2>
+        <ul>
+{{TASKS}}
+        </ul>
       </div>
     </section>
 

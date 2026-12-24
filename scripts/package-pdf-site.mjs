@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -109,6 +110,10 @@ const rail = `<nav class="workspace-rail" aria-label="Workspace">
       <button id="mobile-tools" type="button" aria-controls="document-tools" aria-expanded="false">${icon('tools')}Tools</button>
       <button id="workspace-search" type="button" aria-controls="search" aria-pressed="false">${icon('search')}Search</button>
     </nav>`;
+// Google Search Console proves who owns the site with this code (the GOOGLE_SITE_VERIFICATION variable).
+const owner = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+if (owner && !/^[\w-]{20,100}$/.test(owner)) throw Error('GOOGLE_SITE_VERIFICATION should be only the code inside content="…".');
+const verification = owner ? `\n  <meta name="google-site-verification" content="${owner}">` : '';
 const replacements = [
   ['      <button id="open" class="primary">Open PDF</button>\n', ''],
   ['      <button data-op="save-as">Save As</button>\n', ''],
@@ -125,6 +130,7 @@ const replacements = [
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <title>AllNote PDF Studio</title>', `  <title>PDF Studio Pro: free PDF editor that works on your device</title>
   <meta name="description" content="Edit text, sign, fill forms, scan, merge, compress and convert PDFs in your browser. Your files stay on your device.">
+  <link rel="canonical" href="${SITE}">${verification}
   <meta name="theme-color" content="#4f46d6">
   <meta property="og:type" content="website">
   <meta property="og:title" content="PDF Studio Pro">
@@ -198,10 +204,14 @@ const words = {
   PRO_USES: plans.trialUsesPerDay,
   CLOUD_NOTE: cloudOrigin ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. ' : '',
 };
-await writeFile(path.join(output, 'welcome.html'), welcome.replace(/\{\{(\w+)\}\}/g, (_, name) => {
-  if (words[name] == null) throw Error('The landing page asks for an unknown ' + name + '.');
+words.TASKS = taskList();
+const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+  if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
   return words[name];
-}));
+});
+await writeFile(path.join(output, 'welcome.html'), fillIn(welcome));
+for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));
+await writeFile(path.join(output, 'sitemap.xml'), sitemap());
 
 await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 for (const [name, fixes] of [['pdf-batch.mjs', batchFixes], ['pdf-studio-core.js', coreFixes]]) {
@@ -362,7 +372,7 @@ for (const name of own) {
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
-const skip = name => /LICENSE|\.map$|^(?:sw\.js|sign\.html|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!index\.)[\w-]+\.html|sitemap\.xml|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker

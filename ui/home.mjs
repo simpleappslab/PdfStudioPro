@@ -453,11 +453,23 @@ app.addEventListener('pdf-installable', () => renderHome());
 app.addEventListener('pdf-operation', ({detail}) => {
   if (detail.active === false && bridge()?.ready) markActive();
 });
-// The landing page links to the app with the sample already open.
-if (location.hash === '#sample') {
-  history.replaceState(null, '', location.pathname + location.search);
-  click('#workspace-sample');
-}
+// The website's pages link here with the sample already open, or with one tool ready. Browsers open the file
+// picker only after a press in the app itself, so a tool waits behind one button that says what comes next.
+const TASKS = {
+  merge: ['Merge PDFs', 'Choose PDFs', () => click('#merge')],
+  images: ['Photos to PDF', 'Choose photos', () => click('#images')],
+  compress: ['Compress a PDF', 'Choose a PDF', withDocument(() => openTool('compress'))],
+  export: ['PDF to JPG', 'Choose a PDF', withDocument(() => openTool('export'))],
+  word: ['PDF to Word', 'Choose a PDF', withDocument(() => openTool('convert'))],
+  edit: ['Edit a PDF', 'Choose a PDF', withDocument(() => openTool('existing'))],
+  sign: ['Sign a PDF', 'Choose a PDF', withDocument(() => openGroup('sign'))],
+  split: ['Split a PDF', 'Choose a PDF', withDocument(() => openTool('organize'))],
+};
+const wanted = location.hash.slice(1);
+const task = TASKS[/^tool=(\w+)$/.exec(wanted)?.[1]];
+if (task || wanted === 'sample') history.replaceState(null, '', location.pathname + location.search);
+if (wanted === 'sample') click('#workspace-sample');
+if (task) openSheet(task[0], [['open', task[1], task[2]]]);
 document.getElementById('files')?.addEventListener('cancel', () => { pending = null; });
 
 // ---- Command bar ----------------------------------------------------------

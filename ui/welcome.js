@@ -10,6 +10,7 @@
   const device = /Android/.test(agent) ? 'android' : /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'iphone' : 'computer';
   addEventListener('DOMContentLoaded', () => {
     const own = document.getElementById('get-' + device);
+    if (!own) return; // The pages for one job have no list of devices.
     own.parentElement.prepend(own);
     document.getElementById('get-link').textContent = {android: 'Get the Android app', iphone: 'Add it to your iPhone', computer: 'Get the app'}[device];
   });

@@ -43,6 +43,8 @@ jobs:
           # Optional: turn on signature requests and Office to PDF (see backend/README.md).
           PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
           PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
+          # Optional: proves to Google Search Console who owns the site (see README).
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           GH_TOKEN: ${{ github.token }}
         run: |
           npm ci

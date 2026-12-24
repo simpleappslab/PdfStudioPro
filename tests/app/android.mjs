@@ -37,6 +37,9 @@ await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
 // On a busy machine the emulator's own home screen can stop responding, and its message then takes every key press.
 shell('settings put global hide_error_dialogs 1');
+// The emulator has web view 113. Until 116, the web view kept a font from Google Play services open after a start, so
+// Android closed the app when Play services restarted, as it does on a new emulator. Phones have a newer web view.
+shell("echo '_ --disable-features=AndroidDownloadableFontsMatching' > /data/local/tmp/webview-command-line");
 adb('install', '-r', apk);
 // Shared storage is mounted a little after the phone says it has started, and refuses files until then.
 await until('shared storage', () => adb('push', out + '/Lease agreement.pdf', '/sdcard/Download/Lease agreement.pdf') || true, 120);

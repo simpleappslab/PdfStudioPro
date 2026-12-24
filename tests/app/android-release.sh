@@ -8,6 +8,8 @@ keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass pdfstudiopro -
 "$(dirname "$0")/../../mobile/sign-apk.sh" "$1" release-test.apk "$key"
 # Another signature, so the debug app has to go first. That is why the published key must never change.
 adb uninstall "$app"
+# See android.mjs: web view 113 keeps a font from Google Play services open.
+adb shell "echo '_ --disable-features=AndroidDownloadableFontsMatching' > /data/local/tmp/webview-command-line"
 adb logcat -b all -c
 adb install release-test.apk
 adb shell am start -W -n "$app/.MainActivity"

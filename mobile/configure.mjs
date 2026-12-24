@@ -34,6 +34,21 @@ if (platform === 'android') {
                 <data android:mimeType="application/pdf" />
             </intent-filter>
 `],
+    ['<manifest xmlns:android="http://schemas.android.com/apk/res/android">', '<manifest xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:tools="http://schemas.android.com/tools">'],
+    // A library loads an emoji font from Google Play services at the start. Android then closes the app, with
+    // unsaved work, whenever Play services restarts or updates. The app draws its text in the web view, so it
+    // never needs that font.
+    ['    </application>\n', `        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="\${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
+    </application>
+`],
     ['    <uses-permission android:name="android.permission.INTERNET" />\n', `    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CAMERA" />

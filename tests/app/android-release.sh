@@ -8,24 +8,18 @@ keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass pdfstudiopro -
 "$(dirname "$0")/../../mobile/sign-apk.sh" "$1" release-test.apk "$key"
 # Another signature, so the debug app has to go first. That is why the published key must never change.
 adb uninstall "$app"
-# Several fresh installs, because a fault at the start may not show every time. Android keeps the reason for
-# every exit, so a failure says whether the app crashed or the phone closed it.
-failed=0
-for round in 1 2 3 4 5; do
-  adb logcat -c
-  adb install release-test.apk
-  adb shell am start -W -n "$app/.MainActivity"
-  sleep 12
-  adb exec-out screencap -p > "$2/5-release-$round.png"
-  if adb shell pidof "$app" && adb shell dumpsys window | grep mCurrentFocus | grep "$app"; then
-    echo "Start $round: running"
-  else
-    failed=1
-    echo "Start $round: NOT RUNNING"
-    adb shell dumpsys activity exit-info "$app"
-    adb logcat -d -b main,system,crash,events | grep -E "$app|AndroidRuntime|FATAL|lmkd|lowmemory|am_(kill|proc_died|crash|anr|proc_start|low_memory)|wm_(finish|destroy)|installd|PackageManager" | tail -120 || true
-  fi
-  adb uninstall "$app"
-done
-[ "$failed" = 0 ]
+adb logcat -b all -c
+adb install release-test.apk
+adb shell am start -W -n "$app/.MainActivity"
+sleep 6
+# Google Play services updates itself in the background, and that must not close the app.
+adb shell am force-stop com.google.android.gms
+sleep 6
+adb exec-out screencap -p > "$2/5-release.png"
+if ! adb shell pidof "$app" || ! adb shell dumpsys window | grep mCurrentFocus | grep "$app"; then
+  # Android keeps the reason for every exit.
+  adb shell dumpsys activity exit-info "$app"
+  adb logcat -d -b all | grep -E "$app|AndroidRuntime|FATAL|Killing" | tail -120
+  exit 1
+fi
 echo "Android release build starts."

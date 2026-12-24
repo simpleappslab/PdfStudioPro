@@ -97,6 +97,13 @@ try {
   await screenshot('4-print');
   await leave('printing');
 
+  // Google Play services updates itself in the background. That must not close the app and lose the open document.
+  const before = shell('pidof ' + APP).trim();
+  shell('am force-stop com.google.android.gms');
+  await pause(4000);
+  assert.equal(shell(`pidof ${APP} || true`).trim(), before, 'the app closed with Google Play services: ' + shell('dumpsys activity exit-info ' + APP));
+  assert.ok(await run("document.querySelector('#home').hidden"), 'the document is still open');
+
   shell('input keyevent BACK');
   await until('Home after Back', () => run("!document.querySelector('#home').hidden"));
   shell('input keyevent BACK');

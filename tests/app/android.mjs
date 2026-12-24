@@ -36,7 +36,8 @@ async function leave(what) {
 await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
 adb('install', '-r', apk);
-adb('push', out + '/Lease agreement.pdf', '/sdcard/Download/Lease agreement.pdf');
+// Shared storage is mounted a little after the phone says it has started, and refuses files until then.
+await until('shared storage', () => adb('push', out + '/Lease agreement.pdf', '/sdcard/Download/Lease agreement.pdf') || true, 120);
 shell('content call --uri content://media --method scan_volume --arg external_primary');
 const id = await until('the PDF is known to Android', () => /_id=(\d+)/.exec(shell(`content query --uri content://media/external/file --projection _id --where "_display_name='Lease agreement.pdf'"`))?.[1]);
 

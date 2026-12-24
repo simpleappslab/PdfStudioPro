@@ -59,7 +59,9 @@ async function connect() {
   return true;
 }
 async function run(expression) {
-  const {result} = await new Promise(resolve => {
+  const {result} = await new Promise((resolve, reject) => {
+    if (socket.readyState !== WebSocket.OPEN) return reject(Error('The app closed.'));
+    socket.addEventListener('close', () => reject(Error('The app closed.')), {once: true});
     answers.set(next, resolve);
     socket.send(JSON.stringify({id: next++, method: 'Runtime.evaluate', params: {expression, awaitPromise: true, returnByValue: true, userGesture: true}}));
   });
@@ -99,9 +101,10 @@ try {
 
   // Google Play services updates itself in the background. That must not close the app and lose the open document.
   const before = shell('pidof ' + APP).trim();
+  console.log('Depends on: ' + (shell('dumpsys activity processes ' + APP).match(/^.*(?:conProviders|ContentProviderRecord).*$/gm) || ['no other app']).join('\n'));
   shell('am force-stop com.google.android.gms');
   await pause(4000);
-  assert.equal(shell(`pidof ${APP} || true`).trim(), before, 'the app closed with Google Play services: ' + shell('dumpsys activity exit-info ' + APP));
+  assert.equal(shell(`pidof ${APP} || true`).trim(), before, 'the app closed with Google Play services');
   assert.ok(await run("document.querySelector('#home').hidden"), 'the document is still open');
 
   shell('input keyevent BACK');
@@ -121,6 +124,9 @@ try {
   await writeFile(out + '/logcat.txt', log).catch(() => {});
   console.error('Focus: ' + shell('dumpsys window | grep -E mCurrentFocus'));
   console.error(log.split('\n').filter(line => /Capacitor|chromium|AndroidRuntime|UriGrants|START u0/.test(line)).slice(-80).join('\n'));
+  // Android keeps the reason for every exit.
+  console.error(shell('dumpsys activity exit-info ' + APP));
+  console.error(shell("logcat -d -b events,system | grep -E 'am_(kill|proc_died|crash|anr)|Killing|Force stopping' | tail -40"));
   console.error(error, 'In front: ' + front());
   process.exitCode = 1;
 } finally { socket?.close(); }

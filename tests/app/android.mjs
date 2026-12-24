@@ -35,6 +35,11 @@ async function leave(what) {
 
 await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
+// On a busy machine the emulator's own home screen can stop responding, and its message then takes every key press.
+shell('settings put global hide_error_dialogs 1');
+// The emulator has web view 113. Until 116, the web view kept a font from Google Play services open after a start, so
+// Android closed the app when Play services restarted, as it does on a new emulator. Phones have a newer web view.
+shell("echo '_ --disable-features=AndroidDownloadableFontsMatching' > /data/local/tmp/webview-command-line");
 adb('install', '-r', apk);
 // Shared storage is mounted a little after the phone says it has started, and refuses files until then.
 await until('shared storage', () => adb('push', out + '/Lease agreement.pdf', '/sdcard/Download/Lease agreement.pdf') || true, 120);
@@ -57,7 +62,9 @@ async function connect() {
   return true;
 }
 async function run(expression) {
-  const {result} = await new Promise(resolve => {
+  const {result} = await new Promise((resolve, reject) => {
+    if (socket.readyState !== WebSocket.OPEN) return reject(Error('The app closed.'));
+    socket.addEventListener('close', () => reject(Error('The app closed.')), {once: true});
     answers.set(next, resolve);
     socket.send(JSON.stringify({id: next++, method: 'Runtime.evaluate', params: {expression, awaitPromise: true, returnByValue: true, userGesture: true}}));
   });
@@ -95,6 +102,14 @@ try {
   await screenshot('4-print');
   await leave('printing');
 
+  // Google Play services updates itself in the background. That must not close the app and lose the open document.
+  const before = shell('pidof ' + APP).trim();
+  console.log('Depends on: ' + (shell('dumpsys activity processes ' + APP).match(/^.*(?:conProviders|ContentProviderRecord).*$/gm) || ['no other app']).join('\n'));
+  shell('am force-stop com.google.android.gms');
+  await pause(4000);
+  assert.equal(shell(`pidof ${APP} || true`).trim(), before, 'the app closed with Google Play services');
+  assert.ok(await run("document.querySelector('#home').hidden"), 'the document is still open');
+
   shell('input keyevent BACK');
   await until('Home after Back', () => run("!document.querySelector('#home').hidden"));
   shell('input keyevent BACK');
@@ -112,6 +127,9 @@ try {
   await writeFile(out + '/logcat.txt', log).catch(() => {});
   console.error('Focus: ' + shell('dumpsys window | grep -E mCurrentFocus'));
   console.error(log.split('\n').filter(line => /Capacitor|chromium|AndroidRuntime|UriGrants|START u0/.test(line)).slice(-80).join('\n'));
+  // Android keeps the reason for every exit.
+  console.error(shell('dumpsys activity exit-info ' + APP));
+  console.error(shell("logcat -d -b events,system | grep -E 'am_(kill|proc_died|crash|anr)|Killing|Force stopping' | tail -40"));
   console.error(error, 'In front: ' + front());
   process.exitCode = 1;
 } finally { socket?.close(); }

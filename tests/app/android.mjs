@@ -35,6 +35,8 @@ async function leave(what) {
 
 await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
+// On a busy machine the emulator's own home screen can stop responding, and its message then takes every key press.
+shell('settings put global hide_error_dialogs 1');
 adb('install', '-r', apk);
 // Shared storage is mounted a little after the phone says it has started, and refuses files until then.
 await until('shared storage', () => adb('push', out + '/Lease agreement.pdf', '/sdcard/Download/Lease agreement.pdf') || true, 120);

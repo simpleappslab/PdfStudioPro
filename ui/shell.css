@@ -451,3 +451,5 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   #pdf-app :is(aside, dialog), #shell-toast { animation: none !important; transition: none !important; }
   .toast-spinner { animation-duration: 3s; }
 }
+.home-about { margin: 28px 0 8px; text-align: center; font-size: 14px; }
+#pdf-app .home-about a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-underline-offset: 3px; }

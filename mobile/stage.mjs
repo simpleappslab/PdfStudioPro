@@ -1,12 +1,13 @@
 // Copies the finished site into www/ and adds the code that only the phone apps use.
-import { cp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 const site = process.env.SITE || '../source/pdf-site';
 await rm('www', { recursive: true, force: true });
 await cp(site, 'www', { recursive: true });
-// The app already holds every file, and requests are signed on the website.
-for (const name of ['sw.js', 'app.webmanifest']) await rm('www/' + name, { force: true });
+// The app already holds every file, and the landing pages belong to the website.
+const pages = (await readdir('www')).filter(name => name.endsWith('.html') && name !== 'index.html');
+for (const name of ['sw.js', 'app.webmanifest', ...pages, 'sitemap.xml', 'welcome.css', 'welcome.js', 'assets/welcome', 'assets/fonts']) await rm('www/' + name, { recursive: true, force: true });
 await build({ entryPoints: ['native.js'], outfile: 'www/native.mjs', bundle: true, format: 'esm', minify: true });
 
 const page = await readFile('www/index.html', 'utf8');

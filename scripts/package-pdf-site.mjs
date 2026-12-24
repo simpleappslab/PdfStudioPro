@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -43,7 +44,7 @@ for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
 }
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -109,6 +110,10 @@ const rail = `<nav class="workspace-rail" aria-label="Workspace">
       <button id="mobile-tools" type="button" aria-controls="document-tools" aria-expanded="false">${icon('tools')}Tools</button>
       <button id="workspace-search" type="button" aria-controls="search" aria-pressed="false">${icon('search')}Search</button>
     </nav>`;
+// Google Search Console proves who owns the site with this code (the GOOGLE_SITE_VERIFICATION variable).
+const owner = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+if (owner && !/^[\w-]{20,100}$/.test(owner)) throw Error('GOOGLE_SITE_VERIFICATION should be only the code inside content="…".');
+const verification = owner ? `\n  <meta name="google-site-verification" content="${owner}">` : '';
 const replacements = [
   ['      <button id="open" class="primary">Open PDF</button>\n', ''],
   ['      <button data-op="save-as">Save As</button>\n', ''],
@@ -125,6 +130,7 @@ const replacements = [
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <title>AllNote PDF Studio</title>', `  <title>PDF Studio Pro: free PDF editor that works on your device</title>
   <meta name="description" content="Edit text, sign, fill forms, scan, merge, compress and convert PDFs in your browser. Your files stay on your device.">
+  <link rel="canonical" href="${SITE}">${verification}
   <meta name="theme-color" content="#4f46d6">
   <meta property="og:type" content="website">
   <meta property="og:title" content="PDF Studio Pro">
@@ -178,6 +184,34 @@ replacements.push(['  <script defer src="workspace.js"></script>', '  <link rel=
 const page = await readFile('dist/pdf-studio.html', 'utf8');
 await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, [...pageFixes, ...replacements])));
 await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
+
+// The landing page offers the phone apps only once there is a release to download. The publish workflow passes
+// its files in APP_FILES, for example {"PDF-Studio-Pro.apk": {"url": "https://github.com/…", "size": 16000000}}.
+const appFiles = JSON.parse(process.env.APP_FILES || '{}');
+const [android, iphone] = ['PDF-Studio-Pro.apk', 'PDF-Studio-Pro-unsigned.ipa'].map(name => appFiles[name]);
+for (const file of [android, iphone]) if (file && !(/^https:\/\/github\.com\/[\w./-]+$/.test(file.url) && file.size > 0)) throw Error('APP_FILES needs github.com addresses and sizes.');
+const megabytes = file => file && Math.round(file.size / 1e6);
+const plans = (await import(new URL('plans.config.mjs', uiDirectory))).default;
+let welcome = await readFile(new URL('welcome.html', uiDirectory), 'utf8');
+for (const [name, keep] of [['android-ready', android], ['android-waiting', !android], ['iphone-ready', iphone], ['iphone-waiting', !iphone]]) {
+  const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`);
+  if (!block.test(welcome)) throw Error('The landing page lost its ' + name + ' part.');
+  welcome = welcome.replace(block, (_, inside) => keep ? inside : '');
+}
+const words = {
+  ANDROID_URL: android?.url, ANDROID_NOTE: android && `${megabytes(android)} MB, for Android 7 or newer.`,
+  IPHONE_URL: iphone?.url, IPHONE_SIZE: megabytes(iphone),
+  PRO_USES: plans.trialUsesPerDay,
+  CLOUD_NOTE: cloudOrigin ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. ' : '',
+};
+words.TASKS = taskList();
+const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+  if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
+  return words[name];
+});
+await writeFile(path.join(output, 'welcome.html'), fillIn(welcome));
+for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));
+await writeFile(path.join(output, 'sitemap.xml'), sitemap());
 
 await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 for (const [name, fixes] of [['pdf-batch.mjs', batchFixes], ['pdf-studio-core.js', coreFixes]]) {
@@ -338,7 +372,7 @@ for (const name of own) {
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
-const skip = name => /LICENSE|\.map$|^(?:sw\.js|sign\.html|sign-page\.|cloud\.json)/.test(name) || optional(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!index\.)[\w-]+\.html|sitemap\.xml|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker

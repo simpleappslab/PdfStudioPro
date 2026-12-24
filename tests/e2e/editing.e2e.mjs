@@ -152,8 +152,13 @@ run('phone: text is placed and moved by touch, and swiping over it scrolls', asy
   await swipe([x, y], [x, y - 90]);
   assert.equal((await objects(page))[0].y, before.y, 'an unselected object stays put');
   assert.ok(await page.evaluate(() => document.querySelector('#paper').scrollTop) > 30, 'the page scrolled');
-  // A tap while the page still coasts only stops it, and older Chrome coasts longer.
-  await page.evaluate(async () => { const paper = document.querySelector('#paper'); for (let last = -1; last !== paper.scrollTop;) { last = paper.scrollTop; await new Promise(done => setTimeout(done, 300)); } });
+  // The flick coasts on, further on a slow machine, and can carry the text behind the top bar. Once it has
+  // stopped, scroll the text back into view before tapping it.
+  await page.evaluate(async () => {
+    const paper = document.querySelector('#paper');
+    for (let last = -1; last !== paper.scrollTop;) { last = paper.scrollTop; await new Promise(done => setTimeout(done, 300)); }
+    paper.scrollTop = 40;
+  });
   [x, y] = await middle();
   await page.touchscreen.tap(x, y);
   await page.waitForSelector('.obj-frame');

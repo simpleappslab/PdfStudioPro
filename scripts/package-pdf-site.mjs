@@ -31,8 +31,19 @@ await Promise.all(assets.map(asset =>
   cp(path.join('dist', asset), path.join(output, asset), { recursive: true })
 ));
 
+// pdf.js carries fill-ins for older browsers but misses these two. Without the first no PDF opens before
+// Chrome 119 or Safari 17.4, and without the second text is not drawn before Chrome 114 or Safari 17.4.
+// Its worker is a separate world, so both files need them.
+const missingInPdfjs = `Promise.withResolvers ??= function () { let resolve, reject; const promise = new this((yes, no) => { resolve = yes; reject = no; }); return {promise, resolve, reject}; };
+ArrayBuffer.prototype.transferToFixedLength ??= function (length = this.byteLength) { const next = new Uint8Array(length); next.set(new Uint8Array(this, 0, Math.min(length, this.byteLength))); return next.buffer; };
+`;
+for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
+  const file = path.join(output, 'vendor/pdfjs', name);
+  await writeFile(file, missingInPdfjs + await readFile(file, 'utf8'));
+}
+
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -162,7 +173,7 @@ function replaceChecked(source, changes) {
 }
 
 // The shell stylesheet comes last: it lays out the top bar, dock and tool menu.
-replacements.push(['  <script defer src="workspace.js"></script>', '  <link rel="stylesheet" href="shell.css">\n  <script defer src="workspace.js"></script>']);
+replacements.push(['  <script defer src="workspace.js"></script>', '  <link rel="stylesheet" href="shell.css">\n  <link rel="stylesheet" href="touch.css">\n  <script defer src="workspace.js"></script>']);
 
 const page = await readFile('dist/pdf-studio.html', 'utf8');
 await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, [...pageFixes, ...replacements])));
@@ -250,6 +261,14 @@ function syncPage(index, view) {
   ["    if (error?.name !== 'AbortError') status(error?.message || 'The PDF operation failed.');",
     "    if (error?.name !== 'AbortError') {\n      const message = error?.message || 'The PDF operation failed.';\n      status(message);\n      " + operationEvent + " { error: String(message) } }));\n    }"],
   ["$('open').onclick = () => void run", "document.querySelector('#workspace-sample').addEventListener('click', () => void run(async () => {\n  if (!confirmReplacement()) return;\n  const { makeSamplePdf } = await import('./sample-document.mjs');\n  const bytes = await makeSamplePdf(lib);\n  await openFile(new File([bytes], 'Northline Studio - Invoice 1042.pdf', { type: 'application/pdf' }));\n}));\n\n$('open').onclick = () => void run"],
+  // Phones take finished files through the share sheet or the app's own folder instead of a download.
+  ["function download(data, name, type = 'application/pdf') {\n", "function download(data, name, type = 'application/pdf') {\n  if (globalThis.PDFStudioDeliver?.(data, name, type)) return;\n"],
+  ["    download(data, filename);\n    saved = current;\n    status('Download requested for ' + filename + '.');", `    const place = globalThis.PDFStudioSave ? await globalThis.PDFStudioSave(data, filename) : download(data, filename);
+    if (place?.name) filename = core.safeFilename(place.name);
+    saved = current;
+    announce('pdf-saved', {data, name: filename, path: place?.path});
+    status(place?.message || 'Download requested for ' + filename + '.');`],
+  ["  original = {handle, file: await handle.getFile()};\n", "  original = {handle, file: await handle.getFile()};\n  announce('pdf-saved', {data, name: filename});\n"],
   // Expose a narrow bridge so the Pro tools module can read and replace the open document.
   ["window.addEventListener('beforeunload', event => {",
     `globalThis.PDFStudioBridge = Object.freeze({
@@ -279,6 +298,8 @@ function syncPage(index, view) {
   get name() { return stem(); },
   // The open PDF without deleted pages or text. Use this for anything that leaves the app.
   cleanData: () => exportBytes(current.data, ''),
+  // The open PDF as Save would write it, with its password.
+  outgoing: () => exportBytes(),
   change, run, status, download,
   open: file => run(async () => {
     if (!confirmReplacement()) return;

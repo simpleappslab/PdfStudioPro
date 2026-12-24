@@ -1,0 +1,53 @@
+/* PDF Studio Pro in the hand: press feedback, swipe rows, action sheets and the phone app frame.
+   Loaded after shell.css. */
+.home-file-more, .row-remove { display: none; }
+#action-sheet { width: min(400px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg); color: var(--text); }
+#action-sheet h2 { margin: 0 0 10px; overflow: hidden; text-overflow: ellipsis; font-size: 17px; letter-spacing: -.01em; }
+.action-sheet-body { display: grid; gap: 2px; }
+#pdf-app .action-sheet-body button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 10px; border: 0; border-radius: 12px; background: transparent; text-align: left; font-size: 16px; font-weight: 600; }
+.action-sheet-body button svg { color: var(--accent-strong); }
+#pdf-app .action-sheet-body .danger, .action-sheet-body .danger svg { color: var(--error); }
+#pdf-app .action-sheet-cancel { width: 100%; min-height: 48px; margin-top: 12px; border-radius: 14px; font-size: 16px; }
+.install-card { display: flex; align-items: center; gap: 12px; margin-block: -8px; padding: 12px 4px 12px 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); }
+.install-card img { flex: none; width: 44px; height: 44px; border-radius: 11px; }
+.install-card p { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.install-card strong { display: block; color: var(--text); font-size: 15px; }
+#pdf-app .install-card button { flex: none; min-height: 40px; border-radius: 999px; }
+#pdf-app .install-card .primary { padding: 0 18px; }
+#pdf-app .install-close { display: grid; place-items: center; width: 40px; min-width: 40px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+#pdf-app :is(#shell-more, .home-file-more) svg { stroke-width: 3; }
+.install-steps { display: grid; gap: 14px; margin: 6px 0; padding: 0; list-style: none; }
+.install-steps li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 14px; font-size: 16px; line-height: 1.4; }
+.install-steps svg { box-sizing: border-box; width: 44px; height: 44px; padding: 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); }
+
+@media (pointer: coarse) {
+  /* Labels and buttons are controls, not text to select. The page and typing stay selectable. */
+  #pdf-app :is(button, .workspace-rail, .studio-header, .tools-head, .home-inner) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #pdf-app :is(button, summary, label, a) { touch-action: manipulation; }
+  html, body { overscroll-behavior: none; }
+  #pdf-app :is(.home-action, .workspace-rail button, .hero-primary, .hero-secondary, .install-card button, #shell-save, .action-sheet-body button, #edit-tools button) { transition: transform 140ms var(--ease), opacity 140ms; }
+  #pdf-app :is(.home-action, .workspace-rail button, .hero-primary, .hero-secondary, .install-card button, #shell-save, #edit-tools button):active:not(:disabled) { transform: scale(.94); opacity: .8; }
+  #pdf-app :is(.tool-row, .home-file-open, .action-sheet-body button):active { background: var(--accent-soft); }
+}
+
+@media (max-width: 900px) {
+  /* Recent files: swipe left to remove, press and hold or tap the dots for more */
+  .home-file { overflow: hidden; border-radius: 12px; }
+  .home-file + .home-file { border-radius: 0; }
+  #pdf-app .home-file-open { position: relative; transform: translateX(var(--slide, 0)); background: var(--surface); transition: transform 240ms var(--ease); }
+  .home-file[data-sliding] .home-file-open { transition: none !important; }
+  #pdf-app .home-file-forget { display: none; }
+  #pdf-app .home-file-more { position: absolute; top: 50%; right: -4px; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); transform: translateY(-50%); }
+  #pdf-app .home-file:is([data-open], [data-sliding]) .home-file-more { visibility: hidden; }
+  #pdf-app .row-remove { position: absolute; inset: 0 0 0 auto; display: block; width: 88px; visibility: hidden; padding: 0; border: 0; border-radius: 0; background: var(--error); color: var(--bg); font-weight: 700; }
+  #pdf-app .home-file:is([data-open], [data-sliding]) .row-remove { visibility: visible; }
+  #action-sheet { box-sizing: border-box; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)) !important; }
+  #action-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: -8px auto 14px; border-radius: 9px; background: var(--border); }
+  #pdf-app[data-home] #home { animation: home-in 220ms var(--ease); }
+}
+@keyframes home-in { from { opacity: 0; transform: translateX(-24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #pdf-app #home { animation: none !important; }
+  #pdf-app :is(button, .home-file-open) { transition: none !important; }
+}

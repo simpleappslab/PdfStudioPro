@@ -87,8 +87,11 @@ export function relativeTime(then, now) {
 }
 
 /** Keeps the newest entry for each file name, newest first, at most `limit`. */
+/** What identifies a recent file: the copy the phone app saved, or else its name. */
+export const recentKey = entry => entry.path || entry.name;
+
 export function mergeRecent(list, entry, limit = 8) {
-  return [entry, ...(list || []).filter(item => item.name !== entry.name)].slice(0, limit);
+  return [entry, ...(list || []).filter(item => recentKey(item) !== recentKey(entry))].slice(0, limit);
 }
 
 /**

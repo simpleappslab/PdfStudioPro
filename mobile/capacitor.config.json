@@ -1,5 +1,24 @@
 {
   "appId": "com.simpleappslab.pdfstudiopro",
   "appName": "PDF Studio Pro",
-  "webDir": "www"
+  "webDir": "www",
+  "zoomEnabled": false,
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#4F3CD0"
+  },
+  "android": {
+    "backgroundColor": "#4F3CD0"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 4000,
+      "backgroundColor": "#4F3CD0",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }

@@ -35,7 +35,21 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 
 ## Scanner
 
-`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. Everything happens on the device. The mobile workflow adds the Android `CAMERA` permission and the iOS camera usage text.
+`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. Everything happens on the device.
+
+## On phones
+
+`ui/touch.mjs` and `ui/touch.css` hold what makes the app work by hand, on the website too: swipe a recent file to remove it, press and hold it for more, double tap a page to zoom, one step back at a time, and sharing. iPhone browsers get a short guide to **Add to Home Screen**.
+
+`mobile/` wraps the finished site with Capacitor into an Android and an iPhone app:
+
+- `native.js` runs only in the apps. **Save** keeps the file in the phone's Files app (On My iPhone › PDF Studio Pro, or Documents › PDF Studio Pro on Android) and saves over the same copy next time. **Share** and **Print** use the phone's own screens, and the Android Back button and a swipe from the left edge on iPhone go one step back.
+- `native/` holds the small native parts that receive PDFs from *Open with* and *Share* in other apps. `configure.mjs` puts them, the permissions and the icons into the project that `cap add` makes. The `android/` and `ios/` folders are not committed.
+- `.github/workflows/mobile.yml` builds both apps and tests them on an Android emulator and an iPhone simulator (`tests/app/`). Its artifacts are an Android APK, a simulator app and an unsigned iPhone `.ipa`.
+
+The APK is a test build, signed with a key that is new for every build, so Android asks to remove the old one before installing a newer one. The `.ipa` has to be signed with an Apple account before an iPhone accepts it. Store releases need an Apple Developer account and a Google Play account.
+
+To build locally, package the site first, then in `mobile/`: `npm ci && npm run stage && npx cap add android && node configure.mjs android && npx cap open android` (or `ios` on a Mac).
 
 ## Digital ID signing
 

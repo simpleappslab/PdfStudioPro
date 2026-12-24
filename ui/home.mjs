@@ -1,12 +1,13 @@
 // PDF Studio Pro: themes, the Home screen, recent files and the ⌘K command bar.
 import {
   THEMES, SYSTEM_THEME, resolveTheme, isDarkTheme, dayKey, recordActiveDay, visibleStreak,
-  nextMilestone, greeting, formatSize, relativeTime, mergeRecent, filterCommands,
+  nextMilestone, greeting, formatSize, relativeTime, mergeRecent, recentKey, filterCommands,
 } from './home-core.mjs';
 import {el, icon} from './icons.mjs';
 import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
+import {openSheet, touchRow, shareFiles, canShare, installCard} from './touch.mjs';
 import {
   cloudReady, cloudEnabled, openRequest, openOfficeConvert, convertDroppedOffice, trackerSection, onTrackerChange, hasWaiting, OFFICE_ACCEPT,
 } from './requests.mjs';
@@ -37,6 +38,8 @@ function applyTheme() {
   document.body.dataset.theme = id;
   document.body.toggleAttribute('data-dark', dark);
   themeButton.setAttribute('aria-pressed', String(dark));
+  // The phone's status bar takes the colour of the top bar.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#4f46d6');
   const name = THEMES.find(theme => theme.id === id).name;
   themeButton.setAttribute('aria-label', 'Theme: ' + name);
   themeButton.title = 'Theme: ' + name;
@@ -128,9 +131,9 @@ async function store(mode, action) {
   });
 }
 
-async function rememberFile(file) {
+async function rememberFile(file, path) {
   if (!file?.name) return;
-  const entry = {name: file.name, size: file.size, opened: Date.now(), stored: file.size <= MAX_STORED_BYTES};
+  const entry = {name: file.name, size: file.size, opened: Date.now(), stored: file.size <= MAX_STORED_BYTES, ...(path ? {path} : null)};
   const before = read(RECENT_KEY) || [];
   const after = mergeRecent(before, entry);
   write(RECENT_KEY, after);
@@ -138,24 +141,24 @@ async function rememberFile(file) {
     if (entry.stored) {
       // Bytes rather than the File itself: private Safari windows refuse to store a File.
       const bytes = await file.arrayBuffer();
-      await store('readwrite', files => files.put(bytes, entry.name));
+      await store('readwrite', files => files.put(bytes, recentKey(entry)));
     }
-    const keep = new Set(after.map(item => item.name));
-    for (const old of before) if (!keep.has(old.name)) await dropStored(old.name);
+    const keep = new Set(after.map(recentKey));
+    for (const old of before) if (!keep.has(recentKey(old))) await dropStored(recentKey(old));
   } catch { /* storage unavailable: the list still shows names */ }
 }
 
 const PREVIEW = 'preview:';
-const dropStored = async name => {
-  await store('readwrite', files => files.delete(name));
-  await store('readwrite', files => files.delete(PREVIEW + name));
+const dropStored = async key => {
+  await store('readwrite', files => files.delete(key));
+  await store('readwrite', files => files.delete(PREVIEW + key));
 };
 
 /** Keeps a small picture of page 1 for Home. Password-protected files never get one. */
-async function rememberPreview(name) {
+async function rememberPreview(key) {
   const studio = bridge();
   try {
-    if (studio.encrypted) { await store('readwrite', files => files.delete(PREVIEW + name)); return; }
+    if (studio.encrypted) { await store('readwrite', files => files.delete(PREVIEW + key)); return; }
     const page = await studio.viewer.getPage(1);
     const natural = page.getViewport({scale: 1});
     const viewport = page.getViewport({scale: 360 / Math.max(natural.width, natural.height)});
@@ -164,40 +167,57 @@ async function rememberPreview(name) {
     canvasContext.fillStyle = '#fff';
     canvasContext.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({canvasContext, viewport}).promise;
-    await store('readwrite', files => files.put(canvas.toDataURL('image/jpeg', .8), PREVIEW + name));
+    await store('readwrite', files => files.put(canvas.toDataURL('image/jpeg', .8), PREVIEW + key));
     renderHome();
   } catch { /* the file icon stands in for the preview */ }
 }
 
 function preview(entry) {
   const frame = el('span', {class: 'file-preview', 'aria-hidden': 'true'}, icon('file', 26));
-  store('readonly', files => files.get(PREVIEW + entry.name)).then(source => {
+  store('readonly', files => files.get(PREVIEW + recentKey(entry))).then(source => {
     if (typeof source === 'string') frame.replaceChildren(el('img', {src: source, alt: ''}));
   }).catch(() => {});
   return frame;
 }
 
-async function forgetFile(name) {
-  write(RECENT_KEY, (read(RECENT_KEY) || []).filter(item => item.name !== name));
-  try { await dropStored(name); } catch { /* ignore */ }
+async function forgetFile(entry) {
+  const key = recentKey(entry);
+  write(RECENT_KEY, (read(RECENT_KEY) || []).filter(item => recentKey(item) !== key));
   renderHome();
+  try { await dropStored(key); } catch { /* ignore */ }
 }
 
-let openName = '';
-const isOpen = entry => Boolean(bridge()?.ready) && entry.name === openName;
+let openKey = '';
+const isOpen = entry => Boolean(bridge()?.ready) && recentKey(entry) === openKey;
 
 async function reopen(entry) {
   // Already on screen: go back to it instead of loading it again over unsaved changes.
   if (isOpen(entry)) { showHome(false); return; }
   let blob;
-  try { blob = await store('readonly', files => files.get(entry.name)); } catch { blob = null; }
+  try { blob = await store('readonly', files => files.get(recentKey(entry))); } catch { blob = null; }
   if (!blob) {
     bridge()?.status(entry.name + ' is no longer stored on this device. Choose it again to open it.');
     choosePdf();
     return;
   }
-  bridge()?.open(new File([blob], entry.name, {type: 'application/pdf'}));
+  const file = new File([blob], entry.name, {type: 'application/pdf'});
+  // The phone app saves back over the copy it made earlier.
+  file.savedPath = entry.path;
+  bridge()?.open(file);
 }
+
+async function shareRecent(entry) {
+  try {
+    const bytes = await store('readonly', files => files.get(recentKey(entry)));
+    if (!bytes) throw Error('missing');
+    await shareFiles([new File([bytes], entry.name, {type: 'application/pdf'})]);
+  } catch (error) { if (error.name !== 'AbortError') bridge()?.status('Could not share ' + entry.name + '.'); }
+}
+const fileChoices = entry => openSheet(entry.name, [
+  ['open', 'Open', () => reopen(entry)],
+  ...(canShare() && entry.stored ? [['share', 'Share', () => void shareRecent(entry)]] : []),
+  ['trash', 'Remove from recent files', () => forgetFile(entry), 'danger'],
+]);
 
 // ---- Actions --------------------------------------------------------------
 
@@ -319,6 +339,11 @@ function ring(current, goal) {
   return svg;
 }
 
+function fileRow(entry, row) {
+  touchRow(row, {hold: () => fileChoices(entry), remove: () => forgetFile(entry)});
+  return row;
+}
+
 function renderHome() {
   if (home.hidden) return;
   const now = new Date();
@@ -364,16 +389,17 @@ function renderHome() {
       el('h3', {id: 'home-recent-title', text: 'Recent files'}),
       el('span', {text: 'Kept only on this device'})),
     el('div', {class: 'home-files'},
-      ...recent.map(entry => el('div', {class: 'home-file'},
+      ...recent.map(entry => fileRow(entry, el('div', {class: 'home-file'},
         el('button', {type: 'button', class: 'home-file-open', onclick: () => reopen(entry)},
           preview(entry),
           el('strong', {text: entry.name}),
           el('span', {text: relativeTime(entry.opened, now.getTime()) + ', ' + formatSize(entry.size)})),
-        el('button', {type: 'button', class: 'home-file-forget', 'aria-label': 'Remove ' + entry.name + ' from recent files', onclick: () => forgetFile(entry.name)}, icon('close', 16)))))) : null;
+        el('button', {type: 'button', class: 'home-file-forget', 'aria-label': 'Remove ' + entry.name + ' from recent files', onclick: () => forgetFile(entry)}, icon('close', 16)),
+        el('button', {type: 'button', class: 'home-file-more', 'aria-label': 'Choices for ' + entry.name, onclick: () => fileChoices(entry)}, icon('more', 20))))))) : null;
 
   const tracker = trackerSection(relativeTime);
   const sections = hasWaiting() ? [tracker, actions, files] : [actions, files, tracker];
-  home.replaceChildren(el('div', {class: 'home-inner'}, command, hero, ...sections.filter(Boolean)));
+  home.replaceChildren(el('div', {class: 'home-inner'}, ...[command, hero, installCard(), ...sections].filter(Boolean)));
 }
 
 new MutationObserver(() => showHome(!emptyState.hidden))
@@ -405,13 +431,24 @@ cloudReady.then(enabled => {
 
 app.addEventListener('pdf-opened', ({detail}) => {
   markActive();
-  openName = detail.file?.name || '';
-  void rememberFile(detail.file).then(() => rememberPreview(openName));
+  openKey = detail.file?.savedPath || detail.file?.name || '';
+  void rememberFile(detail.file, detail.file?.savedPath).then(() => rememberPreview(openKey));
   showHome(false);
   const action = pending;
   pending = null;
   if (action) setTimeout(action, 0);
 });
+// Recent files hold the version saved last, so Continue never brings back an older one.
+app.addEventListener('pdf-saved', ({detail}) => {
+  const before = openKey;
+  const key = openKey = detail.path || detail.name;
+  void rememberFile(new File([detail.data], detail.name, {type: 'application/pdf'}), detail.path).then(async () => {
+    // The first save in the phone app gives the file its own place, which replaces the entry it was opened from.
+    if (detail.path && before !== key) await forgetFile({name: before});
+    await rememberPreview(key);
+  });
+});
+app.addEventListener('pdf-installable', () => renderHome());
 app.addEventListener('pdf-operation', ({detail}) => {
   if (detail.active === false && bridge()?.ready) markActive();
 });

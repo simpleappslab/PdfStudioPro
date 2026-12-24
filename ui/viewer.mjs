@@ -338,6 +338,28 @@ for (const type of ['touchend', 'touchcancel']) paper.addEventListener(type, eve
 for (const type of ['gesturestart', 'gesturechange']) paper.addEventListener(type, event => event.preventDefault());
 export const isPinching = () => Boolean(pinch);
 
+// Double tap zooms in on that spot, and back out again.
+let lastTap = null;
+let tapStart = null;
+paper.addEventListener('touchstart', event => {
+  const [touch] = event.touches;
+  tapStart = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY, time: event.timeStamp} : null;
+}, {passive: true});
+paper.addEventListener('touchend', event => {
+  const [touch] = event.changedTouches;
+  const tap = tapStart && event.timeStamp - tapStart.time < 250 && Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) < 10
+    && reader.dataset.tool === 'select' && !bridge()?.tool && event.target.closest?.('.reader-page') && !event.target.closest('.obj, .obj-frame, a, input, select, textarea, button, [contenteditable]');
+  tapStart = null;
+  if (!tap) { lastTap = null; return; }
+  if (lastTap && event.timeStamp - lastTap.time < 320 && Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 30) {
+    lastTap = null;
+    event.preventDefault();
+    getSelection()?.removeAllRanges();
+    if (['auto', 'fit', 'page'].includes(zoomChoice)) setZoom(Number(Math.min(5, scale / POINT * 2.2).toFixed(3)), touch.clientX, touch.clientY);
+    else setZoom(compact.matches ? 'fit' : 'auto', touch.clientX, touch.clientY);
+  } else lastTap = {x: touch.clientX, y: touch.clientY, time: event.timeStamp};
+}, {passive: false});
+
 // ---- Current page and the engine's drawing canvas -------------------------
 
 function visibleIndex() {

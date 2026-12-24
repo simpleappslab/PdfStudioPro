@@ -36,10 +36,26 @@ jobs:
           npm run build:pdf
           node ../scripts/package-pdf-site.mjs
           npm test
+      - name: Prepare the phone app's files
+        working-directory: mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npm run stage
       - name: Test the finished site in a browser
         env:
           SITE: source/pdf-site
+          APP: mobile/www
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
+          npm run e2e
+      # Phones that have not been updated run the app in an older Chromium. This is the one Android 14 shipped with.
+      - name: Test it again in Chrome 113
+        env:
+          SITE: source/pdf-site
+          APP: mobile/www
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0 @sparticuz/chromium@113.0.1
+          BROWSER=$(node -e "require('@sparticuz/chromium').executablePath().then(file => console.log(file))")
+          export BROWSER
           npm run e2e

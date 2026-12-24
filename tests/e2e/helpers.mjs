@@ -10,12 +10,12 @@ const root = path.resolve(process.env.SITE || '../note-studio-pro/pdf-site');
 const TYPES = {html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json'};
 export {lib};
 
-export async function serve() {
+export async function serve(folder = root) {
   const server = createServer(async (request, response) => {
     const name = decodeURIComponent(new URL(request.url, 'http://x').pathname).replace(/\/$/, '/index.html');
-    const file = path.join(root, name);
+    const file = path.join(folder, name);
     try {
-      if (!file.startsWith(root)) throw Error('outside');
+      if (!file.startsWith(folder)) throw Error('outside');
       const body = await readFile(file);
       response.writeHead(200, {'content-type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream'}).end(body);
     } catch { response.writeHead(404).end(); }
@@ -23,7 +23,8 @@ export async function serve() {
   await new Promise(resolve => server.listen(0, 'localhost', resolve));
   return {url: 'http://localhost:' + server.address().port + '/', close: () => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); })};
 }
-export const launch = () => chromium.launch();
+// BROWSER runs the same tests in another Chromium, such as the older one a phone app is given.
+export const launch = () => chromium.launch(process.env.BROWSER ? {executablePath: process.env.BROWSER, args: ['--no-sandbox', '--headless=new', '--disable-gpu']} : {});
 
 export const DESKTOP = {viewport: {width: 1440, height: 900}, serviceWorkers: 'block'};
 export const PHONE = {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block'};

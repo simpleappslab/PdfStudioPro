@@ -1,6 +1,7 @@
 // PDF Studio Pro: document scanner. Camera capture with automatic page detection,
 // perspective correction, clean-up filters and multi-page PDF output, all on the device.
 import {toGray, findDocument, scaleQuad, quadDrift, warp, applyFilter, FILTERS, pageSize, scanName} from './scan-core.mjs';
+import {buzz} from './touch.mjs';
 
 const app = document.getElementById('pdf-app');
 const bridge = () => globalThis.PDFStudioBridge;
@@ -278,7 +279,7 @@ async function capture() {
       viewfinder.classList.add('scan-flash');
     }
     addPage(frame, quad);
-    navigator.vibrate?.(30);
+    buzz('success');
     setHint('Page ' + pages.length + ' saved. Move to the next one.', 1500);
     captured = lastQuad;
     moved = 0;

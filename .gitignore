@@ -4,3 +4,9 @@ license-private.pem
 
 # Local cloud settings for test builds
 ui/cloud.config.json
+
+# Made by the mobile build
+mobile/www/
+mobile/android/
+mobile/ios/
+mobile/ios-build/

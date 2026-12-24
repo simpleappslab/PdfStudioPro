@@ -26,6 +26,8 @@ const GLYPHS = {
   search: 'M10.5 5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm4.5 10 4.5 4.5',
   upload: 'M12 16V4M6 10l6-6 6 6M4 20h16',
   close: 'M6 6l12 12M18 6 6 18',
+  share: 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
   check: 'm5 12 5 5 9-10',
   certify: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5ZM12 14v3',
   send: 'M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z',

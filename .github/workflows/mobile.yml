@@ -69,12 +69,19 @@ jobs:
       - name: Build Android APK
         if: matrix.platform == 'android'
         working-directory: mobile/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
       - uses: actions/upload-artifact@v7
         if: matrix.platform == 'android'
         with:
           name: PDF-Studio-Pro-Android
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      # What people download. The publish job signs it, so the signing key never meets the build's packages.
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'android'
+        with:
+          name: android-release-unsigned
+          path: mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - name: Install Playwright for the shared test helpers
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
@@ -90,7 +97,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: node tests/app/android.mjs mobile/android/app/build/outputs/apk/debug/app-debug.apk app-evidence
+          script: |
+            node tests/app/android.mjs mobile/android/app/build/outputs/apk/debug/app-debug.apk app-evidence
+            tests/app/android-release.sh mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk app-evidence
 
       - name: Build iOS Simulator app
         if: matrix.platform == 'ios'
@@ -128,3 +137,43 @@ jobs:
         with:
           name: App-test-evidence-${{ matrix.platform }}
           path: app-evidence
+
+  # Puts both apps where the landing page links to. It needs the ANDROID_SIGNING_KEY secret (see README):
+  # Android installs an update only when it is signed with the same key as the version before it.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-release-unsigned
+      - uses: actions/download-artifact@v7
+        with:
+          name: PDF-Studio-Pro-iPhone-unsigned
+      - name: Sign, release and refresh the landing page
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::No ANDROID_SIGNING_KEY secret yet, so the apps were built but not released."
+            exit 0
+          fi
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf %s "$SIGNING_KEY" | base64 -di > "$key"
+          mobile/sign-apk.sh app-release-unsigned.apk PDF-Studio-Pro.apk "$key"
+          version=$(jq -r .version mobile/package.json)
+          gh release create "apps-$version-$GITHUB_RUN_NUMBER" PDF-Studio-Pro.apk PDF-Studio-Pro-unsigned.ipa \
+            --target "$GITHUB_SHA" --latest --title "PDF Studio Pro $version for phones (build $GITHUB_RUN_NUMBER)" \
+            --notes "**Android:** download PDF-Studio-Pro.apk and open it. **iPhone:** the .ipa is unsigned and needs a tool such as AltStore or Sideloadly; most people should add the website to their Home Screen instead."
+          gh workflow run pages.yml --ref main

@@ -5,8 +5,8 @@ import { build } from 'esbuild';
 const site = process.env.SITE || '../source/pdf-site';
 await rm('www', { recursive: true, force: true });
 await cp(site, 'www', { recursive: true });
-// The app already holds every file, and requests are signed on the website.
-for (const name of ['sw.js', 'app.webmanifest']) await rm('www/' + name, { force: true });
+// The app already holds every file, and the landing page belongs to the website.
+for (const name of ['sw.js', 'app.webmanifest', 'welcome.html', 'welcome.css', 'welcome.js', 'assets/welcome', 'assets/fonts']) await rm('www/' + name, { recursive: true, force: true });
 await build({ entryPoints: ['native.js'], outfile: 'www/native.mjs', bundle: true, format: 'esm', minify: true });
 
 const page = await readFile('www/index.html', 'utf8');

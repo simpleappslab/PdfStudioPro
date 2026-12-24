@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>PDF Studio Pro: edit PDFs without uploading them</title>
+  <meta name="description" content="Change text, sign, fill in forms, scan and combine PDFs on your own phone or computer. Free, no account, works offline.">
+  <link rel="canonical" href="https://simpleappslab.github.io/PdfStudioPro/welcome.html">
+  <meta name="theme-color" content="#4338c9">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://simpleappslab.github.io/PdfStudioPro/welcome.html">
+  <meta property="og:title" content="Edit PDFs without uploading them">
+  <meta property="og:description" content="Change text, sign, fill in forms, scan and combine PDFs on your own phone or computer.">
+  <meta property="og:image" content="https://simpleappslab.github.io/PdfStudioPro/assets/welcome/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PDF Studio Pro with a signed rental agreement open">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="PDF Studio">
+  <link rel="preload" href="assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="welcome.js"></script>
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+  <div class="hero">
+    <header class="wrap top">
+      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">PDF Studio Pro</a>
+      <nav aria-label="Page">
+        <a href="#tools">Tools</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#questions">Questions</a>
+        <a href="#get">Get the app</a>
+      </nav>
+    </header>
+    <div class="wrap hero-body">
+      <div class="hero-copy">
+        <h1>Edit PDFs without uploading them</h1>
+        <p>Change the text, sign it, fill in the form or scan a new one. PDF Studio Pro is free, needs no account, and keeps your files on your own phone or computer.</p>
+        <div class="actions">
+          <a class="button light" href="./">Open the editor</a>
+          <a class="button outline" id="get-link" href="#get">Get the app</a>
+        </div>
+        <p class="hero-sample">No PDF at hand? <a href="./#sample">Try it on a sample invoice</a>.</p>
+      </div>
+      <div class="hero-shots">
+        <img class="shot-editor" src="assets/welcome/editor.webp" width="2560" height="1640" fetchpriority="high" alt="The editor on a computer: a rental agreement with one line highlighted and a signature on it, and the list of tools beside it.">
+        <img class="shot-phone" src="assets/welcome/sign.webp" width="780" height="1560" alt="The same agreement being signed on a phone.">
+      </div>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="wrap get" id="get" aria-labelledby="get-title">
+      <h2 id="get-title">Put it on your phone or computer</h2>
+      <div class="devices">
+        <section id="get-android" aria-labelledby="android-title">
+          <h3 id="android-title">Android</h3>
+          <!--android-ready-->
+          <p>The full app. PDFs from WhatsApp, Gmail and Files open straight in it.</p>
+          <a class="button primary" href="{{ANDROID_URL}}">Download for Android</a>
+          <p class="fine">{{ANDROID_NOTE}}</p>
+          <ol>
+            <li>Tap the download when it finishes.</li>
+            <li>If Android asks, allow your browser to install apps.</li>
+            <li>Tap <strong>Install</strong>.</li>
+          </ol>
+          <!--/android-ready-->
+          <!--android-waiting-->
+          <p>Install it from Chrome. It gets its own icon, fills the screen and works offline.</p>
+          <a class="button primary" href="./">Open the editor</a>
+          <ol>
+            <li>Tap the <strong>⋮</strong> menu in Chrome.</li>
+            <li>Tap <strong>Add to Home screen</strong>, then <strong>Install</strong>.</li>
+          </ol>
+          <p class="fine">The app to download is on its way.</p>
+          <!--/android-waiting-->
+        </section>
+        <section id="get-iphone" aria-labelledby="iphone-title">
+          <h3 id="iphone-title">iPhone and iPad</h3>
+          <p>Add it to your Home Screen. It opens full screen like any other app and works offline.</p>
+          <a class="button primary" href="./">Open the editor</a>
+          <ol>
+            <li>Open the editor in Safari.</li>
+            <li>Tap <strong>Share</strong>. If you don’t see it, tap <strong>•••</strong> first.</li>
+            <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+          </ol>
+          <!--iphone-ready-->
+          <p class="fine">Not in the App Store yet. If you install apps with AltStore or Sideloadly, <a href="{{IPHONE_URL}}">download the iPhone app file</a> ({{IPHONE_SIZE}} MB). An iPhone won’t open that file on its own.</p>
+          <!--/iphone-ready-->
+          <!--iphone-waiting-->
+          <p class="fine">Not in the App Store yet.</p>
+          <!--/iphone-waiting-->
+        </section>
+        <section id="get-computer" aria-labelledby="computer-title">
+          <h3 id="computer-title">Windows, Mac and Linux</h3>
+          <p>Use it in any browser, or install it from Chrome or Edge to get its own window.</p>
+          <a class="button primary" href="./">Open the editor</a>
+          <ol>
+            <li>Open the editor in Chrome or Edge.</li>
+            <li>Click the install icon at the end of the address bar.</li>
+            <li>Click <strong>Install</strong>.</li>
+          </ol>
+        </section>
+      </div>
+    </section>
+
+    <section class="wrap jobs" aria-label="What people use it for">
+      <article class="job wide">
+        <div>
+          <h2>Change what the page already says</h2>
+          <p>Tap a word, a price or a date and type over it. The new text goes into the page itself, in the document’s own font wherever that font has the letters.</p>
+        </div>
+        <img src="assets/welcome/edit.webp" width="780" height="1560" loading="lazy" alt="On a phone, the monthly rent in a rental agreement is being changed to $1,190.">
+      </article>
+      <article class="job">
+        <div>
+          <h2>Sign it and send it back</h2>
+          <p>Draw your name with a finger, type it, or use a photo. It is kept on your device for next time.</p>
+        </div>
+        <img src="assets/welcome/sign.webp" width="780" height="1560" loading="lazy" alt="A drawn signature on the tenant’s line of a rental agreement.">
+      </article>
+      <article class="job">
+        <div>
+          <h2>Put the pages in order</h2>
+          <p>Drag, turn, copy or delete pages. Drop in another PDF or a photo where it belongs.</p>
+        </div>
+        <img src="assets/welcome/pages.webp" width="780" height="1560" loading="lazy" alt="Six pages laid out in a grid, ready to be moved.">
+      </article>
+    </section>
+
+    <section class="wrap tools" id="tools" aria-labelledby="tools-title">
+      <div class="tools-head">
+        <h2 id="tools-title">Every tool</h2>
+        <p>All free. The ones marked Pro have a limit of {{PRO_USES}} uses a day.</p>
+      </div>
+      <dl>
+        <div><dt>Edit</dt><dd>Change existing text</dd><dd>Write, draw and highlight</dd><dd>Shapes, images and notes</dd><dd>Watermarks</dd><dd>Page numbers and headers <b>Pro</b></dd><dd>Stamps <b>Pro</b></dd></div>
+        <div><dt>Fill and sign</dt><dd>Fill in forms</dd><dd>Add form fields</dd><dd>Draw, type or import a signature</dd><dd>Sign with a digital ID</dd></div>
+        <div><dt>Pages</dt><dd>Reorder, turn and delete</dd><dd>Merge PDFs</dd><dd>Split and extract</dd><dd>Bookmarks</dd><dd>Crop and insert blank pages <b>Pro</b></dd></div>
+        <div><dt>Scan and convert</dt><dd>Scan paper with the camera</dd><dd>Photos to PDF</dd><dd>Make scanned text searchable</dd><dd>Pages to images or plain text</dd><dd>PDF to Word and Excel <b>Pro</b></dd></div>
+        <div><dt>Shrink and protect</dt><dd>Compress for email</dd><dd>Add or remove a password</dd><dd>Black out private text for good</dd><dd>Compare two versions</dd><dd>Clear hidden details</dd></div>
+      </dl>
+    </section>
+
+    <section class="privacy" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <h2 id="privacy-title">What we know about your PDF</h2>
+        <dl>
+          <div><dt>Its name</dt><dd><i class="bar b1"></i><span>Nothing</span></dd></div>
+          <div><dt>What it says</dt><dd><i class="bar b2"></i><span>Nothing</span></dd></div>
+          <div><dt>Who signed it</dt><dd><i class="bar b3"></i><span>Nothing</span></dd></div>
+        </dl>
+        <p>The editor does its work on your device, so your PDF is never sent to us. {{CLOUD_NOTE}}The black-out tool treats your own secrets the same way: it takes the words out of the file, not just out of sight.</p>
+      </div>
+    </section>
+
+    <section class="wrap questions" id="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Questions</h2>
+      <div>
+        <details><summary>Is it really free?</summary><p>Yes, and there is no account to make. The tools marked Pro share a limit of {{PRO_USES}} uses a day.</p></details>
+        <details><summary>Does it work without internet?</summary><p>Yes. The website works offline after your first visit. A few large extras, such as reading scanned text, need to be used once online first.</p></details>
+        <details><summary>Where are my saved files?</summary><p>In a browser they go to your Downloads. On an iPhone with the app on your Home Screen, you choose the place, such as Files. The Android app keeps them in Documents, in a folder named PDF Studio Pro.</p></details>
+        <details><summary>Why does Android ask before installing?</summary><p>Android asks this for every app that comes from outside the Play Store, and this one isn’t in the Play Store yet. You can take the permission back in Settings once the app is installed.</p></details>
+        <details><summary>Will it change my original file?</summary><p>Not until you save. You can undo any change before that, or save a copy under a new name.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Have a PDF to finish?</p>
+      <a class="button light" href="./">Open the editor</a>
+      <nav aria-label="Footer"><a href="#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

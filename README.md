@@ -47,7 +47,13 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 - `native/` holds the small native parts that receive PDFs from *Open with* and *Share* in other apps. `configure.mjs` puts them, the permissions and the icons into the project that `cap add` makes. The `android/` and `ios/` folders are not committed.
 - `.github/workflows/mobile.yml` builds both apps and tests them on an Android emulator and an iPhone simulator (`tests/app/`). Its artifacts are an Android APK, a simulator app and an unsigned iPhone `.ipa`.
 
-The APK is a test build, signed with a key that is new for every build, so Android asks to remove the old one before installing a newer one. The `.ipa` has to be signed with an Apple account before an iPhone accepts it. Store releases need an Apple Developer account and a Google Play account.
+On `main`, the workflow then releases both apps on GitHub and refreshes the landing page, which links to them. This needs one repository secret, `ANDROID_SIGNING_KEY`: a PKCS12 key file with the password `pdfstudiopro`, in base64. Keep a copy somewhere safe. Android installs an update only when it is signed with the same key, so if it is lost, people have to remove the app before they can install a newer one. Without the secret the apps are still built and tested, but not released.
+
+The `.ipa` has to be signed with an Apple account before an iPhone accepts it, so the landing page tells iPhone visitors to add the website to their Home Screen. Store releases need an Apple Developer account and a Google Play account.
+
+## Landing page
+
+`ui/welcome.html` (with `welcome.css` and `welcome.js`) presents the app at `/welcome.html`, in the theme chosen in the app. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. Its pictures come from the real app: run `scripts/render-welcome-shots.mjs` after changing how the app looks.
 
 To build locally, package the site first, then in `mobile/`: `npm ci && npm run stage && npx cap add android && node configure.mjs android && npx cap open android` (or `ios` on a Mac).
 

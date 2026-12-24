@@ -399,7 +399,8 @@ function renderHome() {
 
   const tracker = trackerSection(relativeTime);
   const sections = hasWaiting() ? [tracker, actions, files] : [actions, files, tracker];
-  home.replaceChildren(el('div', {class: 'home-inner'}, ...[command, hero, installCard(), ...sections].filter(Boolean)));
+  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: 'welcome.html', text: 'About PDF Studio Pro and its apps'}));
+  home.replaceChildren(el('div', {class: 'home-inner'}, ...[command, hero, installCard(), ...sections, about].filter(Boolean)));
 }
 
 new MutationObserver(() => showHome(!emptyState.hidden))
@@ -452,6 +453,11 @@ app.addEventListener('pdf-installable', () => renderHome());
 app.addEventListener('pdf-operation', ({detail}) => {
   if (detail.active === false && bridge()?.ready) markActive();
 });
+// The landing page links to the app with the sample already open.
+if (location.hash === '#sample') {
+  history.replaceState(null, '', location.pathname + location.search);
+  click('#workspace-sample');
+}
 document.getElementById('files')?.addEventListener('cancel', () => { pending = null; });
 
 // ---- Command bar ----------------------------------------------------------

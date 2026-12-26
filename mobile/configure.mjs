@@ -53,7 +53,7 @@ if (platform === 'android') {
     if (/^drawable-(?:land|port)-/.test(name)) await rm(path.join(main, 'res', name), { recursive: true });
   }
   await writeFile(main + 'res/values/ic_launcher_background.xml',
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#4F3CD0</color>\n    <color name="brand">#4F3CD0</color>\n</resources>\n');
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#4338C9</color>\n    <color name="brand">#4338C9</color>\n</resources>\n');
   await cp('resources/android', main + 'res', { recursive: true });
   const [major, minor, patch] = JSON.parse(await readFile('package.json', 'utf8')).version.split('.').map(Number);
   const build = Number(process.env.GITHUB_RUN_NUMBER || 1);

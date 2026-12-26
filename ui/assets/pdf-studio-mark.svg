@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A P cut from a page with a turned corner. Edges sit on even numbers so the mark stays sharp at 32 pixels.
+       After changing it, run scripts/render-app-icons.cjs. -->
+  <rect id="tile" width="64" height="64" rx="16" fill="#4338c9"/>
+  <g id="mark">
+    <path d="M16 13.5A3.5 3.5 0 0 1 19.5 10H34L48 24V38.5A3.5 3.5 0 0 1 44.5 42H28V50.5A3.5 3.5 0 0 1 24.5 54H19.5A3.5 3.5 0 0 1 16 50.5Z" fill="#fff"/>
+    <path d="M34 10V21A3 3 0 0 0 37 24H48Z" fill="#ffd84a"/>
+    <rect x="28" y="26" width="10" height="6" rx="1.5" fill="#4338c9"/>
+  </g>
+</svg>

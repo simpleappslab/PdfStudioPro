@@ -56,6 +56,8 @@ nav a, .brand { text-decoration: none; }
 .hero { overflow: hidden; background: var(--hero); color: var(--hero-text); padding-top: env(safe-area-inset-top); }
 .top { display: flex; align-items: center; justify-content: space-between; min-height: 76px; }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 740; }
+/* The logo tile is the same colour as the light theme's hero, so a thin edge keeps its shape. */
+.brand img { border-radius: 25%; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .34); }
 nav { display: flex; gap: 4px; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }

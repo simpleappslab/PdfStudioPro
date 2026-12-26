@@ -35,6 +35,9 @@ async function leave(what) {
 
 await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
+// A slow emulator's own launcher can stop responding. The dialog Android shows then takes the Back presses meant
+// for the app, so keep it away. If this app itself hung or crashed, the checks below would still fail.
+shell('settings put global hide_error_dialogs 1');
 adb('install', '-r', apk);
 // Shared storage is mounted a little after the phone says it has started, and refuses files until then.
 await until('shared storage', () => adb('push', out + '/Lease agreement.pdf', '/sdcard/Download/Lease agreement.pdf') || true, 120);

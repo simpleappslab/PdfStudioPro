@@ -1,28 +1,36 @@
-// Draws the phone apps' icons and start screens from the logo. Run it only when the logo changes:
-//   node scripts/render-app-icons.cjs <pdf-site>/assets/pdf-studio-mark.svg   (needs Playwright)
-// Then drop the transparency layer from the App Store icon, which Apple rejects.
+// Draws every site and phone app icon, and the start screens, from ui/assets/pdf-studio-mark.svg.
+// Run it only when the logo changes:
+//   node scripts/render-app-icons.cjs   (needs Playwright and Python with Pillow)
 const { chromium } = require('playwright');
-const { readFileSync, mkdirSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { readFileSync } = require('node:fs');
 const path = require('node:path');
 
-const svg = readFileSync(process.argv[2], 'utf8');
-const open = svg.slice(0, svg.indexOf('<rect'));
-const art = svg.slice(svg.indexOf('/>', svg.indexOf('<rect')) + 2);
-const out = path.join(__dirname, '../mobile/resources');
-const at = (scale, body = art) => `<g transform="translate(32 32) scale(${scale}) translate(-32 -32.500)">${body}</g></svg>`;
-const full = open + '<rect width="64" height="64" fill="url(#mark-bg)"/>' + at(1.12);
-const round = open + '<circle cx="32" cy="32" r="32" fill="url(#mark-bg)"/>' + at(.9);
-const front = open + at(.74);
-const start = open + '<rect width="64" height="64" fill="#4F3CD0"/>' + at(.16);
+const root = path.join(__dirname, '..');
+const svg = readFileSync(path.join(root, 'ui/assets/pdf-studio-mark.svg'), 'utf8');
+const tile = svg.match(/<rect id="tile"[^>]*fill="([^"]+)"/)[1];
+const mark = svg.match(/<g id="mark">[\s\S]*<\/g>/)[0];
+const draw = (scale, back = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${back}<g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${mark}</g></svg>`;
+const square = `<rect width="64" height="64" fill="${tile}"/>`;
+// Apple and Android cut their own corners, so those icons fill the square.
+const full = draw(1, square);
+const maskable = draw(.84, square);
+const round = draw(.86, `<circle cx="32" cy="32" r="32" fill="${tile}"/>`);
+const front = draw(.74);
+const start = draw(.16, square);
 
 const jobs = [
-  ['ios/AppIcon.appiconset/AppIcon-512@2x.png', full, 1024, true],
-  ...['', '-1', '-2'].map(suffix => [`ios/Splash.imageset/splash-2732x2732${suffix}.png`, start, 2732, true]),
-  ['android/drawable/splash.png', open + at(.74), 1152],
+  ['ui/assets/icon-180.png', full, 180, true],
+  ['ui/assets/icon-192.png', svg, 192],
+  ['ui/assets/icon-512.png', svg, 512],
+  ['ui/assets/icon-maskable-512.png', maskable, 512, true],
+  ['mobile/resources/ios/AppIcon.appiconset/AppIcon-512@2x.png', full, 1024, true],
+  ...['', '-1', '-2'].map(suffix => [`mobile/resources/ios/Splash.imageset/splash-2732x2732${suffix}.png`, start, 2732, true]),
+  ['mobile/resources/android/drawable/splash.png', front, 1152],
   ...[['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]].flatMap(([density, scale]) => [
-    [`android/mipmap-${density}/ic_launcher.png`, svg, 48 * scale],
-    [`android/mipmap-${density}/ic_launcher_round.png`, round, 48 * scale],
-    [`android/mipmap-${density}/ic_launcher_foreground.png`, front, 108 * scale],
+    [`mobile/resources/android/mipmap-${density}/ic_launcher.png`, svg, 48 * scale],
+    [`mobile/resources/android/mipmap-${density}/ic_launcher_round.png`, round, 48 * scale],
+    [`mobile/resources/android/mipmap-${density}/ic_launcher_foreground.png`, front, 108 * scale],
   ]),
 ];
 (async () => {
@@ -30,9 +38,17 @@ const jobs = [
   for (const [name, image, size, solid] of jobs) {
     const page = await browser.newPage({ viewport: { width: size, height: size } });
     await page.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${image}`);
-    mkdirSync(path.dirname(path.join(out, name)), { recursive: true });
-    await page.screenshot({ path: path.join(out, name), omitBackground: !solid });
+    await page.screenshot({ path: path.join(root, name), omitBackground: !solid });
     await page.close();
   }
   await browser.close();
+  // The App Store rejects icons with a transparency layer, so the solid ones lose theirs.
+  execFileSync('python3', ['-c', `
+import sys
+from PIL import Image
+for entry in sys.argv[1:]:
+    solid, name = entry.split(':', 1)
+    image = Image.open(name)
+    image.convert('RGB' if solid == '1' else 'RGBA').save(name, optimize=True)
+`, ...jobs.map(([name, , , solid]) => (solid ? '1:' : '0:') + path.join(root, name))], { stdio: 'inherit' });
 })();

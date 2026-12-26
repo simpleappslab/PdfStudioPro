@@ -57,6 +57,8 @@ The `.ipa` has to be signed with an Apple account before an iPhone accepts it, s
 
 The pictures come from the real app: run `scripts/render-welcome-shots.mjs` after changing how the app looks.
 
+The logo is `ui/assets/pdf-studio-mark.svg`. After changing it, run `node scripts/render-app-icons.cjs` to redraw every site and phone app icon, then the pictures above.
+
 To build locally, package the site first, then in `mobile/`: `npm ci && npm run stage && npx cap add android && node configure.mjs android && npx cap open android` (or `ios` on a Mac).
 
 ## Digital ID signing

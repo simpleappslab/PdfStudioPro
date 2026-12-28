@@ -24,27 +24,28 @@ function Mark({ size = 36 }) {
 }
 
 const tools = [
-  ['Edit, sign and watermark', 'Add text and watermarks with exact colour, size and X/Y placement.'],
+  ['Redaction', 'Find emails, phone numbers, names, IDs and your own patterns. The words are taken out of the file, not just hidden.'],
+  ['Clean before you share', 'Strip metadata, scripts, attachments, links and hidden fields, then get a report of what was removed.'],
+  ['Passwords and compression', 'Lock a PDF with a password or remove one. Shrink files without losing quality.'],
+  ['Edit, sign and watermark', 'Add text, signatures and watermarks with exact colour, size and placement.'],
   ['Organize pages', 'Extract, split, rotate, reorder or delete pages by range, like 1,3-5.'],
   ['Merge, compare, batch', 'Combine files, turn images into a PDF, and compare two versions.'],
-  ['Compress and protect', 'Lossless or smaller lossy compression. Set or remove passwords.'],
   ['OCR in English and Hindi', 'Make scans searchable, or export the recognised text.'],
-  ['Redaction', 'Find emails, phone numbers, names, IDs and your own patterns, then review before you black them out.'],
   ['Forms', 'Fill, draw, flatten or reset fields. Import and export form data as JSON.'],
-  ['Clean before you share', 'Strip metadata, scripts, attachments, links and hidden fields, with a report.'],
   ['Bookmarks and export', 'Build a bookmark outline, then save pages as PNG, JPEG or plain text.']
 ];
 
 const promises = [
-  ['No upload step', 'Your PDF is read from disk and written back to disk.'],
-  ['Review every redaction', 'Detection can miss things on unclear scans, so you approve the plan first.'],
-  ['Sanitized copies', 'Share a rewritten file without hidden data, plus a report of what was removed.']
+  ['Processed in your browser', 'Editing, signing, redaction and OCR run on your device. Your PDF is read from disk and written back to disk.'],
+  ['Works offline', 'Once the editor has loaded, you can turn off Wi-Fi and keep working.'],
+  ['No trackers, no analytics', 'The editor carries no tracking scripts and keeps no record of what you open.'],
+  ['Open source', 'The code is on GitHub, so anyone can check these claims.']
 ];
 
 const steps = [
-  ['Open a PDF', 'Choose a file, drag it in, or try the sample.'],
+  ['Open a PDF', 'Choose a file or drag it in. It is read on your device, not sent anywhere.'],
   ['Pick a tool', 'Edit, organize or review from the side panel.'],
-  ['Save a copy', 'Save, or Save As to keep your original untouched.']
+  ['Save a copy', 'Save to your device, or Save As to keep the original untouched.']
 ];
 
 function EditorPreview() {
@@ -85,8 +86,8 @@ export default function App() {
         <header className="wrap header">
           <a className="brand" href={APP}><Mark /><span>PDF Studio <em>Pro</em></span></a>
           <nav aria-label="Main">
-            <a href="#tools">Tools</a>
             <a href="#privacy">Privacy</a>
+            <a href="#tools">Tools</a>
             <a href="#how">How it works</a>
             <a className="button small" href={APP}>Open the editor</a>
           </nav>
@@ -96,15 +97,15 @@ export default function App() {
           <section className="wrap hero">
             <div className="hero-copy">
               <div className="chips">
-                {['Free', 'No upload', 'No account'].map(word => (
+                {['On-device', 'Works offline', 'Open source'].map(word => (
                   <span className="chip" key={word}><ShinyText text={word} color="#D9D6FF" shineColor="#FFFFFF" speed={3} /></span>
                 ))}
               </div>
               <h1>
-                <BlurText text="A full PDF studio that" delay={80} animateBy="words" direction="top" className="blur-line" />
-                <GradientText colors={['#B4AEFF', '#FFB199', '#B4AEFF']} animationSpeed={6} className="grad-line">never sees your files.</GradientText>
+                <BlurText text="Your PDFs never" delay={80} animateBy="words" direction="top" className="blur-line" />
+                <GradientText colors={['#B4AEFF', '#FFB199', '#B4AEFF']} animationSpeed={6} className="grad-line">leave your device.</GradientText>
               </h1>
-              <p className="lead">Edit text, sign, fill forms, scan, merge, compress and convert PDFs right in your browser. Everything happens on your device.</p>
+              <p className="lead">Edit, sign, redact and convert right in your browser. No upload, no account, nothing stored on a server. Free.</p>
               <div className="actions">
                 <a className="button" href={APP}>Choose a PDF</a>
                 <a className="button ghost" href={SAMPLE}>Try a sample</a>
@@ -118,33 +119,19 @@ export default function App() {
       <section className="trust">
         <div className="wrap trust-grid">
           <div><strong>Runs in your browser</strong><span>Nothing to install.</span></div>
-          <div><strong>Files never uploaded</strong><span>Processing stays on your device.</span></div>
+          <div><strong>Nothing uploaded</strong><span>Editing happens on your device.</span></div>
           <div><strong>No account</strong><span>Open a PDF and start.</span></div>
           <div><strong>Free to use</strong><span>Every tool included.</span></div>
-        </div>
-      </section>
-
-      <section id="tools" className="wrap block">
-        <div className="intro">
-          <h2>Everything you reach for, in one workspace</h2>
-          <p>From a quick signature to a full redaction pass, without switching apps.</p>
-        </div>
-        <div className="grid">
-          {tools.map(([title, text]) => (
-            <SpotlightCard key={title} className="tool" theme="light" spotlightColor="rgba(63, 55, 201, 0.18)">
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </SpotlightCard>
-          ))}
         </div>
       </section>
 
       <section id="privacy" className="wrap block">
         <div className="privacy">
           <div className="privacy-copy">
-            <span className="eyebrow">On-device workspace</span>
-            <h2>Your files stay on this device.</h2>
-            <p>Contracts, payslips, ID scans. PDF Studio Pro opens and saves them inside your browser, so there is no server copy to leak.</p>
+            <span className="eyebrow">How we keep it private</span>
+            <h2>No server copy means nothing to leak.</h2>
+            <p>Contracts, payslips, ID scans. PDF Studio Pro opens and saves them inside your browser, so your files never pass through our hands.</p>
+            <p className="fine">Two optional features, asking others to sign and turning Office files into PDFs, use our server. They tell you before anything is sent.</p>
           </div>
           <div className="promises">
             {promises.map(([title, text]) => (
@@ -157,6 +144,22 @@ export default function App() {
         </div>
       </section>
 
+      <section id="tools" className="wrap block">
+        <div className="intro">
+          <h2>Share PDFs without leaking what's hidden in them</h2>
+          <p>Redact, clean and lock files before they go out, plus every everyday PDF tool, in one private workspace.</p>
+        </div>
+        <div className="grid">
+          {tools.map(([title, text]) => (
+            <SpotlightCard key={title} className="tool" theme="light" spotlightColor="rgba(63, 55, 201, 0.18)">
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </SpotlightCard>
+          ))}
+        </div>
+      </section>
+
+
       <section id="how" className="wrap block">
         <h2>Three steps, no sign-up</h2>
         <ol className="steps">
@@ -168,8 +171,8 @@ export default function App() {
 
       <section className="wrap block">
         <div className="drop">
-          <h2>Ready when your PDF is</h2>
-          <p>Open it, edit it and save it. It never leaves your device. Prefer an app? <a href={PHONE_APPS}>Get it for your phone</a>.</p>
+          <h2>Open a PDF. It stays with you.</h2>
+          <p>No upload, no account, no copy on anyone's server. Prefer an app? <a href={PHONE_APPS}>Get it for your phone</a>.</p>
           <div className="actions center">
             <a className="button" href={APP}>Choose a PDF</a>
             <a className="button ghost dark" href={SAMPLE}>Try a sample</a>

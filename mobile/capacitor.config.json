@@ -5,15 +5,15 @@
   "zoomEnabled": false,
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#4338C9"
+    "backgroundColor": "#1A2866"
   },
   "android": {
-    "backgroundColor": "#4338C9"
+    "backgroundColor": "#1A2866"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 4000,
-      "backgroundColor": "#4338C9",
+      "backgroundColor": "#1A2866",
       "showSpinner": false
     },
     "SystemBars": {

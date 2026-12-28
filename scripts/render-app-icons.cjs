@@ -8,16 +8,19 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const svg = readFileSync(path.join(root, 'ui/assets/pdf-studio-mark.svg'), 'utf8');
+const defs = svg.match(/<defs>[\s\S]*<\/defs>/)[0];
 const tile = svg.match(/<rect id="tile"[^>]*fill="([^"]+)"/)[1];
-const mark = svg.match(/<g id="mark">[\s\S]*<\/g>/)[0];
-const draw = (scale, back = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${back}<g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${mark}</g></svg>`;
+const mark = svg.match(/<g id="mark"[\s\S]*<\/g>/)[0];
+// The start screens sit on one flat colour, which the phone draws around the picture.
+const flat = require('../mobile/capacitor.config.json').plugins.SplashScreen.backgroundColor;
+const draw = (scale, back = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${back}<g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${mark}</g></svg>`;
 const square = `<rect width="64" height="64" fill="${tile}"/>`;
 // Apple and Android cut their own corners, so those icons fill the square.
 const full = draw(1, square);
 const maskable = draw(.84, square);
 const round = draw(.86, `<circle cx="32" cy="32" r="32" fill="${tile}"/>`);
 const front = draw(.74);
-const start = draw(.16, square);
+const start = draw(.16, `<rect width="64" height="64" fill="${flat}"/>`);
 
 const jobs = [
   ['ui/assets/icon-180.png', full, 180, true],

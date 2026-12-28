@@ -24,22 +24,30 @@ function Mark({ size = 36 }) {
 }
 
 const tools = [
-  ['Redaction', 'Find emails, phone numbers, names, IDs and your own patterns. The words are taken out of the file, not just hidden.'],
-  ['Clean before you share', 'Strip metadata, scripts, attachments, links and hidden fields, then get a report of what was removed.'],
-  ['Passwords and compression', 'Lock a PDF with a password or remove one. Shrink files without losing quality.'],
   ['Edit, sign and watermark', 'Add text, signatures and watermarks with exact colour, size and placement.'],
   ['Organize pages', 'Extract, split, rotate, reorder or delete pages by range, like 1,3-5.'],
   ['Merge, compare, batch', 'Combine files, turn images into a PDF, and compare two versions.'],
+  ['Compress', 'Lossless or smaller lossy compression, on your device.'],
   ['OCR in English and Hindi', 'Make scans searchable, or export the recognised text.'],
   ['Forms', 'Fill, draw, flatten or reset fields. Import and export form data as JSON.'],
   ['Bookmarks and export', 'Build a bookmark outline, then save pages as PNG, JPEG or plain text.']
 ];
 
 const promises = [
-  ['Processed in your browser', 'Editing, signing, redaction and OCR run on your device. Your PDF is read from disk and written back to disk.'],
-  ['Works offline', 'Once the editor has loaded, you can turn off Wi-Fi and keep working.'],
+  ['Your files stay on your device', 'Every PDF is read from your disk and saved back to your disk. It never passes through our hands.'],
+  ['Your personal information stays private', 'No account, no email, no name. We collect nothing that could tell us who you are.'],
   ['No trackers, no analytics', 'The editor carries no tracking scripts and keeps no record of what you open.'],
-  ['Open source', 'The code is on GitHub, so anyone can check these claims.']
+  ['Works offline', 'Once it has loaded, turn off Wi-Fi and keep working. Nothing needs the internet.']
+];
+
+const icon = d => <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3F37C9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const security = [
+  [icon(<><path d="M3 3l18 18" /><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.2 6.9C4.1 8.4 3 12 3 12s4 6 9 6c1.4 0 2.7-.4 3.8-1" /></>), 'True redaction', 'Names, emails, phone numbers and IDs are removed from the file itself, not just covered with a black box. You review every match first.'],
+  [icon(<><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></>), 'Hidden data cleaned', 'Strip metadata, scripts, attachments, links and hidden form values, then get a report of what was removed.'],
+  [icon(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>), 'Password protection', 'Lock a PDF with a password or remove one. Password-protected files are never kept in your recent files or drafts.'],
+  [icon(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></>), 'Digital signatures', 'Sign with your own digital ID. The ID and its password never leave your device.'],
+  [icon(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 4v5h8V4" /><path d="M8 20v-6h8v6" /></>), 'Drafts stay local', 'Unsaved work is kept only in your browser on this device, so you can recover it without an account.'],
+  [icon(<><path d="M8 8l-4 4 4 4" /><path d="M16 8l4 4-4 4" /><path d="M14 5l-4 14" /></>), 'Open source', 'The code is public on GitHub, so anyone can check that these promises hold.']
 ];
 
 const steps = [
@@ -87,6 +95,7 @@ export default function App() {
           <a className="brand" href={APP}><Mark /><span>PDF Studio <em>Pro</em></span></a>
           <nav aria-label="Main">
             <a href="#privacy">Privacy</a>
+            <a href="#security">Security</a>
             <a href="#tools">Tools</a>
             <a href="#how">How it works</a>
             <a className="button small" href={APP}>Open the editor</a>
@@ -97,15 +106,15 @@ export default function App() {
           <section className="wrap hero">
             <div className="hero-copy">
               <div className="chips">
-                {['On-device', 'Works offline', 'Open source'].map(word => (
+                {['Private by design', 'On-device editing', 'No account, no tracking'].map(word => (
                   <span className="chip" key={word}><ShinyText text={word} color="#D9D6FF" shineColor="#FFFFFF" speed={3} /></span>
                 ))}
               </div>
               <h1>
-                <BlurText text="Your PDFs never" delay={80} animateBy="words" direction="top" className="blur-line" />
-                <GradientText colors={['#B4AEFF', '#FFB199', '#B4AEFF']} animationSpeed={6} className="grad-line">leave your device.</GradientText>
+                <BlurText text="Your PDFs and personal data" delay={80} animateBy="words" direction="top" className="blur-line" />
+                <GradientText colors={['#B4AEFF', '#FFB199', '#B4AEFF']} animationSpeed={6} className="grad-line">stay on your device.</GradientText>
               </h1>
-              <p className="lead">Edit, sign, redact and convert right in your browser. No upload, no account, nothing stored on a server. Free.</p>
+              <p className="lead">Edit, sign, redact and compress PDFs right in your browser. Your files are never sent to our servers, and nothing about you is collected.</p>
               <div className="actions">
                 <a className="button" href={APP}>Choose a PDF</a>
                 <a className="button ghost" href={SAMPLE}>Try a sample</a>
@@ -118,20 +127,20 @@ export default function App() {
 
       <section className="trust">
         <div className="wrap trust-grid">
-          <div><strong>Runs in your browser</strong><span>Nothing to install.</span></div>
-          <div><strong>Nothing uploaded</strong><span>Editing happens on your device.</span></div>
-          <div><strong>No account</strong><span>Open a PDF and start.</span></div>
-          <div><strong>Free to use</strong><span>Every tool included.</span></div>
+          <div><strong>Never sent to a server</strong><span>Your PDF is processed in your browser.</span></div>
+          <div><strong>No personal data collected</strong><span>No account, no email, no name.</span></div>
+          <div><strong>No trackers or analytics</strong><span>Nobody watches what you open.</span></div>
+          <div><strong>Open source</strong><span>Anyone can check the code.</span></div>
         </div>
       </section>
 
       <section id="privacy" className="wrap block">
         <div className="privacy">
           <div className="privacy-copy">
-            <span className="eyebrow">How we keep it private</span>
-            <h2>No server copy means nothing to leak.</h2>
-            <p>Contracts, payslips, ID scans. PDF Studio Pro opens and saves them inside your browser, so your files never pass through our hands.</p>
-            <p className="fine">Two optional features, asking others to sign and turning Office files into PDFs, use our server. They tell you before anything is sent.</p>
+            <span className="eyebrow">Privacy first</span>
+            <h2>Your files are never sent to our servers.</h2>
+            <p>Contracts, payslips, medical letters, ID scans. PDF Studio Pro opens, edits and saves them inside your browser. There is no server copy, so there is nothing for anyone to leak, sell or hand over.</p>
+            <p className="fine">Two optional features, asking others to sign and turning Office files into PDFs, use our server. They tell you before anything is sent, and you can use everything else without them.</p>
           </div>
           <div className="promises">
             {promises.map(([title, text]) => (
@@ -144,10 +153,27 @@ export default function App() {
         </div>
       </section>
 
+      <section id="security" className="wrap block">
+        <div className="intro">
+          <span className="eyebrow light">Security built in</span>
+          <h2>Protect what is inside the file, not just the file</h2>
+          <p>Sensitive details often hide in places you cannot see. These tools find them and take them out before a PDF goes anywhere.</p>
+        </div>
+        <div className="grid">
+          {security.map(([art, title, text]) => (
+            <SpotlightCard key={title} className="tool" theme="light" spotlightColor="rgba(63, 55, 201, 0.18)">
+              {art}
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </SpotlightCard>
+          ))}
+        </div>
+      </section>
+
       <section id="tools" className="wrap block">
         <div className="intro">
-          <h2>Share PDFs without leaking what's hidden in them</h2>
-          <p>Redact, clean and lock files before they go out, plus every everyday PDF tool, in one private workspace.</p>
+          <h2>Every everyday PDF tool, just as private</h2>
+          <p>Each one runs on your device, with the same promise: your file stays with you.</p>
         </div>
         <div className="grid">
           {tools.map(([title, text]) => (

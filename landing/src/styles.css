@@ -90,3 +90,4 @@ h1 .grad-line { display: block; font: inherit; }
   .button { transition: none; }
 }
 .privacy-copy .fine { font-size: 14px; line-height: 1.55; color: #A9A6DD; border-top: 1px solid rgba(255, 255, 255, .14); padding-top: 14px; }
+.eyebrow.light { color: var(--brand); }

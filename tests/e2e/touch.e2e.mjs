@@ -32,7 +32,7 @@ test('recent files: swipe left removes, press and hold shows choices, a tap open
   await openBytes(page, await sample({pages: 3}), 'second.pdf');
   await home(page);
   await page.waitForTimeout(400);
-  const row = page.locator('.home-file').nth(1);
+  const row = page.locator('.home-file').first();
   const face = row.locator('.home-file-open');
   const spot = await middle(face);
   await finger(page, spot, spot, {hold: 600});
@@ -49,9 +49,30 @@ test('recent files: swipe left removes, press and hold shows choices, a tap open
   await page.waitForTimeout(300);
   assert.equal(await row.getAttribute('data-open'), '');
   await row.locator('.row-remove').tap();
-  assert.deepEqual(await page.locator('.home-file-open strong').allTextContents(), ['second.pdf']);
-  await page.locator('.home-file-open').tap();
+  assert.equal(await page.locator('.home-file').count(), 0);
+  assert.equal(await page.locator('.hero-file').textContent(), 'second.pdf');
+  await page.locator('.hero-primary').tap();
   await page.waitForFunction(() => !document.querySelector('#pdf-app').hasAttribute('data-home'));
+  clean(errors);
+  await context.close();
+});
+
+test('Home lists recent files above the tools and shows nothing twice', async () => {
+  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  for (const name of ['two', 'three', 'four', 'five']) await openBytes(page, await sample(), name + '.pdf');
+  await home(page);
+  await page.waitForFunction(() => document.querySelector('.hero-file')?.textContent === 'five.pdf');
+  const names = () => page.locator('.home-file-open strong').allTextContents();
+  assert.deepEqual(await names(), ['four.pdf', 'three.pdf']);
+  const [files, tools] = await Promise.all(['.home-files', '.home-actions'].map(area => page.locator(area).boundingBox()));
+  assert.ok(files.y < tools.y, 'recent files come before the tools');
+  assert.equal(await page.locator('.home-action[data-action="scan"]').count(), 0, 'Scan is in the dock');
+  await page.getByRole('button', {name: 'Show all 4'}).tap();
+  assert.deepEqual(await names(), ['four.pdf', 'three.pdf', 'two.pdf', 'test.pdf']);
+  // The file on the top card keeps the choices its row had.
+  await page.getByRole('button', {name: 'Choices for five.pdf'}).tap();
+  await page.getByRole('button', {name: 'Remove from recent files'}).tap();
+  await page.waitForFunction(() => document.querySelector('.hero-file')?.textContent === 'four.pdf');
   clean(errors);
   await context.close();
 });

@@ -35,7 +35,8 @@ async function leave(what) {
 
 await mkdir(out, {recursive: true});
 await writeFile(out + '/Lease agreement.pdf', await sample({pages: 3}));
-// On a busy machine the emulator's own home screen can stop responding, and its message then takes every key press.
+// A slow emulator's own launcher can stop responding. The dialog Android shows then takes the Back presses meant
+// for the app, so keep it away. If this app itself hung or crashed, the checks below would still fail.
 shell('settings put global hide_error_dialogs 1');
 // The emulator has web view 113. Until 116, the web view kept a font from Google Play services open after a start, so
 // Android closed the app when Play services restarted, as it does on a new emulator. Phones have a newer web view.

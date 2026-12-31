@@ -24,6 +24,7 @@ const modules: Record<AssetName, () => number> = {
   eng: () => require('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),
   hin: () => require('@tesseract.js-data/hin/4.0.0_best_int/hin.traineddata.gz'),
   'hindi-font': () => require('@expo-google-fonts/noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf'),
+  'qpdf.wasm': () => require('@wasm-zoo/qpdf/qpdf-core.wasm'),
   'jbig2.wasm': () => require('pdfjs-dist/wasm/jbig2.wasm'),
   'openjpeg.wasm': () => require('pdfjs-dist/wasm/openjpeg.wasm'),
   'qcms_bg.wasm': () => require('pdfjs-dist/wasm/qcms_bg.wasm'),

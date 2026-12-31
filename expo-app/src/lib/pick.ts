@@ -12,7 +12,10 @@ import {createStore} from './store';
 export async function pickPdfs(multiple = false): Promise<Doc[]> {
   const picked = await DocumentPicker.getDocumentAsync({type: 'application/pdf', multiple, copyToCacheDirectory: true});
   const docs: Doc[] = [];
-  for (const file of picked.assets ?? []) docs.push(await addFromUri(file.uri, file.name));
+  for (const file of picked.assets ?? []) {
+    const doc = await addFromUri(file.uri, file.name);
+    if (doc) docs.push(doc);
+  }
   return docs;
 }
 

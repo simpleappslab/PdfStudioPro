@@ -81,7 +81,7 @@ export function Sign() {
   };
   const remove = () => { setPlaced(now => selected ? now.filter(item => item.object.id !== selected) : now.slice(0, -1)); setSelected(null); };
 
-  const hint = places === null ? 'Looking for places to sign' : open.length ? `${open.length} ${open.length === 1 ? 'place' : 'places'} to sign` : placed.length ? 'Signed' : 'Tap the page to sign';
+  const hint = places === null ? 'Looking for places to sign' : open.length ? `${open.length} ${open.length === 1 ? 'place' : 'places'} to sign` : placed.length ? 'Signed' : 'Tap the page, or hold to zoom';
   const main = !signature ? <Button onPress={() => add(item => { if (open[0]) putAt(item, open[0]); })}>Draw your signature</Button>
     : open.length ? <Button disabled={!pages} onPress={() => putAt(signature, open[0])}>Place on the line</Button>
       : <Button disabled={!placed.length} onPress={save}>Save signed copy</Button>;

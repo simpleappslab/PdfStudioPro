@@ -8,6 +8,7 @@ import {scheduleOnRN} from 'react-native-worklets';
 import {createStore} from '@/lib/store';
 import {useTheme} from '@/lib/theme';
 
+import {PasswordPrompt} from './password-prompt';
 import {Tap} from './tap';
 import {Txt} from './text';
 import {Bone, Glass} from './ui';
@@ -43,7 +44,7 @@ export async function working<T>(text: string, run: () => Promise<T>): Promise<T
   }
 }
 
-function Sheet({content}: {content: React.ReactNode}) {
+export function Sheet({content, onClose}: {content: React.ReactNode; onClose: () => void}) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const {height} = useWindowDimensions();
@@ -52,20 +53,21 @@ function Sheet({content}: {content: React.ReactNode}) {
   const y = useSharedValue(still ? 0 : height);
   useEffect(() => {
     y.set(withTiming(0, {duration: still ? 0 : 240, easing: Easing.out(Easing.cubic)}));
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { closeSheet(); return true; });
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
     return () => back.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still, y]);
   const drag = Gesture.Pan()
     .onUpdate(event => { y.set(Math.max(0, event.translationY)); })
     .onEnd(event => {
-      if (event.translationY > 96 || event.velocityY > 800) scheduleOnRN(closeSheet);
+      if (event.translationY > 96 || event.velocityY > 800) scheduleOnRN(onClose);
       else y.set(withTiming(0, {duration: 200}));
     });
   const moved = useAnimatedStyle(() => ({transform: [{translateY: y.get()}]}));
   return (
     <View style={{position: 'absolute', inset: 0}} accessibilityViewIsModal aria-modal>
       <Animated.View entering={FadeIn.duration(200)} style={{position: 'absolute', inset: 0}}>
-        <Tap label="Close" onPress={closeSheet} style={{flex: 1, backgroundColor: theme.scrim}} />
+        <Tap label="Close" onPress={onClose} style={{flex: 1, backgroundColor: theme.scrim}} />
       </Animated.View>
       <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={{flex: 1, justifyContent: 'flex-end'}}>
         <Animated.View style={[{width: '100%', maxWidth: 560, alignSelf: 'center'}, moved]} onLayout={event => setTall(event.nativeEvent.layout.height)}>
@@ -94,7 +96,8 @@ export function Overlay() {
   const note = job ? {key: 0, text: job.text} : said;
   return (
     <>
-      {open && <Sheet key={open.key} content={open.content} />}
+      {open && <Sheet key={open.key} content={open.content} onClose={closeSheet} />}
+      <PasswordPrompt />
       {note && (
         <Animated.View key={note.key} entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} pointerEvents="none" style={{position: 'absolute', left: 16, right: 16, top: insets.top + 72, alignItems: 'center'}}>
           <Glass tone={theme.card + 'e6'} style={{borderRadius: 24, paddingHorizontal: 16, paddingVertical: 12, maxWidth: 480, flexDirection: 'row', alignItems: 'center', gap: 8}} accessibilityLiveRegion="polite" role="status">

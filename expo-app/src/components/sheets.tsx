@@ -7,7 +7,8 @@ import {formatSize} from '@core/home-core.mjs';
 import {pdf} from '@/engine';
 import {useDriveConnected} from '@/lib/account';
 import {saveToFolder, share, toDrive, pdfParcel, wordParcel, type Parcel} from '@/lib/deliver';
-import {cleanName, create, edit, fileId, getDoc, newId, removeDoc, restoreOriginal, updateDoc, useDoc, useLibrary, type Doc} from '@/lib/library';
+import {goToStep, stepsOf} from '@/lib/history';
+import {cleanName, create, edit, fileId, getDoc, newId, removeDoc, sharedId, unprotect, updateDoc, useDoc, useLibrary, type Doc} from '@/lib/library';
 import {pickPdfs, pickPhotos} from '@/lib/pick';
 import {useTheme} from '@/lib/theme';
 import {tools, type ToolId} from '@/lib/tools';
@@ -21,10 +22,15 @@ import {Txt} from './text';
 import {Button, Field, Notice, Row, Segments} from './ui';
 
 const web = process.env.EXPO_OS === 'web';
-const unlocked = (doc: Doc) => {
-  if (doc.locked) say('This PDF is protected, so it can be read here but not changed.');
-  return !doc.locked;
-};
+/** A protected PDF asks for its password before the first change. */
+export async function allowChanges(doc: Doc) {
+  if (!doc.locked) return true;
+  try {
+    if (!await unprotect(doc)) return false;
+    say('You can change this PDF now');
+    return true;
+  } catch (error) { sayError(error); return false; }
+}
 
 export function SheetTitle({children, meta}: {children: string; meta?: string}) {
   return <View style={{paddingHorizontal: 8, paddingBottom: 8}}><Txt kind="heading">{children}</Txt>{!!meta && <Txt kind="meta">{meta}</Txt>}</View>;
@@ -72,7 +78,7 @@ export function SaveSheet({parcel, meta}: {parcel: Parcel; meta?: string}) {
     </>
   );
 }
-export const saveDoc = (doc: Doc) => openSheet(<SaveSheet parcel={pdfParcel(fileId(doc.id), doc.name)} meta={`${pagesText(doc.pages)}, ${formatSize(doc.size)}`} />);
+export const saveDoc = (doc: Doc) => openSheet(<SaveSheet parcel={pdfParcel(sharedId(doc), doc.name)} meta={`${doc.sealed ? 'Still has its password, ' : ''}${pagesText(doc.pages)}, ${formatSize(doc.size)}`} />);
 
 function RenameSheet({doc}: {doc: Doc}) {
   const [name, setName] = useState(doc.name);
@@ -107,7 +113,7 @@ function StampSheet({doc}: {doc: Doc}) {
   const [color, setColor] = useState(inks[0][1]);
   const add = async () => {
     closeSheet();
-    const done = await working('Adding the stamp', async () => { await edit(doc, out => pdf.run('stamp', {id: out, text: text.trim(), color, out})); return true; });
+    const done = await working('Adding the stamp', async () => { await edit(doc, `Stamp: ${text.trim()}`, out => pdf.run('stamp', {id: out, text: text.trim(), color, out})); return true; });
     if (done) { say('Stamp added to every page'); router.push(`/doc/${doc.id}`); }
   };
   return (
@@ -149,7 +155,7 @@ function NumbersSheet({doc}: {doc: Doc}) {
   const [side, setSide] = useState<'left' | 'center' | 'right'>('center');
   const add = async () => {
     closeSheet();
-    const done = await working('Adding page numbers', async () => { await edit(doc, out => pdf.run('numbers', {id: out, position: `${edge}-${side}`, out})); return true; });
+    const done = await working('Adding page numbers', async () => { await edit(doc, 'Page numbers added', out => pdf.run('numbers', {id: out, position: `${edge}-${side}`, out})); return true; });
     if (done) { say('Page numbers added'); router.push(`/doc/${doc.id}`); }
   };
   return (
@@ -197,7 +203,9 @@ export function runTool(id: ToolId, doc: Doc) {
   closeSheet();
   if (id === 'read') return router.push(`/doc/${doc.id}/text`);
   if (id === 'word') return makeWord(doc);
-  if (!unlocked(doc)) return;
+  if (doc.locked) return void allowChanges(doc).then(ready => { if (ready && id !== 'password') runTool(id, getDoc(doc.id)!); });
+  if (id === 'password') openSheet(<LockSheet doc={doc} />);
+  if (id === 'redact') router.push(`/doc/${doc.id}/redact`);
   if (id === 'mark') router.push(`/doc/${doc.id}?tool=highlight`);
   if (id === 'sign') router.push(`/doc/${doc.id}/sign`);
   if (id === 'form') router.push(`/doc/${doc.id}/form`);
@@ -206,6 +214,55 @@ export function runTool(id: ToolId, doc: Doc) {
   if (id === 'numbers') openSheet(<NumbersSheet doc={doc} />);
   if (id === 'merge') openSheet(<MergeSheet first={doc.id} />);
   if (id === 'compress') compress(doc);
+}
+
+function LockSheet({doc}: {doc: Doc}) {
+  const [password, setPassword] = useState('');
+  const lock = async () => {
+    closeSheet();
+    const out = `cache/share/${newId()}.pdf`;
+    const size = await working('Locking the PDF', () => pdf.run('lock', {id: fileId(doc.id), password, out}));
+    if (size) openSheet(<SaveSheet parcel={pdfParcel(out, `${doc.name}, locked`)} meta={`Opens only with your password, ${formatSize(size)}`} />);
+  };
+  return (
+    <View style={{gap: 16}}>
+      <SheetTitle meta={doc.name}>Lock with a password</SheetTitle>
+      <Field label="Password" placeholder="Choose a password" secret maxLength={40} autoFocus value={password} onChangeText={setPassword} returnKeyType="done" onSubmitEditing={() => { if (password) lock(); }} />
+      <Txt kind="meta" style={{paddingHorizontal: 8}}>This makes a locked copy to save or send. The PDF in this app stays open. Nobody can bring back a forgotten password, so keep it somewhere safe.</Txt>
+      <Button disabled={!password} onPress={lock}>Make a locked copy</Button>
+    </View>
+  );
+}
+
+const when = (at: number) => {
+  const time = new Date(at), today = new Date().toDateString() === time.toDateString();
+  return time.toLocaleString(undefined, today ? {hour: 'numeric', minute: '2-digit'} : {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
+};
+/** Every kept version of a PDF, the newest first. */
+function ChangesSheet({id}: {id: string}) {
+  const theme = useTheme();
+  const doc = useDoc(id);
+  if (!doc) return null;
+  const {steps, now} = stepsOf(doc);
+  const go = async (index: number) => {
+    closeSheet();
+    if (await working('Changing the PDF', async () => { await goToStep(id, index); return true; })) say(index === steps.length - 1 ? 'This is the newest version' : `Back at: ${steps[index].name}`);
+  };
+  return (
+    <>
+      <SheetTitle meta="Tap one to go back to it. You can come forward again.">Changes</SheetTitle>
+      {steps.map((step, index) => ({step, index})).reverse().map(({step, index}) => {
+        const on = index === now, later = index > now;
+        return (
+          <Row key={step.id} title={step.name} meta={on ? `${when(step.at)}, you are here` : when(step.at)} accessibilityState={{selected: on}} aria-pressed={on} end="none" onPress={() => on ? closeSheet() : go(index)}
+            style={{backgroundColor: on ? theme.tint : undefined, opacity: later ? 0.72 : 1}} lead={
+              <View style={{width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.solid : theme.tint, borderWidth: theme.line && 1.5, borderColor: theme.hair}}>
+                {on ? <Icon name="check" color={theme.onSolid} /> : <Txt kind="name" color={theme.action}>{index + 1}</Txt>}
+              </View>} />
+        );
+      })}
+    </>
+  );
 }
 
 async function makeWord(doc: Doc) {
@@ -248,7 +305,6 @@ export function FileSheet({id}: {id: string}) {
   const doc = useDoc(id);
   if (!doc) return <Notice title="That file was deleted">Close this and pick another one.</Notice>;
   const remove = () => openSheet(<ConfirmSheet title={`Delete ${doc.name}?`} text="It is removed from this app. Copies you saved elsewhere stay." action="Delete" run={() => { removeDoc(id); say('Deleted'); router.navigate('/'); }} />);
-  const restore = () => openSheet(<ConfirmSheet title="Go back to the original?" text="Every change made in this app to this PDF is removed." action="Go back to the original" run={async () => { if (await working('Bringing the original back', async () => { await restoreOriginal(doc); return true; })) say('This is the original again'); }} />);
   return (
     <>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 8, paddingBottom: 8}}>
@@ -256,13 +312,15 @@ export function FileSheet({id}: {id: string}) {
         <View style={{flex: 1}}><Txt kind="name" numberOfLines={2}>{doc.name}</Txt><Txt kind="meta">{`${pagesText(doc.pages)}, ${formatSize(doc.size)}`}</Txt></View>
       </View>
       <Row icon="share" title="Save or share" meta="Google Drive, iCloud, JioCloud and more" onPress={() => saveDoc(doc)} />
+      {doc.steps && <Row icon="history" title="Changes" meta="Go back to an earlier version" onPress={() => openSheet(<ChangesSheet id={id} />)} />}
       <Row icon="read" title="Read text" onPress={() => runTool('read', doc)} />
       <Row icon="form" title="Fill in a form" onPress={() => runTool('form', doc)} />
+      <Row icon="redact" title="Black out private text" onPress={() => runTool('redact', doc)} />
+      <Row icon="lock" title={doc.locked ? 'Allow changes' : 'Lock with a password'} meta={doc.locked ? 'Needs the password for changes' : undefined} onPress={() => runTool('password', doc)} />
       <Row icon="merge" title="Merge with another PDF" onPress={() => runTool('merge', doc)} />
       <Row icon="word" title="Convert to Word" onPress={() => runTool('word', doc)} />
       <Row icon="compress" title="Compress" onPress={() => runTool('compress', doc)} />
       <Row icon="rename" title="Rename" onPress={() => openSheet(<RenameSheet doc={doc} />)} />
-      {doc.original && <Row icon="undo" title="Go back to the original" onPress={restore} />}
       <Row icon="trash" title="Delete" danger onPress={remove} />
     </>
   );

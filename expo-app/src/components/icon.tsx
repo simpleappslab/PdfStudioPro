@@ -20,6 +20,8 @@ const shapes = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   plus: 'M12 5v14M5 12h14',
   rename: 'M4 20h16M6 16l1-4 8-8 3 3-8 8z',
+  redact: 'M4 9.5h16v5h-16zM4 5h11M4 19h7',
+  history: 'M12 8v4.5l3 1.5M4.500 9a8 8 0 1 1 -.500 3M4 4.500v4.500h4.500',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 13l4.5 4.5L19 7',
   flash: 'M13 3L5 14h6l-1 7 8-11h-6z',

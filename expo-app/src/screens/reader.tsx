@@ -7,10 +7,10 @@ import {inkFrom} from '@core/annot-core.mjs';
 
 import type {IconName} from '@/components/icon';
 import {Icon} from '@/components/icon';
-import {closeSheet, openSheet, say, sayError} from '@/components/overlay';
+import {closeSheet, openSheet, sayError} from '@/components/overlay';
 import {Backdrop, Header, leave} from '@/components/page';
 import {PageStack, type Mode} from '@/components/page-stack';
-import {FileSheet, openPdf, saveDoc, SheetTitle, Swatches} from '@/components/sheets';
+import {allowChanges, FileSheet, openPdf, saveDoc, SheetTitle, Swatches} from '@/components/sheets';
 import {Tap} from '@/components/tap';
 import {Txt} from '@/components/text';
 import {Bone, Button, Field, Glass, IconButton, Link, Notice, Segments} from '@/components/ui';
@@ -140,18 +140,18 @@ export function Reader() {
     const [x1, y1] = toPage(info, x, y), [x2, y2] = toPage(info, x + w, y + h);
     change(at, [...objects[at], {id: newId(), kind: 'highlight', color: marker, quads: [[Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]]}]);
   };
-  const choose = (next: Tool) => {
-    if (doc.locked) return say('This PDF is protected, so it can be read here but not changed.');
+  const choose = async (next: Tool) => {
+    if (!await allowChanges(doc)) return;
     setSelected(null);
     setTool(now => now === next ? null : next);
   };
   const editText = () => openSheet(<TextSheet start={picked!} onDone={(text, size, color) => { const [w, h] = estimate(text, size); swap(selected!.page, {...picked!, text, size, color, w, h}); }} />);
-  const go = async (path: string) => { await markup.flush(); router.push(path as never); };
+  const go = async (path: string) => { if (!await allowChanges(doc)) return; await markup.flush(); router.push(path as never); };
 
   const state = reading ? `reading page ${Math.min(reading.done + 1, reading.total)}` : doc.locked ? 'protected' : markup.saved ? 'saved' : 'saving';
   return (
     <Backdrop>
-      <Header title={doc.name} meta={`Page ${page + 1} of ${doc.pages}, ${state}`}>
+      <Header title={doc.name} meta={`Page ${Math.min(page + 1, doc.pages)} of ${doc.pages}, ${state}`}>
         <IconButton icon="undo" label="Undo" disabled={!markup.canUndo} onPress={() => { setSelected(null); markup.undo(); }} />
         <IconButton icon="share" label="Save or share" onPress={async () => { await markup.flush(); saveDoc(getDoc(doc.id)!); }} />
         <IconButton icon="more" label="More for this file" onPress={async () => { await markup.flush(); openSheet(<FileSheet id={doc.id} />); }} style={{marginRight: -8}} />
@@ -172,7 +172,7 @@ export function Reader() {
             ) : (
               <>
                 {tool !== 'text' && <Swatches colors={tool === 'pen' ? pens : markers} value={tool === 'pen' ? pen : marker} onChange={tool === 'pen' ? setPen : setMarker} />}
-                <Txt kind="meta" style={{flex: 1, textAlign: tool === 'text' ? 'left' : 'right'}}>{tool === 'text' ? 'Tap where you want to type' : tool === 'pen' ? 'Draw on the page' : freehand ? 'Drag over a part' : 'Tap a line'}</Txt>
+                <Txt kind="meta" style={{flex: 1, textAlign: tool === 'text' ? 'left' : 'right'}}>{tool === 'text' ? 'Tap where you want to type' : tool === 'pen' ? 'Draw on the page' : freehand ? 'Drag over a part' : 'Tap, or hold to zoom'}</Txt>
               </>
             )}
           </View>
@@ -181,8 +181,8 @@ export function Reader() {
           <DockItem icon="highlight" name="Highlight" on={tool === 'highlight'} onPress={() => choose('highlight')} />
           <DockItem icon="pen" name="Draw" on={tool === 'pen'} onPress={() => choose('pen')} />
           <DockItem icon="text" name="Text" on={tool === 'text'} onPress={() => choose('text')} />
-          <DockItem icon="sign" name="Sign" onPress={() => doc.locked ? choose('text') : go(`/doc/${doc.id}/sign`)} />
-          <DockItem icon="pages" name="Pages" onPress={() => doc.locked ? choose('text') : go(`/doc/${doc.id}/arrange`)} />
+          <DockItem icon="sign" name="Sign" onPress={() => go(`/doc/${doc.id}/sign`)} />
+          <DockItem icon="pages" name="Pages" onPress={() => go(`/doc/${doc.id}/arrange`)} />
         </View>
       </Dock>}
     </Backdrop>

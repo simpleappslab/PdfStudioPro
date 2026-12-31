@@ -1,7 +1,7 @@
 import type {IconName} from '@/components/icon';
 
-export type ToolId = 'mark' | 'sign' | 'form' | 'stamp' | 'numbers' | 'arrange' | 'merge' | 'split' | 'photos' | 'word' | 'read' | 'compress';
-export type Tool = {id: ToolId; group: 'edit' | 'pages' | 'convert'; icon: IconName; name: string; meta: string};
+export type ToolId = 'mark' | 'sign' | 'form' | 'stamp' | 'numbers' | 'arrange' | 'merge' | 'split' | 'photos' | 'word' | 'read' | 'compress' | 'redact' | 'password';
+export type Tool = {id: ToolId; group: 'edit' | 'pages' | 'convert' | 'protect'; icon: IconName; name: string; meta: string};
 
 export const tools: Tool[] = [
   {id: 'mark', group: 'edit', icon: 'highlight', name: 'Mark up', meta: 'Highlight, draw, write'},
@@ -16,7 +16,9 @@ export const tools: Tool[] = [
   {id: 'photos', group: 'convert', icon: 'photo', name: 'Photos to PDF', meta: 'Pick from your photos'},
   {id: 'word', group: 'convert', icon: 'word', name: 'PDF to Word', meta: 'Text you can edit'},
   {id: 'compress', group: 'convert', icon: 'compress', name: 'Compress', meta: 'Smaller for email'},
+  {id: 'redact', group: 'protect', icon: 'redact', name: 'Black out text', meta: 'Removes private words for good'},
+  {id: 'password', group: 'protect', icon: 'lock', name: 'Password', meta: 'Lock a PDF, or unlock one'},
 ];
-export const groups = [{id: 'edit', name: 'Edit'}, {id: 'pages', name: 'Pages'}, {id: 'convert', name: 'Convert'}] as const;
+export const groups = [{id: 'edit', name: 'Edit'}, {id: 'pages', name: 'Pages'}, {id: 'convert', name: 'Convert'}, {id: 'protect', name: 'Protect'}] as const;
 /** The four people use most, shown first on the Tools screen. */
 export const favourites: ToolId[] = ['read', 'arrange', 'merge', 'compress'];

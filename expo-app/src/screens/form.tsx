@@ -21,7 +21,7 @@ export function Form() {
   useEffect(() => { pdf.run('fields', {id: fileId(id)}).then(setFields, error => setProblem(error.message)); }, [id, rev]);
   const set = (name: string, value: string) => setValues(now => ({...now, [name]: value}));
   const save = async () => {
-    const done = await working('Filling in the form', async () => { await edit(doc!, out => pdf.run('fill', {id: out, values, out})); return true; });
+    const done = await working('Filling in the form', async () => { await edit(doc!, 'Form filled in', out => pdf.run('fill', {id: out, values, out})); return true; });
     if (done) { say('Form saved'); router.replace(`/doc/${id}`); }
   };
   if (problem || (fields && !fields.length)) return (

@@ -61,7 +61,7 @@ export function readPages(id: string, language = getSettings().language): Promis
     await disk.remove(`cache/${id}/read.jpg`);
     if (found.some(page => page.words.length)) {
       if (getDoc(id)!.rev !== doc.rev) throw Error('The pages changed while they were being read. Try again.');
-      await edit(getDoc(id)!, out => pdf.run('textLayer', {id: out, pages: found, out}));
+      await edit(getDoc(id)!, 'Words read from the scan', out => pdf.run('textLayer', {id: out, pages: found, out}));
     }
     const saved: SavedText = {rev: getDoc(id)!.rev, pages: text, language};
     await disk.writeText(textId(id), JSON.stringify(saved));

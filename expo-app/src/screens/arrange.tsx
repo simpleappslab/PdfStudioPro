@@ -75,7 +75,7 @@ export function Arrange() {
   const save = async () => {
     if (!changed) return leave();
     const done = await working('Saving the pages', async () => {
-      await edit(doc, out => pdf.run('plan', {sources: sources.map(fileId), plan: cells, out}));
+      await edit(doc, 'Pages arranged', out => pdf.run('plan', {sources: sources.map(fileId), plan: cells, out}));
       return true;
     });
     if (done) leave();

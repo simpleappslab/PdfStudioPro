@@ -1,7 +1,10 @@
 // Uses the exported app at phone size. Build it with EXPO_PUBLIC_SUPABASE_URL=https://accounts.test first.
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, afterEach, before, beforeEach, test} from 'node:test';
+
+import {encrypt} from '@wasm-zoo/qpdf';
 
 import {app, launch, receiptPhoto, serve} from './helpers.mjs';
 
@@ -128,4 +131,114 @@ test('saves to Google Drive', async () => {
   await page.getByText('Saved to Google Drive').waitFor();
   assert.equal(sent[0][1], 'Bearer drive-pass');
   assert.equal(sent[1][2], '%PDF-');
+});
+
+/** Saves the open file from its sheet and returns its bytes. */
+async function download() {
+  const file = page.waitForEvent('download');
+  await button(/^Download/).click();
+  return readFile(await (await file).path());
+}
+
+test('locks a PDF, and asks for the password to open it', async () => {
+  await openSample();
+  await button(/^More for this file$/).click();
+  await button(/^Lock with a password/).click();
+  await page.getByLabel('Password', {exact: true}).fill('blue sky');
+  await button(/^Make a locked copy$/).click();
+  const locked = await download();
+  assert.ok(locked.includes('/Encrypt'));
+  await page.goto(site.url);
+  const chooser = page.waitForEvent('filechooser');
+  await button(/^(Open|Add)/).click();
+  await button(/^From this computer/).click();
+  await (await chooser).setFiles({name: 'Statement.pdf', mimeType: 'application/pdf', buffer: locked});
+  await page.getByLabel('Password', {exact: true}).fill('red sky');
+  await button(/^Open PDF$/).click();
+  await page.getByText('That is not the password').waitFor();
+  await page.getByLabel('Password', {exact: true}).fill('blue sky');
+  await button(/^Open PDF$/).click();
+  await page.getByTestId('page-1').waitFor();
+  await page.getByText('Statement').last().waitFor();
+});
+
+test('keeps a read-only PDF locked until its owner password is given', async () => {
+  await openSample();
+  await button(/^Save or share$/).click();
+  const locked = Buffer.from(await encrypt(await download(), {password: 'reader', ownerPassword: 'owner'}));
+  await page.goto(site.url);
+  const chooser = page.waitForEvent('filechooser');
+  await button(/^(Open|Add)/).click();
+  await button(/^From this computer/).click();
+  await (await chooser).setFiles({name: 'Contract.pdf', mimeType: 'application/pdf', buffer: locked});
+  await page.getByLabel('Password', {exact: true}).fill('reader');
+  await button(/^Open PDF$/).click();
+  await page.getByText('Page 1 of 2, protected').waitFor();
+  await button(/^Save or share$/).click();
+  assert.ok((await download()).equals(locked), 'it is shared as it came');
+  await button(/^Draw$/).click();
+  await page.getByLabel('Password', {exact: true}).fill('reader');
+  await button(/^Allow changes$/).click();
+  await page.getByText('does not allow changes').waitFor();
+  await page.getByLabel('Password', {exact: true}).fill('owner');
+  await button(/^Allow changes$/).click();
+  await page.getByText('You can change this PDF now').waitFor();
+  await page.getByText('Draw on the page').waitFor();
+  await page.waitForTimeout(500);
+  await drawOn('page-1');
+  await page.getByRole('button', {name: 'Undo', disabled: false}).last().waitFor();
+});
+
+test('blacks out a line in a copy', async () => {
+  await openSample();
+  await button(/^More for this file$/).click();
+  await button(/^Black out private text/).click();
+  const sheet = page.getByTestId('page-1').last();
+  await button(/^Choose what to hide$/).waitFor();
+  await page.waitForTimeout(500);
+  const box = await sheet.boundingBox();
+  // Finds a line by trying down the page, as the sample can change.
+  for (let y = 40; y < 300 && !await page.getByText('Black out 1 place').count(); y += 12) {
+    await page.touchscreen.tap(box.x + 60, box.y + y);
+    await page.waitForTimeout(80);
+  }
+  await button(/^Black out 1 place$/).click();
+  await button(/^Make the copy$/).click();
+  await page.getByText('Save Sample invoice, blacked out.pdf').waitFor();
+  const copy = await download();
+  assert.ok(!copy.includes('/Font'), 'the copy has no text of any kind');
+});
+
+test('shows a magnifier while a finger is held on the page', async () => {
+  await openSample();
+  await button(/^Highlight$/).click();
+  const box = await page.getByTestId('page-1').last().boundingBox();
+  await page.mouse.move(box.x + 120, box.y + 300);
+  await page.mouse.down();
+  await page.getByTestId('magnifier').waitFor();
+  const before = await page.getByTestId('magnifier').boundingBox();
+  await page.mouse.move(box.x + 180, box.y + 300, {steps: 4});
+  const after = await page.getByTestId('magnifier').boundingBox();
+  assert.ok(after.x - before.x > 40, 'it follows the finger');
+  await page.mouse.up();
+  await page.getByTestId('magnifier').waitFor({state: 'detached'});
+});
+
+test('goes back to an earlier version and forward again', async () => {
+  await openSample();
+  await button(/^Draw$/).click();
+  await drawOn('page-1');
+  const lines = () => page.getByTestId('page-1').last().locator('path[stroke="#1d45d8"]').count();
+  const until = async count => { for (let i = 0; i < 60 && await lines() !== count; i++) await page.waitForTimeout(100); assert.equal(await lines(), count); };
+  await until(1);
+  await button(/^More for this file$/).click();
+  await button(/^Changes/).click();
+  await button(/^As it was added/).click();
+  await page.getByText('Back at: As it was added').waitFor();
+  await until(0);
+  await button(/^More for this file$/).click();
+  await button(/^Changes/).click();
+  await button(/^Drawing on page 1/).click();
+  await page.getByText('This is the newest version').waitFor();
+  await until(1);
 });

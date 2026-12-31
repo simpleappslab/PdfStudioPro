@@ -1,5 +1,5 @@
 import {BlurView} from 'expo-blur';
-import {useEffect} from 'react';
+import {useEffect, useState} from 'react';
 import {TextInput, View, type TextInputProps, type ViewProps} from 'react-native';
 import Animated, {cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming} from 'react-native-reanimated';
 
@@ -118,13 +118,17 @@ export function Segments<T extends string>({options, value, onChange, label}: {o
   );
 }
 
-export function Field({icon, style, label, tall, ...props}: TextInputProps & {icon?: IconName; label: string; tall?: boolean}) {
+/** `secret` hides what is typed, with a way to look at it. */
+export function Field({icon, style, label, tall, secret, ...props}: TextInputProps & {icon?: IconName; label: string; tall?: boolean; secret?: boolean}) {
   const theme = useTheme();
+  const [seen, setSeen] = useState(false);
   return (
     <View style={[{flexDirection: 'row', alignItems: tall ? 'flex-start' : 'center', gap: 8, minHeight: 48, borderRadius: 16, borderCurve: 'continuous', paddingHorizontal: 16, backgroundColor: theme.card, boxShadow: theme.shadow, borderWidth: theme.line || 1, borderColor: theme.contrast ? theme.hair : theme.segment}, style]}>
       {icon && <Icon name={icon} color={theme.muted} />}
-      <TextInput accessibilityLabel={label} aria-label={label} placeholderTextColor={theme.muted} selectionColor={theme.action} keyboardAppearance={theme.dark ? 'dark' : 'light'} multiline={tall} {...props}
+      <TextInput accessibilityLabel={label} aria-label={label} placeholderTextColor={theme.muted} selectionColor={theme.action} keyboardAppearance={theme.dark ? 'dark' : 'light'} multiline={tall}
+        {...(secret ? {secureTextEntry: !seen, autoCapitalize: 'none', autoCorrect: false, autoComplete: 'off', textContentType: 'none', maxLength: 127} as const : null)} {...props}
         style={{flex: 1, minWidth: 0, minHeight: tall ? 96 : 48, paddingVertical: tall ? 12 : 0, color: theme.ink, fontFamily: 'Figtree_500Medium', fontSize: 16, textAlignVertical: tall ? 'top' : 'center', ...(process.env.EXPO_OS === 'web' ? {outlineStyle: 'none'} as any : null)}} />
+      {secret && <Link label={seen ? 'Hide password' : 'Show password'} onPress={() => setSeen(!seen)} style={{marginRight: -8}}>{seen ? 'Hide' : 'Show'}</Link>}
     </View>
   );
 }

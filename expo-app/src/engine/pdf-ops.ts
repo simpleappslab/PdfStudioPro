@@ -16,6 +16,8 @@ import {textWriter} from '@core/text-font.mjs';
 
 import {fromBase64, toBase64} from './bytes';
 import {addInvisibleFont, invisibleWord} from './invisible-font';
+import {LOCKED, PROTECTED} from './problems';
+import {accessWith, decrypt, encrypt} from './qpdf';
 import {shapeByScript} from './shaping.mjs';
 import type {AssetName, Field, HostProps, Ops, PageObject, Quad, TextLine} from './types';
 
@@ -25,8 +27,6 @@ import type {AssetName, Field, HostProps, Ops, PageObject, Quad, TextLine} from 
 type Files = Pick<HostProps, 'readFile' | 'writeFile' | 'readAsset'>;
 type AsyncOps = {[K in keyof Ops]: (args: Parameters<Ops[K]>[0]) => Promise<ReturnType<Ops[K]>>};
 
-export const LOCKED = 'This PDF is locked with a password. Remove the password on the website first, then open it here.';
-const EDIT_LOCKED = 'This PDF is protected, so it can be read here but not changed.';
 /** Marks the invisible words this app added to a page, so they can be replaced. */
 const READ = 'PDFStudioRead';
 /** The phone app edits everything except pictures, which stay part of the page. */
@@ -80,7 +80,7 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
     try {
       return await pdfLib.PDFDocument.load(bytes, {updateMetadata: false});
     } catch (error) {
-      throw Error(/encrypt/i.test(String(error)) ? EDIT_LOCKED : 'This PDF is damaged and cannot be changed.');
+      throw Error(/encrypt/i.test(String(error)) ? PROTECTED : 'This PDF is damaged and cannot be changed.');
     }
   };
 
@@ -131,6 +131,20 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
     canvas.width = Math.max(1, Math.round(width));
     canvas.height = Math.max(1, Math.round(height));
     return canvas;
+  };
+  /** Draws a page as it is shown, about `pixels` wide. The size it returns is in points. */
+  const draw = async (id: string, page: number, pixels: number, base = false) => {
+    const shown = await (await view(id, base)).getPage(page + 1);
+    const {width, height} = shown.getViewport({scale: 1});
+    const viewport = shown.getViewport({scale: Math.min(pixels / width, Math.sqrt(9e6 / (width * height)))});
+    const canvas = canvasOf(viewport.width, viewport.height);
+    const context = canvas.getContext('2d', {alpha: false})!;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    // The print intent draws without waiting for screen refreshes, which a hidden web view never gets.
+    await shown.render({canvas, viewport, intent: 'print'}).promise;
+    shown.cleanup();
+    return {canvas, width, height};
   };
   const picture = async (bytes: Uint8Array, maxSide = 3200) => {
     const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
@@ -214,18 +228,7 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
     },
 
     async render({id, page, width, out, base}) {
-      const shown = await (await view(id, base)).getPage(page + 1);
-      const size = shown.getViewport({scale: 1});
-      const scale = Math.min(width / size.width, Math.sqrt(9e6 / (size.width * size.height)));
-      const viewport = shown.getViewport({scale});
-      const canvas = canvasOf(viewport.width, viewport.height);
-      const context = canvas.getContext('2d', {alpha: false})!;
-      context.fillStyle = '#fff';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      // The print intent draws without waiting for screen refreshes, which a hidden web view never gets.
-      await shown.render({canvas, viewport, intent: 'print'}).promise;
-      shown.cleanup();
-      const {bytes, ...result} = await jpeg(canvas, .88);
+      const {bytes, ...result} = await jpeg((await draw(id, page, width, base)).canvas, .88);
       await writeFile(out, toBase64(bytes));
       return result;
     },
@@ -256,6 +259,47 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
       }
       await save(id, await doc.save({updateFieldAppearances: false}), true);
       return result;
+    },
+
+    async copy({id, out}) { return save(out, await load(id)); },
+
+    async unlock({id, password, out}) {
+      const wasm = await asset('qpdf.wasm'), bytes = await load(id);
+      const access = await accessWith(wasm, bytes, password);
+      if (access === 'none') return access;
+      const open = await decrypt(wasm, bytes, password);
+      if (!open) throw Error('This PDF uses a kind of lock that cannot be opened here.');
+      await save(out, open);
+      return access;
+    },
+
+    async lock({id, password, out}) {
+      const locked = await encrypt(await asset('qpdf.wasm'), await load(id), password);
+      if (!locked) throw Error('This PDF is damaged and cannot be locked.');
+      await writeFile(out, toBase64(locked));
+      return locked.length;
+    },
+
+    /**
+     * Makes a new PDF from pictures of the pages, with the boxes painted over before each picture is taken.
+     * Nothing is copied from the old file, so no words, attachments or earlier versions can stay behind in it.
+     */
+    async redact({id, boxes, out}) {
+      const shown = await view(id);
+      const doc = await pdfLib.PDFDocument.create();
+      for (let index = 0; index < shown.numPages; index++) {
+        const {canvas, width, height} = await draw(id, index, 1700);
+        const context = canvas.getContext('2d')!, scale = canvas.width / width;
+        context.fillStyle = '#000';
+        for (const {box: [x, y, w, h]} of boxes.filter(({page}) => page === index)) {
+          // A little wider than the box, so no edge of a letter shows.
+          const left = Math.floor(x * scale) - 3, top = Math.floor(y * scale) - 3;
+          context.fillRect(left, top, Math.ceil((x + w) * scale) + 3 - left, Math.ceil((y + h) * scale) + 3 - top);
+        }
+        const {bytes} = await jpeg(canvas, .85);
+        doc.addPage([width, height]).drawImage(await doc.embedJpg(bytes), {x: 0, y: 0, width, height});
+      }
+      return save(out, await doc.save());
     },
 
     async plan({sources, plan, out, copy}) {

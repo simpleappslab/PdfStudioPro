@@ -75,7 +75,7 @@ function FilesSheet() {
   return (
     <View style={{gap: 8}}>
       <SheetTitle>Files and scans</SheetTitle>
-      <SwitchRow title="Keep the original" meta="So you can always go back to it" on={settings.keepOriginal} onChange={keepOriginal => changeSettings({keepOriginal})} />
+      <SwitchRow title="Keep earlier versions" meta="So you can go back to them" on={settings.keepOriginal} onChange={keepOriginal => changeSettings({keepOriginal})} />
       <SwitchRow title="Make scans searchable" meta="Reads the words after each scan" on={settings.readScans} onChange={readScans => changeSettings({readScans})} />
       <View style={{padding: 8, gap: 8}}><Txt kind="name">Scan quality</Txt><Segments label="Scan quality" options={[{id: 'high', name: 'High'}, {id: 'small', name: 'Smaller files'}]} value={settings.scanQuality} onChange={scanQuality => changeSettings({scanQuality})} /></View>
       <View style={{padding: 8, gap: 8}}><Txt kind="name">Language in scans</Txt><Languages /></View>
@@ -117,7 +117,7 @@ export function Settings() {
       </Card>
       <Card style={{marginTop: 24}}>
         <Row icon="sign" title="Signing and lock" meta="Signatures, Face ID" end="next" onPress={() => openSheet(<SigningSheet />)} />
-        <Row icon="files" title="Files and scans" meta="Originals, quality, language" end="next" onPress={() => openSheet(<FilesSheet />)} />
+        <Row icon="files" title="Files and scans" meta="Earlier versions, quality, language" end="next" onPress={() => openSheet(<FilesSheet />)} />
         <Row icon="cloud" title="Places to save" meta="Google Drive, iCloud, JioCloud" end="next" onPress={() => openSheet(<PlacesSheet />)} />
         <Row icon="help" title="Help and privacy" meta="On the website" end="out" onPress={() => WebBrowser.openBrowserAsync(SITE)} />
       </Card>

@@ -35,6 +35,12 @@ export type Ops = {
   lines(a: {id: string; page: number}): TextLine[];
   objects(a: {id: string}): PageObject[][];
   setObjects(a: {id: string; page: number; objects: PageObject[]}): PageObject[];
+  copy(a: {id: string; out: string}): number;
+  /** Writes the file without its password, and says what that password allows. */
+  unlock(a: {id: string; password: string; out: string}): 'all' | 'read' | 'none';
+  lock(a: {id: string; password: string; out: string}): number;
+  /** Boxes are in points of the shown page. */
+  redact(a: {id: string; boxes: {page: number; box: Quad}[]; out: string}): number;
   plan(a: {sources: string[]; plan: PlanItem[]; out: string; copy?: boolean}): number;
   photos(a: {images: string[]; out: string}): number;
   stamp(a: {id: string; text: string; color: string; out: string}): number;
@@ -55,7 +61,7 @@ export type OcrOps = {
   read(a: {image: string; language: OcrLanguage}): Word[];
 };
 
-export type AssetName = 'eng' | 'hin' | 'hindi-font' | 'jbig2.wasm' | 'openjpeg.wasm' | 'qcms_bg.wasm';
+export type AssetName = 'eng' | 'hin' | 'hindi-font' | 'qpdf.wasm' | 'jbig2.wasm' | 'openjpeg.wasm' | 'qcms_bg.wasm';
 export type HostProps = {
   /** Goes up by one whenever a job is waiting. */
   tick: number;

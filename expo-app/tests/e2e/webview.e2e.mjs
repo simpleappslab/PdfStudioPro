@@ -4,12 +4,15 @@ import {readdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 
+import {encrypt} from '@wasm-zoo/qpdf';
+
 import {app, launch, receiptPhoto} from './helpers.mjs';
 
 const folder = path.join(app, 'dist/ios/www.bundle');
 const assets = {
   eng: '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz', hin: '@tesseract.js-data/hin/4.0.0_best_int/hin.traineddata.gz',
   'hindi-font': '@expo-google-fonts/noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf',
+  'qpdf.wasm': '@wasm-zoo/qpdf/qpdf-core.wasm',
 };
 const files = new Map();
 const errors = [];
@@ -80,6 +83,49 @@ test('reads a photo of a receipt in English and Hindi', {timeout: 120000}, async
   const [text] = await pdf('text', {id: 'scan'});
   assert.match(text, /The deposit remains with the landlord/);
   assert.match(text, /यह रसीद किराए के भुगतान के लिए/);
+});
+
+test('locks and unlocks a PDF', {timeout: 60000}, async () => {
+  await pdf('sample', {out: 'plain'});
+  await pdf('lock', {id: 'plain', password: 'कुंजी 42', out: 'locked'});
+  await assert.rejects(pdf('info', {id: 'locked'}), /locked with a password/);
+  assert.equal(await pdf('unlock', {id: 'locked', password: 'wrong', out: 'open'}), 'none');
+  assert.equal(files.has('open'), false);
+  assert.equal(await pdf('unlock', {id: 'locked', password: 'कुंजी 42', out: 'open'}), 'all');
+  assert.deepEqual(await pdf('info', {id: 'open'}), await pdf('info', {id: 'plain'}));
+  // A password for reading is not one for changing.
+  const both = await encrypt(Buffer.from(files.get('plain'), 'base64'), {password: 'reader', ownerPassword: 'owner'});
+  files.set('both', Buffer.from(both).toString('base64'));
+  assert.equal(await pdf('unlock', {id: 'both', password: 'reader', out: 'open'}), 'read');
+  assert.equal(await pdf('unlock', {id: 'both', password: 'owner', out: 'open'}), 'all');
+});
+
+test('removes what is blacked out', {timeout: 60000}, async () => {
+  await pdf('sample', {out: 'private'});
+  const {pages} = await pdf('info', {id: 'private'});
+  const [line] = await pdf('lines', {id: 'private', page: 0});
+  const [x, y, w, h] = line.quad;
+  await pdf('redact', {id: 'private', boxes: [{page: 0, box: line.quad}], out: 'public'});
+  assert.deepEqual((await pdf('info', {id: 'public'})).pages, pages);
+  assert.deepEqual(await pdf('text', {id: 'public'}), pages.map(() => ''));
+  // Only pictures are left in the file, and the place is black in them.
+  await pdf('render', {id: 'public', page: 0, width: 800, out: 'public.jpg'});
+  const page = await browser.newPage();
+  const shades = await page.evaluate(async ([jpeg, box, width]) => {
+    const image = new Image();
+    image.src = 'data:image/jpeg;base64,' + jpeg;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), {width: image.width, height: image.height});
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const [x, y, w, h] = box.map(n => Math.round(n * image.width / width));
+    const {data} = context.getImageData(x, y, w, h);
+    let brightest = 0;
+    for (let i = 0; i < data.length; i += 4) brightest = Math.max(brightest, data[i], data[i + 1], data[i + 2]);
+    return brightest;
+  }, [files.get('public.jpg'), [x, y, w, h], pages[0].w]);
+  assert.ok(shades < 24, `the brightest dot under the box is ${shades}`);
+  await page.close();
 });
 
 test('no web view reported an error', () => assert.deepEqual(errors, []));

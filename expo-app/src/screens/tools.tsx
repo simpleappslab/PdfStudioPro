@@ -8,8 +8,10 @@ import {Tap} from '@/components/tap';
 import {Txt} from '@/components/text';
 import {Button, Card, Field, Notice, Row, Segments} from '@/components/ui';
 import {useTheme} from '@/lib/theme';
-import {favourites, groups, tools} from '@/lib/tools';
+import {favourites, groups, tools, type ToolId} from '@/lib/tools';
 
+/** Other words people search for. */
+const also: Partial<Record<ToolId, string>> = {read: 'ocr', redact: 'redact hide erase', password: 'encrypt protect secure'};
 const short: Record<string, string> = {read: 'Read text', arrange: 'Arrange', merge: 'Merge', compress: 'Compress'};
 
 export function Tools() {
@@ -17,7 +19,7 @@ export function Tools() {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<(typeof groups)[number]['id']>('edit');
   const words = query.trim().toLowerCase();
-  const found = tools.filter(tool => words ? `${tool.name} ${tool.meta} ${tool.id === 'read' ? 'ocr' : ''}`.toLowerCase().includes(words) : tool.group === group);
+  const found = tools.filter(tool => words ? `${tool.name} ${tool.meta} ${also[tool.id] ?? ''}`.toLowerCase().includes(words) : tool.group === group);
   return (
     <TabPage title="Tools">
       <Field icon="search" label="Search tools" placeholder="Search tools" value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" />

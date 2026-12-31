@@ -22,12 +22,22 @@ Everything works there without any other account, except signing in and Google D
 
 - `src/app/` holds the routes, `src/screens/` the screens and `src/components/` the shared parts. Colours for the Everyday, Dark and High contrast themes are in `src/lib/theme.ts`.
 - `src/engine/` does the PDF work in two hidden web views ([Expo DOM components](https://docs.expo.dev/guides/dom-components/)), because PDF.js needs a canvas. One opens, draws and edits files. The other reads scans, so pages keep moving meanwhile. `channel.ts` hands them jobs and starts again if the phone closes one.
-- Files stay in the app's own folder (`src/lib/library.ts`). The first version of each PDF is kept so changes can be undone later.
+- Files stay in the app's own folder (`src/lib/library.ts`). Up to 20 versions of each PDF are kept (`src/lib/history.ts`), and **More → Changes** goes back to any of them.
 - Marks are saved as standard PDF annotations with the same private record as the website, so either one can open and change them.
 
 ### Reading text in scans
 
 Tesseract runs on the phone with the English and Hindi data inside the app, so it works offline and nothing is uploaded. The words are added to the PDF as invisible text that other PDF apps can search and copy.
+
+### Passwords
+
+[QPDF](https://github.com/ttomohisa/wasm-zoo) runs in the same web view as the other PDF work, so passwords never leave the phone and are not stored. A PDF that needs a password asks for it when it is added, and the app keeps an open copy. If the password allows reading only, the PDF cannot be changed here, and sharing it sends the file as it came, still locked. **Lock with a password** makes an AES-256 copy to save or send.
+
+`metro.config.js` points at the core file inside that package, which it does not list, so its version is fixed. Run the tests after changing it.
+
+### Blacking out text
+
+The copy is made only from pictures of the pages, with the boxes painted over before each picture is taken. Nothing is copied from the old file, so no words, attachments or earlier versions stay in it.
 
 ### Saving
 

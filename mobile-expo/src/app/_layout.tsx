@@ -12,7 +12,9 @@ export default function RootLayout() {
           headerTintColor: colors.text,
           contentStyle: { backgroundColor: colors.bg },
         }}
-      />
+      >
+        <Stack.Screen name="index" options={{ title: 'PDF Studio Pro' }} />
+      </Stack>
     </>
   );
 }

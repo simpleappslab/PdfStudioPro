@@ -7,23 +7,34 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "io.github.simpleappslab.pdfstudiopro.expo"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#4F3CD0",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "io.github.simpleappslab.pdfstudiopro.expo"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "scheme": "pdfstudiopro",
     "plugins": [
-      "expo-router"
-    ]
+      "expo-router",
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "PDF Studio Pro uses the camera to scan paper into PDFs on this phone.",
+          "photosPermission": "PDF Studio Pro turns the photos you choose into PDFs on this phone.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "backgroundColor": "#17123f"
   }
 }

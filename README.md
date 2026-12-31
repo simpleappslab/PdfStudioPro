@@ -51,6 +51,10 @@ On `main`, the workflow then releases both apps on GitHub and refreshes the land
 
 The `.ipa` has to be signed with an Apple account before an iPhone accepts it, so the landing page tells iPhone visitors to add the website to their Home Screen. Store releases need an Apple Developer account and a Google Play account.
 
+## Phone app
+
+`expo-app/` is a separate phone app made with React Native and Expo, with its own screens. See [its README](expo-app/README.md).
+
 ## Landing page
 
 `ui/welcome.html` (with `welcome.css` and `welcome.js`) presents the app at `/welcome.html`, in the theme chosen in the app. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. `scripts/task-pages.mjs` holds one page for each job people search for (merge, compress, JPG to PDF and so on), and each opens its own tool. Add a job there only when the app really does it. The build also writes `sitemap.xml`. To follow the site in Google Search Console, add it there as the URL prefix `https://simpleappslab.github.io/PdfStudioPro/`, choose the HTML tag method, put the code inside `content="…"` in a repository variable named `GOOGLE_SITE_VERIFICATION`, publish, and then submit `sitemap.xml`.

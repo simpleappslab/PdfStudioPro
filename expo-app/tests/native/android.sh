@@ -44,15 +44,29 @@ grep -q '\.jpg' <<< "$files" || fail 'No page was drawn.'
 adb shell pidof "$app"
 
 # The app lock, with a PIN on the emulator.
-screen() { adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/screen.xml; }
+screen() { adb shell "rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; cat /sdcard/screen.xml 2>/dev/null" || true; }
+# A small picture of the screen, kept in the log.
+picture() { shot "$1"; convert "$out/$1.png" -resize 360 -quality 60 "$out/$1.jpg" && echo "screen $1: $(base64 -w0 "$out/$1.jpg")"; }
 # Words at the start of something on screen.
 seen() { for _ in $(seq 20); do grep -q "=\"$1" <<< "$(screen)" && return; sleep 1; done; return 1; }
-lock_fail() { grep -oE '(text|content-desc)="[^"]+"' <<< "$(screen)" || true; adb logcat -b crash -d | tail -40; fail "$1"; }
+lock_fail() {
+  set +e
+  echo "$1"
+  picture failed
+  grep -oE '(text|content-desc)="[^"]+"' <<< "$(screen)" || true
+  adb logcat -b crash -d | tail -40
+  adb logcat -b events -d | grep -E 'wm_(create|resume|pause|stop|finish|destroy|restart|set_resumed|focused|task)|am_(anr|crash|kill|proc_(start|died))|input_focus' | tail -60
+  adb logcat -d | grep -E 'ActivityTaskManager|ActivityManager|ReactNativeJS|BiometricService|Lens' | tail -60
+  exit 1
+}
 # Taps the middle of the part that has these words.
 tap() {
-  seen "$1" || lock_fail "\"$1\" is not on screen."
-  local box; box=$(sed 's/></>\n</g' <<< "$(screen)" | sed -n "/=\"$1/{p;q;}" | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  local now box
+  for _ in $(seq 20); do now=$(screen); grep -q "=\"$1" <<< "$now" && break; now=; sleep 1; done
+  [ "$now" ] || lock_fail "\"$1\" is not on screen."
+  box=$(sed 's/></>\n</g' <<< "$now" | sed -n "/=\"$1/{p;q;}" | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
   read -r left top right bottom <<< "$box"
+  echo "Tapping $1 at $box in $(grep -o 'package="[^"]*"' <<< "$now" | head -1)"
   adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
 }
 pin() { seen "$1" || lock_fail "The phone did not ask \"$1\"."; sleep 2; adb shell input text 1234; adb shell input keyevent ENTER; }
@@ -69,8 +83,7 @@ saved_lock true
 # The list of open apps, as a small picture in the log: it must not show the pages.
 adb shell input keyevent APP_SWITCH
 sleep 4
-shot 3-open-apps
-convert "$out/3-open-apps.png" -resize 360 -quality 60 "$out/3-open-apps.jpg" && echo "screen 3-open-apps: $(base64 -w0 "$out/3-open-apps.jpg")"
+picture 3-open-apps
 
 # Coming back asks again. "Back" leaves it locked, and nothing underneath can be read.
 adb shell input keyevent HOME

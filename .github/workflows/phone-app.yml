@@ -70,7 +70,8 @@ jobs:
       - name: Build Android app
         if: matrix.platform == 'android'
         working-directory: expo-app/android
-        run: ./gradlew --no-daemon assembleRelease bundleRelease
+        # A pull request is only tried on the emulator, so it skips the parts for other processors and the store file.
+        run: ./gradlew --no-daemon ${{ github.event_name == 'pull_request' && 'assembleRelease -PreactNativeArchitectures=x86_64' || 'assembleRelease bundleRelease' }}
       - name: Enable runner KVM access
         if: matrix.platform == 'android'
         run: sudo chown "$USER" /dev/kvm
@@ -85,7 +86,7 @@ jobs:
           disable-animations: true
           script: expo-app/tests/native/android.sh expo-app/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Lease agreement.pdf" app-evidence
       - uses: actions/upload-artifact@v7
-        if: matrix.platform == 'android'
+        if: matrix.platform == 'android' && github.event_name != 'pull_request'
         with:
           name: phone-app-android
           path: expo-app/android/app/build/outputs/bundle/release/app-release.aab

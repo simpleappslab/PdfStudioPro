@@ -21,18 +21,25 @@ shot 1-files
 for _ in $(seq 60); do adb push "$pdf" '/sdcard/Download/Lease agreement.pdf' && break; sleep 1; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary
 id=$(adb shell "content query --uri content://media/external/file --projection _id --where \"_display_name='Lease agreement.pdf'\"" | sed -n 's/.*_id=\([0-9]*\).*/\1/p' | head -1)
-adb shell am start -W -a android.intent.action.VIEW -t application/pdf -d "content://media/external/file/$id" --grant-read-uri-permission "$app"
-library=/data/data/$app/files/pdf-studio/library.json
-for _ in $(seq 60); do adb shell "cat $library 2>/dev/null" | grep -q '"pages":3' && break; sleep 1; done
+# Android lets no app read a file on root's word, so the file is handed over as the ordinary shell user.
+adb shell su shell am start -W -a android.intent.action.VIEW -t application/pdf -d "content://media/external/file/$id" --grant-read-uri-permission "$app"
+data=/data/data/$app
+for _ in $(seq 60); do adb shell "cat $data/files/pdf-studio/library.json 2>/dev/null" | grep -q '"pages":3' && break; sleep 1; done
 sleep 6
 shot 2-document
-if ! adb shell "cat $library" | tee /dev/stderr | grep -q '"name":"Lease agreement".*"pages":3'; then
-  adb logcat -d -t 400 | grep -iE 'ReactNative|expo|chromium|AndroidRuntime' | tail -80
-  exit 1
-fi
-# The first page was drawn and its picture is in the cache.
-adb shell "ls -R /data/data/$app/cache/pdf-studio/cache" | tee /dev/stderr | grep -q '\.jpg'
-adb shell pidof "$app"
 adb shell uiautomator dump /sdcard/screen.xml
-adb shell cat /sdcard/screen.xml | grep -o 'text="[^"]\+"' | tee /dev/stderr | grep -q 'Page 1 of 3' || { echo 'The PDF is not on screen.'; exit 1; }
+words=$(adb shell cat /sdcard/screen.xml | grep -o 'text="[^"]\+"' || true)
+library=$(adb shell "cat $data/files/pdf-studio/library.json" || true)
+files=$(adb shell "ls -lR $data/cache/pdf-studio" || true)
+printf '%s\n' "On screen: $words" "Library: $library" "Cache: $files"
+fail() {
+  echo "$1"
+  adb logcat -d -t 6000 | grep -iE "ReactNative|expo|chromium|AndroidRuntime|UriGrants|$app" | tail -120 || true
+  exit 1
+}
+grep -q '"name":"Lease agreement".*"pages":3' <<< "$library" || fail 'The PDF was not added.'
+grep -q 'Page 1 of 3' <<< "$words" || fail 'The PDF is not on screen.'
+# Its first page was drawn, and the picture is in the cache.
+grep -q '\.jpg' <<< "$files" || fail 'No page was drawn.'
+adb shell pidof "$app"
 echo 'Android app checks passed.'

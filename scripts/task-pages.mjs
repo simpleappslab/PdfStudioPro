@@ -1,3 +1,5 @@
+import plans from '../ui/plans.config.mjs';
+
 // One page for each job people search for, and the landing page's list of them. Each page opens its own tool
 // and says how that tool really behaves, limits included. Add a job only when the app does it.
 // `tool` is a name from TASKS in ui/home.mjs.
@@ -43,10 +45,10 @@ export const tasks = [
   },
   {
     file: 'pdf-to-word.html', tool: 'word', link: 'PDF to Word', short: 'Get the text into a document.',
-    title: 'PDF to Word, without uploading your file', description: 'Turn the text of a PDF into an editable Word document on your own device. {{PRO_USES}} free uses a day, no account.',
+    title: 'PDF to Word, without uploading your file', description: 'Turn the text of a PDF into an editable Word document on your own device. {{PRO_FREE}}, no account.',
     heading: 'Turn a PDF into a Word document', intro: 'Get the words out of a PDF and into a .docx you can edit in Word, Google Docs or Pages.', button: 'Choose a PDF to convert',
     steps: ['Choose the PDF.', 'Tap PDF to Word.', 'Open the .docx in your usual app.'],
-    facts: ['You get the text as clean paragraphs. Pictures, columns and exact layout are not carried over.', 'This is a Pro tool with {{PRO_USES}} free uses a day, shared with the other Pro tools.', 'A scanned PDF has no text yet. Use Read scanned text first.'],
+    facts: ['You get the text as clean paragraphs. Pictures, columns and exact layout are not carried over.', ...(plans.trialUsesPerDay ? [`This is a Pro tool with ${plans.trialUsesPerDay} free uses a day, shared with the other Pro tools.`] : []), 'A scanned PDF has no text yet. Use Read scanned text first.'],
     questions: [['I only need to fix one line. Do I need Word?', 'No. Edit the PDF directly: tap the line and type. The page keeps its look.'], ['What about tables?', 'PDF to Excel, right beside it, saves tables as a spreadsheet file (CSV).']],
   },
   {

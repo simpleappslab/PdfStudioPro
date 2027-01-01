@@ -5,6 +5,7 @@ import {
 } from './home-core.mjs';
 import {el, icon} from './icons.mjs';
 import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
+import {selling} from './plans.config.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
 import {openSheet, touchRow, shareFiles, canShare, installCard} from './touch.mjs';
@@ -287,7 +288,7 @@ function commands() {
     ready && {label: 'Print', note: 'Paper or PDF printer', icon: 'print', keywords: 'printer paper', run: () => { showHome(false); globalThis.PDFStudioPrint?.(); }},
     {label: 'Go to Home', icon: 'home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     {label: 'Try the sample PDF', icon: 'sample', keywords: 'demo example', run: () => click('#workspace-sample')},
-    {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
+    selling && {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
     ...themeChoices.map(theme => ({label: 'Theme: ' + theme.name, note: theme.note, icon: 'palette', keywords: 'appearance colour color mode', run: () => setTheme(theme.id)})),
   ].filter(Boolean);
 }

@@ -1,5 +1,5 @@
 // PDF Studio Pro: premium tools, plan gating and licence activation.
-import config from './plans.config.mjs';
+import config, {selling} from './plans.config.mjs';
 import {zipSync, strToU8} from './vendor/fflate.mjs';
 import {
   fillTemplate, batesLabel, toPagePoint, displaySize, anchor, cropBox,
@@ -44,7 +44,7 @@ async function restoreLicense() {
 }
 
 function entitled() {
-  return Boolean(license);
+  return !selling || Boolean(license);
 }
 
 /** Run a Pro feature: licensed users always, others while daily free uses remain. */
@@ -262,10 +262,9 @@ function button(label, handler, attributes = {}) {
 function buildPanel() {
   const tools = document.getElementById('document-tools');
   const heading = tools.querySelector('.panel-heading');
-  const badge = el('span', {class: 'pro-badge', text: 'Pro'});
   const panel = el('details', {id: 'pro-tools'},
-    el('summary', {}, 'Pro tools ', badge),
-    el('p', {id: 'pro-plan-note', class: 'pro-note'}),
+    selling ? el('summary', {}, 'Pro tools ', el('span', {class: 'pro-badge', text: 'Pro'})) : el('summary', {text: 'More tools'}),
+    selling ? el('p', {id: 'pro-plan-note', class: 'pro-note'}) : null,
     el('details', {id: 'pro-numbering', class: 'pro-group'},
       el('summary', {text: 'Page numbers, headers and Bates'}),
       el('label', {}, 'Text', el('input', {id: 'pro-hf-text', value: 'Page {page} of {total}', maxlength: '200'})),
@@ -405,7 +404,9 @@ function buildUpgradeButton() {
 }
 
 buildPanel();
-buildDialog();
-buildUpgradeButton();
-renderPlanState();
-void restoreLicense();
+if (selling) {
+  buildDialog();
+  buildUpgradeButton();
+  renderPlanState();
+  void restoreLicense();
+}

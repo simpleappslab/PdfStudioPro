@@ -23,7 +23,7 @@ The engine from note-studio-pro still owns the document, undo and file operation
 - Insert blank page, duplicate page and crop margins
 - PDF to Word (.docx) and PDF to Excel (CSV), all on the device
 
-Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks Pro permanently on that device.
+`trialUsesPerDay` in `ui/plans.config.mjs` is 0 for now: nothing is for sale, so these tools are free without a limit and the **Go Pro** button, prices and Pro labels stay hidden. Set it above 0, with a checkout link for each plan, to give free users that many Pro uses a day. A licence key unlocks Pro permanently on that device.
 
 ## Home, themes and command bar
 

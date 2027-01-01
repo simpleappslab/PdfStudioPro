@@ -50,6 +50,21 @@ for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) test('or
   await context.close();
 });
 
+test('while nothing is for sale, Pro tools work without a limit and no price shows', async () => {
+  const {page, context, errors} = await openApp(browser, site.app, await sample());
+  assert.equal(await page.locator('#pro-upgrade, .pro-badge, #pro-dialog').count(), 0);
+  assert.doesNotMatch(await page.locator('#pro-tools').textContent(), /Pro\b/);
+  for (let use = 1; use <= 5; use++) {
+    await page.evaluate(() => [...document.querySelectorAll('#pro-pages button')].find(button => button.textContent === 'Insert blank').click());
+    await page.waitForFunction(count => !PDFStudioBridge.busy && PDFStudioBridge.viewer.numPages === count, 2 + use);
+  }
+  await page.keyboard.press('Control+k');
+  await page.fill('#command-palette input', 'pro plans');
+  assert.equal(await page.getByRole('option', {name: 'See Pro plans'}).count(), 0);
+  clean(errors);
+  await context.close();
+});
+
 test('unsaved work is offered again after a crash, but not for a tab that is still open', async () => {
   const {page, context, errors} = await openApp(browser, site.app, await sample());
   await tool(page, 'text');

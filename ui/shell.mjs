@@ -2,6 +2,7 @@
 // It arranges the engine's own controls and never edits the PDF itself.
 import {el, icon} from './icons.mjs';
 import {canShare, shareDocument} from './touch.mjs';
+import {selling} from './plans.config.mjs';
 
 const app = document.getElementById('pdf-app');
 const byId = id => document.getElementById(id);
@@ -66,7 +67,7 @@ function renderMenu() {
     ...TOOLS.filter(tool => tool.group === id && (tool.target ? tool.target() : true)).map(tool =>
       el('button', {type: 'button', class: 'tool-row', 'data-tool-entry': tool.id, onclick: event => { lastRow = event.currentTarget; openTool(tool.id); }},
         icon(tool.icon),
-        el('span', {}, el('strong', {}, tool.label, tool.pro ? el('span', {class: 'pro-badge', text: 'Pro'}) : null), el('small', {text: tool.note})),
+        el('span', {}, el('strong', {}, tool.label, tool.pro && selling ? el('span', {class: 'pro-badge', text: 'Pro'}) : null), el('small', {text: tool.note})),
         icon('next', 16))))));
   for (const row of menu.querySelectorAll('.tool-row')) if (row.lastChild.matches('svg')) row.lastChild.classList.add('tool-row-go');
 }

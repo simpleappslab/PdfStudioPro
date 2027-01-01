@@ -65,6 +65,18 @@ nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 h1 { font-size: clamp(42px, 5.6vw, 74px); font-weight: 820; line-height: .99; letter-spacing: -.035em; text-wrap: balance; }
 .hero-copy > p { max-width: 34em; margin-top: 22px; color: var(--hero-soft); font-size: 19px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.drop-hint { display: none; color: var(--hero-soft); font-size: 16px; }
+.button[aria-disabled="true"] { opacity: .72; cursor: progress; }
+.hero-copy > .choose-note { margin-top: 16px; color: var(--hero-text); font-size: 17px; font-weight: 600; }
+.choose-note:empty { display: none; }
+/* Only a mouse can drop a file, so phones get the plain button. */
+@media (hover: hover) and (pointer: fine) {
+  .drop { flex: 1 1 100%; padding: 24px; border: 2px dashed var(--hero-line); border-radius: 16px; background: rgb(255 255 255 / .06); transition: background-color .2s ease-out, border-color .2s ease-out; }
+  .drop-hint { display: inline; }
+}
+[data-drop] .drop { border-color: var(--hero-text); background: rgb(255 255 255 / .18); }
+[data-drop] body::after { content: 'Drop the PDF to open it'; position: fixed; inset: 16px; z-index: 3; display: grid; place-items: center; border: 3px dashed var(--hero-text); border-radius: 24px; background: color-mix(in srgb, var(--hero) 92%, transparent); color: var(--hero-text); font: 780 clamp(28px, 4vw, 48px)/1.1 'Schibsted Grotesk', sans-serif; pointer-events: none; }
 .hero-copy > .hero-sample { font-size: 16px; }
 .hero-sample a { color: var(--hero-text); }
 /* The editor runs off the right edge, as a window larger than the page. */
@@ -176,7 +188,7 @@ footer nav { margin-left: auto; }
   .top nav a { padding-right: 0; }
   .hero-body { padding-top: 20px; }
   .hero-copy > p { font-size: 18px; }
-  .actions .button { flex: 1 1 100%; }
+  .drop, .actions .button { flex: 1 1 100%; }
   .hero-shots { height: 330px; }
   .shot-editor { width: 640px; margin-left: 96px; }
   .shot-phone { top: 34px; width: 190px; }

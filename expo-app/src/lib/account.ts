@@ -38,12 +38,28 @@ function check(error: {message: string; status?: number; code?: string} | null) 
   throw Error(error.message);
 }
 
-let providers: Promise<Record<string, boolean>> | null = null;
+export type Ways = {google: boolean; apple: boolean; email: boolean};
+const ways = createStore<Ways | 'offline' | null>(null);
+/** The ways to sign in that are turned on at the server. Null until it has answered. */
+export const useWays = ways.useValue;
+export async function findWays(): Promise<Ways> {
+  const known = ways.get();
+  if (known && known !== 'offline') return known;
+  ways.set(null);
+  try {
+    const answer = await fetch(`${URL_}/auth/v1/settings`, {headers: {apikey: KEY!}});
+    const {external} = await answer.json();
+    const found = {google: !!external.google, apple: !!external.apple, email: !!external.email};
+    ways.set(found);
+    return found;
+  } catch {
+    ways.set('offline');
+    throw Error('You seem to be offline. Check your connection, then try again.');
+  }
+}
 /** Asks the server first, so a provider that is off gives a clear message and not a broken page. */
 async function checkProvider(name: 'google' | 'apple') {
-  providers ??= fetch(`${URL_}/auth/v1/settings`, {headers: {apikey: KEY!}}).then(async answer => (await answer.json()).external);
-  const on = await providers.catch(() => { providers = null; throw Error('You seem to be offline. Check your connection, then try again.'); });
-  if (!on?.[name]) throw Error(`Signing in with ${name === 'google' ? 'Google' : 'Apple'} is not turned on yet. Use email for now.`);
+  if (!(await findWays())[name]) throw Error(`Signing in with ${name === 'google' ? 'Google' : 'Apple'} is not turned on yet.`);
 }
 
 /** Opens the provider's own page in a safe browser window. Returns false when the person closes it. */

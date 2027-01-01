@@ -51,7 +51,7 @@ The copy is made only from pictures of the pages, with the boxes painted over be
 
 ## Accounts and Google Drive
 
-Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works.
+Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works. The sign in page shows only the ways that are turned on in Supabase, so Google can start alone.
 
 1. Set up Supabase as described there, and run **Deploy cloud backend** again. It adds the `account` function that deletes an account.
 2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pagebrisk://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.

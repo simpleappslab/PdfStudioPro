@@ -77,4 +77,4 @@ These answers fit a release **without** sign in, Google Drive, online storage or
 
 ## Turning on sign in and Google Drive
 
-Follow "Accounts and Google Drive" in `README.md`, then add the repository **variables** `PDFSTUDIO_SUPABASE_URL` and `PDFSTUDIO_SUPABASE_KEY` (the publishable key) in GitHub and build again. Until then the app hides both.
+Follow "Accounts and Google Drive" in `README.md`, then add the repository **variables** `PDFSTUDIO_SUPABASE_URL` and `PDFSTUDIO_SUPABASE_KEY` (the publishable key) in GitHub and build again. Until then the app hides both. Turn on Sign in with Apple before the iPhone app goes to the App Store with Google: Apple asks for it, or a similar private choice, next to other companies' sign in.

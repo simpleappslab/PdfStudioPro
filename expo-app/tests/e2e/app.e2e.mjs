@@ -90,7 +90,7 @@ test('scans a photo, reads it and finds it by its words', {timeout: 120000}, asy
 });
 
 /** Stands in for the account server and for Google. */
-async function accounts() {
+async function accounts(external = {google: true, apple: false, email: true}) {
   const people = {};
   const session = email => {
     const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -101,7 +101,7 @@ async function accounts() {
     const request = route.request(), url = new URL(request.url());
     const reply = (json, status = 200) => route.fulfill({status, json, headers: open});
     if (request.method() === 'OPTIONS') return reply({});
-    if (url.pathname.endsWith('/settings')) return reply({external: {google: true, apple: false}});
+    if (url.pathname.endsWith('/settings')) return external ? reply({external}) : route.abort();
     if (url.pathname.endsWith('/authorize')) {
       const back = new URL(url.searchParams.get('redirect_to'));
       back.searchParams.set('code', 'abc');
@@ -117,6 +117,27 @@ async function accounts() {
     return reply({});
   });
 }
+
+test('shows only the ways to sign in that are on', async () => {
+  await accounts({google: true, apple: false, email: false});
+  await page.goto(site.url + '/account');
+  await button(/^Continue with Google$/).waitFor();
+  assert.equal(await button(/^Continue with Apple$/).count(), 0);
+  assert.equal(await page.getByLabel('Email', {exact: true}).count(), 0);
+  assert.equal(await button(/^Email me a code$/).count(), 0);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT});
+  await button(/^Continue with Google$/).click();
+  await page.getByText('You are signed in').waitFor();
+});
+
+test('says so when the account server cannot be reached', async () => {
+  await accounts(null);
+  await page.goto(site.url + '/account');
+  await page.getByText('You seem to be offline').waitFor();
+  await accounts();
+  await button(/^Try again$/).click();
+  await button(/^Email me a code$/).waitFor();
+});
 
 test('creates an account with an email code', async () => {
   await accounts();

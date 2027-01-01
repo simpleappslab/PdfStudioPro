@@ -50,7 +50,7 @@ const initial = person => el('span', {class: 'account-letter', 'aria-hidden': 't
 const themes = el('div', {class: 'settings-themes', role: 'radiogroup', 'aria-labelledby': 'settings-theme'},
   ...themeChoices.map(theme => el('label', {},
     el('input', {type: 'radio', name: 'settings-theme', value: theme.id, onchange: () => setTheme(theme.id)}),
-    el('span', {class: 'theme-chip', 'data-chip': theme.id}), el('span', {text: theme.name}))));
+    el('span', {class: 'theme-chip', 'data-chip': theme.id}), el('span', {text: theme.id === SYSTEM_THEME ? 'My device' : theme.name}))));
 const accountPlace = el('div', {class: 'settings-account'});
 const filesPlace = el('div', {role: 'group', 'aria-labelledby': 'settings-files'});
 const morePlace = el('div', {class: 'settings-more'});

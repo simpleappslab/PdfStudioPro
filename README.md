@@ -29,7 +29,7 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 
 `ui/home.mjs` (with pure helpers in `ui/home-core.mjs`) adds:
 
-- A **Home** screen: today's greeting, a daily streak, quick actions (Edit, Fill & sign, Photos to PDF, Convert, Compress, Merge, Compare, Batch) and recent files. Recent files are kept in IndexedDB on the device only (files up to 30 MB; larger ones keep just their name).
+- A **Home** screen: today's greeting, a daily streak, quick actions (Edit, Fill & sign, Photos to PDF, Convert, Compress, Merge, Compare, Batch) and recent files. Recent files are kept in IndexedDB on the device only (files up to 30 MB; larger ones keep just their name). On phones the last file sits on the top card, the next two come above the tools, and Open, Scan and Search are in the bottom bar.
 - **Five themes**: Light, Dark, High contrast, Paper and Ocean, plus *Match my device*. Pick one from the theme button in the header, the Home screen or the command bar. Tokens live at the end of `ui/workspace.css`.
 - A **command bar** on Ctrl K / ⌘K that searches every action and theme.
 

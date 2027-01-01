@@ -28,7 +28,7 @@ before(async () => { [site, browser] = await Promise.all([serve(), launch()]); }
 after(async () => { await browser.close(); await site?.close(); });
 
 test('recent files: swipe left removes, press and hold shows choices, a tap opens', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const {page, context, errors} = await openApp(browser, site.app, await sample(), PHONE);
   await openBytes(page, await sample({pages: 3}), 'second.pdf');
   await home(page);
   await page.waitForTimeout(400);
@@ -58,7 +58,7 @@ test('recent files: swipe left removes, press and hold shows choices, a tap open
 });
 
 test('Home lists recent files above the tools and shows nothing twice', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const {page, context, errors} = await openApp(browser, site.app, await sample(), PHONE);
   for (const name of ['two', 'three', 'four', 'five']) await openBytes(page, await sample(), name + '.pdf');
   await home(page);
   await page.waitForFunction(() => document.querySelector('.hero-file')?.textContent === 'five.pdf');
@@ -78,7 +78,7 @@ test('Home lists recent files above the tools and shows nothing twice', async ()
 });
 
 test('back closes one thing at a time and ends on Home', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const {page, context, errors} = await openApp(browser, site.app, await sample(), PHONE);
   const back = () => page.evaluate(() => PDFStudioBack());
   const state = () => page.evaluate(() => { const app = document.querySelector('#pdf-app'); return [app.dataset.panel || '', app.hasAttribute('data-markup'), app.hasAttribute('data-search'), app.hasAttribute('data-home')]; });
   await page.click('#dock-markup');
@@ -102,7 +102,7 @@ test('back closes one thing at a time and ends on Home', async () => {
 });
 
 test('double tap zooms to that spot and back', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const {page, context, errors} = await openApp(browser, site.app, await sample(), PHONE);
   const scale = () => page.evaluate(() => Number(getComputedStyle(document.querySelector('.reader-page')).getPropertyValue('--zoom')));
   const fit = await scale();
   const spot = await at(page, 1, 200, 300);
@@ -125,7 +125,7 @@ test('double tap zooms to that spot and back', async () => {
 });
 
 test('Continue reopens the version saved last', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample(), PHONE);
+  const {page, context, errors} = await openApp(browser, site.app, await sample(), PHONE);
   // Phones without file handles download a copy, as Safari does.
   await page.evaluate(() => { delete window.showSaveFilePicker; });
   await tool(page, 'text');
@@ -148,7 +148,7 @@ test('Continue reopens the version saved last', async () => {
 
 test('iPhone browsers are shown how to add the app, once', async () => {
   const iPhone = {...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'};
-  const {page, context, errors} = await openApp(browser, site.url, null, iPhone);
+  const {page, context, errors} = await openApp(browser, site.app, null, iPhone);
   await page.getByRole('button', {name: 'Add', exact: true}).tap();
   assert.equal(await page.locator('.install-steps li').count(), 3);
   await page.getByRole('button', {name: 'Cancel'}).tap();

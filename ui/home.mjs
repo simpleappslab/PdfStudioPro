@@ -409,7 +409,7 @@ function renderHome() {
   const sections = phone
     ? (hasWaiting() ? [tracker, files, actions] : [files, actions, tracker])
     : (hasWaiting() ? [tracker, actions, files] : [actions, files, tracker]);
-  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: 'welcome.html', text: 'About PDF Studio Pro and its apps'}));
+  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: './', text: 'About PDF Studio Pro and its apps'}));
   home.replaceChildren(el('div', {class: 'home-inner'}, ...[hero, installCard(), ...sections, about].filter(Boolean)));
 }
 

@@ -85,7 +85,7 @@ const site = await serve(), browser = await launch(), bytes = await agreement(),
 const DESKTOP = {viewport: {width: 1280, height: 820}, deviceScaleFactor: 2, serviceWorkers: 'block'};
 const PHONE = {viewport: {width: 390, height: 780}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block'};
 async function shot(file, options, act) {
-  const {page, context} = await openApp(browser, site.url, null, options);
+  const {page, context} = await openApp(browser, site.app, null, options);
   await openBytes(page, bytes, name);
   await page.waitForTimeout(500);
   await act(page);
@@ -101,7 +101,7 @@ await Promise.all([
 ]);
 // The picture shown when someone shares the link: the top of the landing page itself.
 const share = await browser.newPage({viewport: {width: 1200, height: 630}});
-await share.goto(site.url + 'welcome.html');
+await share.goto(site.url);
 await share.waitForTimeout(500);
 await share.screenshot({path: path.join(raw, 'share.png')});
 await browser.close();

@@ -7,7 +7,7 @@ import {tasks, SITE} from '../../scripts/task-pages.mjs';
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser.close(); await site.close(); });
-async function open({theme, ...options} = {}, path = 'welcome.html') {
+async function open({theme, ...options} = {}, path = '') {
   const context = await browser.newContext({serviceWorkers: 'block', ...options});
   if (theme) await context.addInitScript(value => localStorage.setItem('pdfstudio.theme', JSON.stringify(value)), theme);
   const page = await context.newPage(), errors = [];
@@ -18,7 +18,7 @@ async function open({theme, ...options} = {}, path = 'welcome.html') {
 }
 
 test('fits phones, tablets and computers, and all its pictures load', async () => {
-  for (const width of [320, 390, 768, 1440]) for (const path of ['welcome.html', ...tasks.map(task => task.file)]) {
+  for (const width of [320, 390, 768, 1440]) for (const path of ['', ...tasks.map(task => task.file)]) {
     const {page, context, errors} = await open({viewport: {width, height: 800}}, path);
     const state = await page.evaluate(async () => {
       for (const image of document.images) { image.loading = 'eager'; await image.decode(); }
@@ -32,13 +32,13 @@ test('fits phones, tablets and computers, and all its pictures load', async () =
 });
 
 test('every link inside the site leads somewhere', async () => {
-  for (const path of ['welcome.html', ...tasks.map(task => task.file)]) {
+  for (const path of ['', ...tasks.map(task => task.file)]) {
   const {page, context} = await open({}, path);
   const links = await page.evaluate(() => [...document.links].map(link => link.href));
   for (const link of new Set(links.filter(link => link.startsWith(site.url)))) {
     const url = new URL(link);
     assert.equal((await page.request.get(link)).status(), 200, link);
-    if (url.pathname.endsWith(path) && url.hash) assert.equal(await page.locator(url.hash).count(), 1, link);
+    if (url.pathname === new URL(path, site.url).pathname && url.hash) assert.equal(await page.locator(url.hash).count(), 1, link);
   }
   for (const link of links.filter(link => !link.startsWith(site.url))) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
   await context.close();
@@ -60,12 +60,18 @@ test('names the visitor\'s own device first and keeps the theme chosen in the ap
 });
 
 test('the app links here, and the sample link opens the sample', async () => {
-  const {page, context} = await open({}, '');
+  const {page, context} = await open({}, 'app.html');
   await page.click('.home-about a');
-  await page.waitForURL(/welcome\.html/);
+  await page.waitForURL(site.url);
   await page.click('.hero-sample a');
   await page.waitForSelector('.page-canvas');
   assert.equal(await page.evaluate(() => location.hash), '');
+  await context.close();
+});
+
+test('the old address of this page leads here', async () => {
+  const {page, context} = await open({}, 'welcome.html');
+  await page.waitForURL(site.url);
   await context.close();
 });
 

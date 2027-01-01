@@ -68,7 +68,7 @@ h1 { font-size: clamp(42px, 5.6vw, 74px); font-weight: 820; line-height: .99; le
 .drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .drop-hint { display: none; color: var(--hero-soft); font-size: 16px; }
 .button[aria-disabled="true"] { opacity: .72; cursor: progress; }
-.hero-copy > .choose-note { margin-top: 16px; color: var(--hero-text); font-size: 17px; font-weight: 600; }
+.hero-copy > .choose-note { margin-top: 16px; scroll-margin: 120px; color: var(--hero-text); font-size: 17px; font-weight: 600; }
 .choose-note:empty { display: none; }
 /* Only a mouse can drop a file, so phones get the plain button. */
 @media (hover: hover) and (pointer: fine) {

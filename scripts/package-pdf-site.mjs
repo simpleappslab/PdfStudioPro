@@ -366,6 +366,7 @@ window.addEventListener('beforeunload', event => {`],
   // Tell the Home screen which file was opened, for recent files and the streak.
   ['  await replaceDocument(state, file.name, file, handle);\n}',
     "  await replaceDocument(state, file.name, file, handle);\n  " + operationEvent.replace('pdf-operation', 'pdf-opened') + ' { file } }));\n}'],
+  ['The file changed outside PDF Studio.', 'The file changed outside Pagebrisk.'],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));

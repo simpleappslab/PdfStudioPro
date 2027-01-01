@@ -4,14 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Pagebrisk PDF: edit PDFs without uploading them</title>
-  <meta name="description" content="Change text, sign, fill in forms, scan and combine PDFs on your own phone or computer. Free, no account, works offline.">
+  <title>Pagebrisk PDF by BriskScalar – Offline Browser PDF Editor</title>
+  <meta name="description" content="Edit, sign, merge and compress PDFs in your browser. Free, no account and no upload: your files stay on your own phone or computer, even offline.">
+  <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://simpleappslab.github.io/PdfStudioPro/">
   <meta name="theme-color" content="#4338c9">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pagebrisk PDF">
   <meta property="og:url" content="https://simpleappslab.github.io/PdfStudioPro/">
-  <meta property="og:title" content="Edit PDFs without uploading them">
-  <meta property="og:description" content="Change text, sign, fill in forms, scan and combine PDFs on your own phone or computer.">
+  <meta property="og:title" content="Pagebrisk PDF by BriskScalar – Offline Browser PDF Editor">
+  <meta property="og:description" content="Edit, sign, merge and compress PDFs in your browser. Free, no account and no upload: your files stay on your own phone or computer, even offline.">
   <meta property="og:image" content="https://simpleappslab.github.io/PdfStudioPro/assets/welcome/share.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -24,7 +26,7 @@
   <link rel="preload" href="assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <script src="welcome.js"></script>
   <link rel="stylesheet" href="welcome.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Pagebrisk PDF","url":"https://simpleappslab.github.io/PdfStudioPro/","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Change text, sign, fill in forms, scan and combine PDFs on your own phone or computer."}</script>
+  <script type="application/ld+json">{{DATA}}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the page</a>
@@ -76,13 +78,12 @@
           </ol>
           <!--/android-ready-->
           <!--android-waiting-->
-          <p>Install it from Chrome. It gets its own icon, fills the screen and works offline.</p>
+          <p>Chrome adds it as a web app, straight from this site. It gets its own icon, fills the screen and works offline. There is no APK file to download.</p>
           <a class="button primary" href="app.html">Open the editor</a>
           <ol>
             <li>Tap the <strong>⋮</strong> menu in Chrome.</li>
             <li>Tap <strong>Add to Home screen</strong>, then <strong>Install</strong>.</li>
           </ol>
-          <p class="fine">The app to download is on its way.</p>
           <!--/android-waiting-->
         </section>
         <section id="get-iphone" aria-labelledby="iphone-title">
@@ -179,7 +180,12 @@
         <details><summary>Is it really free?</summary><p>Yes, and you do not need an account.{{PRO_ANSWER}}</p></details>
         <details><summary>Does it work without internet?</summary><p>Yes. The website works offline after your first visit. A few large extras, such as reading scanned text, need to be used once online first.</p></details>
         <details><summary>Where are my saved files?</summary><p>In a browser they go to your Downloads. On an iPhone with the app on your Home Screen, you choose the place, such as Files. The Android app keeps them in Documents, in a folder named Pagebrisk PDF.</p></details>
+        <!--android-ready-->
         <details><summary>Why does Android ask before installing?</summary><p>Android asks this for every app that comes from outside the Play Store, and this one isn’t in the Play Store yet. You can take the permission back in Settings once the app is installed.</p></details>
+        <!--/android-ready-->
+        <!--android-waiting-->
+        <details><summary>Is the Android app a download?</summary><p>No. Chrome adds the website to your Home screen as an app. It does not come from an APK file, so Android never asks you to allow unknown apps.</p></details>
+        <!--/android-waiting-->
         <details><summary>Will it change my original file?</summary><p>Not until you save. You can undo any change before that, or save a copy under a new name.</p></details>
       </div>
     </section>
@@ -190,6 +196,7 @@
       <p>Have a PDF to finish?</p>
       <a class="button light" data-choose href="app.html">Choose a PDF</a>
       <nav aria-label="Footer"><a href="#get">Get the app</a>{{LEGAL_LINKS}}</nav>
+      {{MAKER_LINE}}
     </div>
   </footer>
 </body>

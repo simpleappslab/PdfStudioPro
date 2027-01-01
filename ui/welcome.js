@@ -10,16 +10,17 @@
   const device = /Android/.test(agent) ? 'android' : /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'iphone' : 'computer';
   addEventListener('DOMContentLoaded', () => {
     const own = document.getElementById('get-' + device);
-    if (!own) return; // The pages for one job have no list of devices.
-    own.parentElement.prepend(own);
-    document.getElementById('get-link').textContent = {android: 'Get the Android app', iphone: 'Add it to your iPhone', computer: 'Get the app'}[device];
-    chooseHere();
+    if (own) { // Only the front page lists the devices.
+      own.parentElement.prepend(own);
+      document.getElementById('get-link').textContent = {android: 'Get the Android app', iphone: 'Add it to your iPhone', computer: 'Get the app'}[device];
+    }
+    if (document.querySelector('[data-choose]')) chooseHere();
   });
 
-  // A PDF chosen or dropped here opens in the editor. It waits in this browser's own storage while the editor
-  // loads, and home.mjs takes it out again. Without script, the buttons are plain links to the editor.
+  // Files chosen or dropped here open in the editor. They wait in this browser's own storage while the editor
+  // loads, and home.mjs takes them out again. Without script, the buttons are plain links to the editor.
   const ARRIVALS = 'pdfstudio-arrivals';
-  const keep = file => new Promise((resolve, reject) => {
+  const keep = files => new Promise((resolve, reject) => {
     const request = indexedDB.open(ARRIVALS, 1);
     request.onupgradeneeded = () => request.result.createObjectStore('files');
     request.onerror = () => reject(request.error);
@@ -27,9 +28,9 @@
       const db = request.result;
       try {
         // Bytes rather than the File itself: private Safari windows refuse to store a File.
-        const bytes = await file.arrayBuffer();
+        const list = await Promise.all(files.map(async file => ({name: file.name, type: file.type || 'application/pdf', bytes: await file.arrayBuffer()})));
         const transaction = db.transaction('files', 'readwrite');
-        transaction.objectStore('files').put({name: file.name, bytes}, 'file');
+        transaction.objectStore('files').put(list, 'files');
         transaction.oncomplete = () => { db.close(); resolve(); };
         transaction.onerror = transaction.onabort = () => { db.close(); reject(transaction.error); };
       } catch (error) { db.close(); reject(error); }
@@ -40,6 +41,9 @@
     const buttons = [...document.querySelectorAll('[data-choose]')];
     const note = document.getElementById('choose-note');
     const label = buttons[0].textContent;
+    // A page for one job names its tool. Two of them take several files, and one takes photos.
+    const tool = buttons[0].dataset.tool || '', photos = tool === 'images', several = photos || tool === 'merge';
+    const fits = file => photos ? /^image\/(png|jpeg)$/.test(file.type) : file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     let busy = false;
     const show = opening => {
       busy = opening;
@@ -55,24 +59,27 @@
     const link = (href, text) => Object.assign(document.createElement('a'), {href, textContent: text});
     async function openFile(files) {
       if (busy || !files.length) return;
-      const file = files.find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
-      if (!file) {
-        if (files.some(item => item.type.startsWith('image/'))) say('That is a picture. ', link('app.html#tool=images', 'Turn photos into a PDF'), ' instead.');
+      const chosen = files.filter(fits).slice(0, several ? 50 : 1);
+      if (photos && !chosen.length) { say('Choose JPG or PNG photos.'); return; }
+      if (several && chosen.length < files.length) { say(files.length > 50 ? 'That is more than 50 files. Choose fewer.' : photos ? 'Only JPG and PNG photos work here. Leave the others out.' : 'Only PDFs can be merged. Leave the others out.'); return; }
+      if (tool === 'merge' && chosen.length < 2) { say('Choose two or more PDFs together.'); return; }
+      if (!chosen.length) {
+        if (files.some(item => item.type.startsWith('image/'))) say('That is a picture. ', link('jpg-to-pdf', 'Turn photos into a PDF'), ' instead.');
         else say('That file is not a PDF. Choose one that ends in .pdf.');
         return;
       }
       note.replaceChildren();
       show(true);
       try {
-        await keep(file);
-        location.href = 'app.html#file';
+        await keep(chosen);
+        location.href = 'app.html#file' + (tool && '=' + tool);
       } catch {
         show(false);
-        say('Your browser could not pass the file on. ', link('app.html', 'Open the editor'), ' and choose it there.');
+        say('Your browser could not pass the file on. ', link(buttons[0].getAttribute('href'), 'Open the editor'), ' and choose it there.');
       }
     }
 
-    const input = Object.assign(document.createElement('input'), {type: 'file', accept: '.pdf,application/pdf', hidden: true});
+    const input = Object.assign(document.createElement('input'), {type: 'file', accept: photos ? 'image/png,image/jpeg' : '.pdf,application/pdf', multiple: several, hidden: true});
     input.addEventListener('change', () => { void openFile([...input.files]); input.value = ''; });
     document.body.append(input);
     for (const button of buttons) {

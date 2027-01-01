@@ -1,6 +1,6 @@
 # PdfStudioPro
 
-PDF Studio Pro is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit; this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
+Pagebrisk PDF is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit (`engine-version.txt`; change it in a pull request to take a newer engine); this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
 
 ## Editing on the page
 
@@ -23,7 +23,22 @@ The engine from note-studio-pro still owns the document, undo and file operation
 - Insert blank page, duplicate page and crop margins
 - PDF to Word (.docx) and PDF to Excel (CSV), all on the device
 
-Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks Pro permanently on that device.
+`trialUsesPerDay` in `ui/plans.config.mjs` is 0 for now: nothing is for sale, so these tools are free without a limit and the **Go Pro** button, prices and Pro labels stay hidden. Set it above 0, with a checkout link for each plan, to give free users that many Pro uses a day. A licence key unlocks Pro permanently on that device.
+
+## Google Drive
+
+`ui/drive.mjs` saves the open PDF to the person's own Google Drive, and opens one from it. Files go straight between their device and Google, and the app can reach only files it saved itself or that the person picked in Google's file chooser (`drive.file`). The chooser runs in its own window (`ui/drive-pick.html`), so Google's scripts never load next to an open PDF. Saving stays hidden until this is done once:
+
+1. In Google Cloud, create a project, turn on the **Google Drive API** and fill in the consent screen with the scope `.../auth/drive.file`.
+2. Create an OAuth client of type **Web application** with the redirect URL `https://<your site>/drive.html`.
+3. In this repository, add its client id as the variable `PDFSTUDIO_GOOGLE_CLIENT_ID` (**Settings → Secrets and variables → Actions → Variables**) and run **Publish Pagebrisk**. The client secret is not needed, and must not go there.
+
+Opening from Drive needs two more things:
+
+1. In the same Google Cloud project, turn on the **Google Picker API** and create an **API key**. Limit it to the Google Picker API, and to the websites `https://<your site>/*` and `https://docs.google.com/*`.
+2. Add the key as the variable `PDFSTUDIO_GOOGLE_API_KEY` and run **Publish Pagebrisk**. The key is public: every visitor's browser sees it.
+
+The phone app has its own way to do this, in `expo-app/README.md`.
 
 ## Home, themes and command bar
 
@@ -35,7 +50,7 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 
 ## Scanner
 
-`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. Everything happens on the device.
+`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. If the camera was refused or its permission is taken away, the scanner asks again; when the browser no longer shows the question, it lists the steps to turn the camera back on. Everything happens on the device.
 
 ## On phones
 
@@ -43,7 +58,7 @@ Free users get a few Pro uses a day (`trialUsesPerDay`). A licence key unlocks P
 
 `mobile/` wraps the finished site with Capacitor into an Android and an iPhone app:
 
-- `native.js` runs only in the apps. **Save** keeps the file in the phone's Files app (On My iPhone › PDF Studio Pro, or Documents › PDF Studio Pro on Android) and saves over the same copy next time. **Share** and **Print** use the phone's own screens, and the Android Back button and a swipe from the left edge on iPhone go one step back.
+- `native.js` runs only in the apps. **Save** keeps the file in the phone's Files app (On My iPhone › Pagebrisk PDF, or Documents › Pagebrisk PDF on Android) and saves over the same copy next time. **Share** and **Print** use the phone's own screens, and the Android Back button and a swipe from the left edge on iPhone go one step back.
 - `native/` holds the small native parts that receive PDFs from *Open with* and *Share* in other apps. `configure.mjs` puts them, the permissions and the icons into the project that `cap add` makes. The `android/` and `ios/` folders are not committed.
 - `.github/workflows/mobile.yml` builds both apps and tests them on an Android emulator and an iPhone simulator (`tests/app/`). Its artifacts are an Android APK, a simulator app and an unsigned iPhone `.ipa`.
 
@@ -57,15 +72,23 @@ The `.ipa` has to be signed with an Apple account before an iPhone accepts it, s
 
 ## Landing page
 
-`ui/welcome.html` (with `welcome.css` and `welcome.js`) is the front page of the site, in the theme chosen in the app. The app itself is at `/app.html`, and the old `/welcome.html` leads to the front page. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. `scripts/task-pages.mjs` holds one page for each job people search for (merge, compress, JPG to PDF and so on), and each opens its own tool. Add a job there only when the app really does it. The build also writes `sitemap.xml`. To follow the site in Google Search Console, add it there as the URL prefix, which is the site's full address, choose the HTML tag method, put the code inside `content="…"` in a repository variable named `GOOGLE_SITE_VERIFICATION`, publish, and then submit `sitemap.xml`.
+`ui/welcome.html` (with `welcome.css` and `welcome.js`) is the front page of the site, in the theme chosen in the app. The app itself is at `/app.html`, and the old `/welcome.html` leads to the front page. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. `scripts/task-pages.mjs` holds one page for each job people search for (merge, compress, JPG to PDF and so on), and each opens its own tool. Add a job there only when the app really does it. The pages live at clean addresses such as `/edit-pdf`, and a file chosen on one opens in its tool. Change `UPDATED` in that file when the words on the site change: the sitemap shows it as the last change. The build also writes `sitemap.xml` and `robots.txt`, and the data search engines read, with its questions taken from the page itself. To follow the site in Google Search Console, add it there as the URL prefix, which is the site's full address, choose the HTML tag method, put the code inside `content="…"` in a repository variable named `GOOGLE_SITE_VERIFICATION`, publish, and then submit `sitemap.xml`.
 
-The links for search engines and the sitemap use the address set under **Settings › Pages**. After changing the custom domain there, run the **Publish PDF Studio** workflow once. Files and settings are kept by the browser for each address, so they do not move to a new one.
+The links for search engines and the sitemap use the address set under **Settings › Pages**. After changing the custom domain there, run the **Publish Pagebrisk** workflow once. Files and settings are kept by the browser for each address, so they do not move to a new one.
 
 The pictures come from the real app: run `scripts/render-welcome-shots.mjs` after changing how the app looks.
 
 The logo is `ui/assets/pdf-studio-mark.svg`. After changing it, run `node scripts/render-app-icons.cjs` to redraw every site and phone app icon, then the pictures above.
 
 To build locally, package the site first, then in `mobile/`: `npm ci && npm run stage && npx cap add android && node configure.mjs android && npx cap open android` (or `ios` on a Mac).
+
+## Privacy policy and terms
+
+The words are in `ui/legal/privacy.md` and `ui/legal/terms.md`, and `scripts/legal-pages.mjs` turns them into `/privacy.html` and `/terms.html`. They use `ui/legal.config.mjs` and `supportEmail` in `ui/plans.config.mjs`. Without a support address or a date, the build leaves out both pages and the links to them. The name, address and courts are optional while it is free.
+
+Parts between `{{#accounts}}` and `{{/accounts}}` appear only when `PDFSTUDIO_SUPABASE_URL` is set, together with `/delete-account.html`, the page Google Play asks for. On the day you turn accounts on, set that day as `effective` in `ui/legal.config.mjs`. The text names Google and email sign-in, Resend for the codes and a server in Ireland, so check it before choosing another region or email service, or adding Apple sign-in. The build stops if signing requests or Office files are switched on, because the text says that we never receive a PDF.
+
+Update the text, and its date, before changing what the website or the phone app keeps, sends or asks for.
 
 ## Digital ID signing
 

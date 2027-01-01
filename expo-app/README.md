@@ -1,4 +1,4 @@
-# PDF Studio Pro phone app
+# Pagebrisk PDF phone app
 
 A phone app for reading, marking up, signing, scanning and arranging PDFs, made with React Native and Expo. It is separate from the website: it has its own screens, and shares only the PDF logic in `../ui/*-core.mjs`.
 
@@ -23,6 +23,8 @@ Everything works there without any other account, except signing in and Google D
 - `src/app/` holds the routes, `src/screens/` the screens and `src/components/` the shared parts. Colours for the Everyday, Dark and High contrast themes are in `src/lib/theme.ts`.
 - `src/engine/` does the PDF work in two hidden web views ([Expo DOM components](https://docs.expo.dev/guides/dom-components/)), because PDF.js needs a canvas. One opens, draws and edits files. The other reads scans, so pages keep moving meanwhile. `channel.ts` hands them jobs and starts again if the phone closes one.
 - Files stay in the app's own folder (`src/lib/library.ts`). Up to 20 versions of each PDF are kept (`src/lib/history.ts`), and **More → Changes** goes back to any of them.
+- PDFs from other apps arrive through `src/lib/incoming.ts`.
+- Page pictures are kept to save drawing them again, up to about 150 MB. `src/lib/cache.ts` clears old ones at start, and gives memory back when the app leaves the screen.
 - Marks are saved as standard PDF annotations with the same private record as the website, so either one can open and change them.
 
 ### Reading text in scans
@@ -45,19 +47,23 @@ The copy is made only from pictures of the pages, with the boxes painted over be
 
 ## Accounts and Google Drive
 
-Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the sign in screen says that accounts are not connected, and the rest of the app works.
+Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works.
 
 1. Set up Supabase as described there, and run **Deploy cloud backend** again. It adds the `account` function that deletes an account.
-2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pdfstudiopro://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.
+2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pagebrisk://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.
 3. **Google**
    1. In Google Cloud, create a project, turn on the **Google Drive API**, and fill in the consent screen with the scope `.../auth/drive.file`.
    2. Create an OAuth client of type **Web application** with the redirect URL `https://<project ref>.supabase.co/auth/v1/callback`.
    3. Put its id and secret in Supabase → **Authentication → Sign In / Providers → Google**.
 4. **Apple** (needs the paid Apple Developer Program)
-   1. Register the app id `com.simpleappslab.pdfstudiopro.app` with **Sign in with Apple**.
-   2. In Supabase → **Providers → Apple**, add `com.simpleappslab.pdfstudiopro.app` to the client ids, and `host.exp.Exponent` while testing in Expo Go. Remove the second one before release.
+   1. Register the app id `com.simpleappslab.pagebrisk` with **Sign in with Apple**.
+   2. In Supabase → **Providers → Apple**, add `com.simpleappslab.pagebrisk` to the client ids, and `host.exp.Exponent` while testing in Expo Go. Remove the second one before release.
    3. Android also needs a Services ID and a key from Apple in the same place.
 5. Copy `.env.example` to `.env.local`, fill in the project URL and the **publishable** key, and start the app again.
+
+## Release it
+
+See [STORES.md](STORES.md).
 
 ## Check changes
 
@@ -69,4 +75,4 @@ export EXPO_PUBLIC_SUPABASE_URL=https://accounts.test EXPO_PUBLIC_SUPABASE_KEY=p
 npm run export:web && npm run export:ios && npm run e2e
 ```
 
-The browser tests use the exported app at phone size, and run the iPhone web views behind a stand-in for the phone. Sign in and Drive are tested against stand-in servers. The camera, Face ID, the share list and Apple's own sign in window can only be tried on a phone.
+The browser tests use the exported app at phone size, and run the iPhone web views behind a stand-in for the phone. Sign in and Drive are tested against stand-in servers. The camera, Face ID, the share list and Apple's own sign in window can only be tried on a phone. GitHub also builds the real apps and opens a PDF in them (`tests/native/`).

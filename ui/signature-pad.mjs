@@ -1,4 +1,4 @@
-// PDF Studio Pro: make a signature by drawing, typing or uploading a picture. Saved signatures
+// Pagebrisk PDF: make a signature by drawing, typing or uploading a picture. Saved signatures
 // stay on this device and can be reused with one tap.
 import {el, icon, readStore, writeStore} from './dom.mjs';
 

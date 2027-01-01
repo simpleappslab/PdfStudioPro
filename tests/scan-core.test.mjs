@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toGray, otsuThreshold, findDocument, quadArea, quadDrift, flatSize, rectToQuad, warp,
-  applyFilter, pageSize, scanName, scaleQuad,
+  applyFilter, pageSize, scanName, scaleQuad, asksAgain, cameraSteps,
 } from '../ui/scan-core.mjs';
 
 function canvas(width, height, paint) {
@@ -115,4 +115,45 @@ test('page size keeps proportions at A4 width', () => {
 
 test('scan names use the local date and time', () => {
   assert.equal(scanName(new Date(2026, 11, 18, 9, 5)), 'Scan 2026-12-18 09.05.pdf');
+});
+
+/** A 100 by 100 picture of `paper`, with the first `inked` pixels in `ink`. */
+const page = (paper, ink, inked) => ({width: 100, height: 100, data: Uint8ClampedArray.from({length: 40000}, (_, i) => [...(i / 4 < inked ? ink : paper), 255][i % 4])});
+const pixel = ({data}, n) => [...data.slice(n * 4, n * 4 + 3)];
+
+test('cream paper turns white and ink stays dark, however little is written', () => {
+  for (const inked of [0, 50, 2000]) {
+    const image = page([244, 241, 234], [34, 34, 34], inked);
+    applyFilter(image, 'auto');
+    assert.deepEqual(pixel(image, 9999), [255, 255, 255]);
+    if (inked) assert.ok(Math.max(...pixel(image, 0)) < 40);
+  }
+});
+
+test('paper in warm light turns white', () => {
+  const image = page([220, 200, 170], [50, 40, 30], 500);
+  applyFilter(image, 'auto');
+  assert.deepEqual(pixel(image, 9999), [255, 255, 255]);
+});
+
+test('a coloured page keeps its colour', () => {
+  const image = page([40, 90, 200], [10, 10, 10], 500);
+  applyFilter(image, 'auto');
+  const [red, , blue] = pixel(image, 9999);
+  assert.ok(blue - red > 100);
+});
+
+test('a blocked camera gets steps for the browser or phone in use', () => {
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+  const android = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+  const steps = options => cameraSteps(options).join(' ');
+  assert.match(steps({userAgent: iphone}), /Website Settings/);
+  assert.match(steps({userAgent: iphone, installed: true}), /Settings, then Apps, then Safari/);
+  assert.match(steps({userAgent: iphone.replace('Version/26.0', 'CriOS/143.0')}), /Choose Chrome/);
+  assert.match(steps({userAgent: mac, touch: true}), /Website Settings/, 'an iPad says it is a Mac');
+  assert.match(steps({userAgent: mac}), /menu bar/);
+  assert.match(steps({userAgent: android}), /Site controls/);
+  assert.match(steps({userAgent: android, platform: 'android'}), /Pagebrisk PDF, then Permissions/);
+  assert.deepEqual([iphone, mac, android].map(asksAgain), [true, true, false]);
 });

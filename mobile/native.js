@@ -1,4 +1,4 @@
-// The parts of PDF Studio Pro that only a phone app can do: keep files in the phone's own Files app,
+// The parts of Pagebrisk PDF that only a phone app can do: keep files in the phone's own Files app,
 // share and print through the system, open PDFs sent from other apps, and feel right to the touch.
 import { App } from '@capacitor/app';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
@@ -18,8 +18,8 @@ for (const name of ['showSaveFilePicker', 'showOpenFilePicker']) delete globalTh
 
 // ---- Files -------------------------------------------------------------------
 
-const FOLDER = platform === 'android' ? 'PDF Studio Pro/' : '';
-const PLACE = platform === 'android' ? 'Documents › PDF Studio Pro' : 'Files › On My ' + (/iPad/.test(navigator.userAgent) ? 'iPad' : 'iPhone') + ' › PDF Studio Pro';
+const FOLDER = platform === 'android' ? 'Pagebrisk PDF/' : '';
+const PLACE = platform === 'android' ? 'Documents › Pagebrisk PDF' : 'Files › On My ' + (/iPad/.test(navigator.userAgent) ? 'iPad' : 'iPhone') + ' › Pagebrisk PDF';
 
 const base64 = data => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -149,6 +149,6 @@ addEventListener('load', () => {
   void SplashScreen.hide().catch(() => {});
   // Copies made for sharing and printing are not needed after a restart.
   for (const path of ['exports', 'print']) void Filesystem.rmdir({ path, directory: Directory.Cache, recursive: true }).catch(() => {});
-  console.info('PDF Studio ready');
+  console.info('Pagebrisk ready');
 }, { once: true });
-app.addEventListener('pdf-document', () => console.info('PDF Studio opened ' + bridge().viewer.numPages + ' pages'));
+app.addEventListener('pdf-document', () => console.info('Pagebrisk opened ' + bridge().viewer.numPages + ' pages'));

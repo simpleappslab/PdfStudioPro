@@ -1,4 +1,4 @@
-/* PDF Studio design tokens */
+/* Pagebrisk design tokens */
 #pdf-app {
   --brand: #4f46d6;
   --brand-strong: #4035ba;
@@ -341,34 +341,36 @@ body[data-theme="contrast"] #pdf-app a { text-decoration: underline; }
 body[data-theme="contrast"] #pdf-app :is(.pro-badge, .pro-upgrade) { background: var(--brand); color: var(--on-brand); }
 body[data-theme="contrast"] #paper { background-image: none; }
 
-/* ---- Theme menu ---------------------------------------------------------- */
-#theme-menu {
-  position: fixed;
-  z-index: 60;
-  display: grid;
-  gap: 2px;
-  width: 270px;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-}
-#pdf-app #theme-menu button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  text-align: left;
-}
-#pdf-app #theme-menu button:hover, #pdf-app #theme-menu button:focus-visible { background: var(--accent-soft); }
-#theme-menu button[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-#theme-menu strong { display: block; font-size: 14px; }
-#theme-menu small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+/* ---- App settings -------------------------------------------------------- */
+#pdf-app #settings-dialog { width: min(520px, calc(100vw - 32px)); max-height: min(720px, calc(100dvh - 48px)); padding: 0; overflow: hidden; }
+#pdf-app #settings-dialog[open] { display: flex; flex-direction: column; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 24px; }
+.settings-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+#pdf-app .settings-close { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; }
+.settings-body { display: grid; gap: 24px; padding: 8px 24px 24px; overflow-y: auto; }
+.settings-body h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: -.01em; }
+#pdf-app .settings-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--surface); text-align: left; }
+#pdf-app :is(.settings-row, .settings-close):hover { background: var(--accent-soft); }
+.settings-row > svg { flex: none; color: var(--muted); }
+.settings-row > span:not(.account-letter) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.settings-row strong { display: block; font-size: 15px; }
+.settings-row small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; line-height: 1.5; }
+.settings-row .account-letter { width: 40px; height: 40px; font-size: 16px; }
+.settings-more { display: grid; gap: 8px; }
+.settings-themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.settings-themes label { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 64px; padding: 8px 0; border-radius: 12px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; cursor: pointer; transition: background var(--motion), color var(--motion); }
+.settings-themes label:hover { background: var(--accent-soft); }
+.settings-themes label:has(:checked) { color: var(--accent-strong); }
+.settings-themes label:has(:checked) .theme-chip { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-themes label:has(:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+#pdf-app .settings-themes input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.settings-line { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--surface); }
+.settings-line p { flex: 1; margin: 0; color: var(--muted); line-height: 1.5; }
+.settings-line[data-asking] { flex-wrap: wrap; justify-content: flex-end; padding: 16px; }
+.settings-line[data-asking] p { flex: 1 0 100%; }
+#pdf-app .settings-line button { flex: none; min-height: 44px; padding: 0 16px; }
+#pdf-app .settings-line .danger { border-color: var(--error); background: none; color: var(--error); }
+body[data-theme="contrast"] :is(.settings-row, .settings-line) { box-shadow: inset 0 0 0 1px var(--border); }
 .theme-chip {
   flex: none;
   width: 28px;
@@ -453,6 +455,28 @@ body[data-theme="contrast"] #paper { background-image: none; }
   font-weight: 600;
   text-align: center;
 }
+.scan-off:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  overflow: auto;
+  background: #22263a;
+  line-height: 1.5;
+}
+.scan-off > * { flex: none; width: 100%; max-width: 360px; margin-inline: auto; box-sizing: border-box; }
+.scan-off > :first-child { margin-top: auto; }
+.scan-off > :last-child { margin-bottom: auto; }
+.scan-off h2 { margin-block: 0; font-size: 22px; letter-spacing: -.02em; text-align: center; }
+.scan-off p { margin: 0; color: #d5d8ee; text-align: center; }
+.scan-off ol:not([hidden]) { display: grid; gap: 8px; margin: 16px 0 0; padding-left: 24px; }
+#pdf-app #scanner .scan-ask { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: #5749e5; }
+#pdf-app #scanner .scan-off .scan-secondary { justify-content: center; }
+#pdf-app #scanner [data-off] :is(.scan-pill, .scan-modes, .scan-shutter, .scan-photos, .scan-hint) { display: none; }
+#pdf-app #scanner [data-off] .scan-bottom { grid-template-columns: 1fr 1fr; }
+#pdf-app #scanner [data-off] .scan-bottom:has(.scan-done:disabled) { display: none; }
 .scan-flash { animation: scan-flash 260ms ease-out; }
 @keyframes scan-flash { from { box-shadow: inset 0 0 0 200px #ffffffb0; } to { box-shadow: inset 0 0 0 200px #fff0; } }
 .scan-modes, .scan-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
@@ -530,7 +554,7 @@ body[data-theme="contrast"] #paper { background-image: none; }
 .scan-review-actions { display: flex; gap: 10px; }
 #pdf-app #scanner .scan-secondary { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1px solid #ffffff44; border-radius: 14px; background: transparent; }
 #pdf-app #scanner .scan-save { flex: 1; }
-body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { background: #ffe600; color: #000; }
+body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save, .scan-ask) { background: #ffe600; color: #000; }
 @media (prefers-reduced-motion: reduce) { .scan-flash { animation: none; } }
 
 /* ---- Digital ID signing -------------------------------------------------- */
@@ -563,9 +587,22 @@ body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { back
 
 /* ---- Cloud: sign-in, signature requests, tracker, Office to PDF ---------- */
 #pdf-app :is(#account-dialog, #office-dialog) { width: min(480px, calc(100vw - 24px)); padding: 0; }
-#pdf-app #account-dialog .sign-step input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+#pdf-app #account-dialog .google-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; border: 1px solid #747775; border-radius: 12px; background: #fff; color: #1f1f1f; font-weight: 600; }
+#pdf-app #account-dialog .google-button:hover:not(:disabled) { background: #f2f2f2; }
+#pdf-app .account-form { display: flex; flex-direction: column; gap: 8px; }
+#pdf-app .account-form input { min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); font-size: 16px; }
+#pdf-app .account-form button:not(.sign-link) { align-self: stretch; min-height: 48px; }
 #pdf-app #account-code { font-size: 22px; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
-.account-code { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.account-or { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.account-or::before, .account-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.account-card { display: flex; align-items: center; gap: 16px; }
+.account-card div { min-width: 0; overflow-wrap: anywhere; }
+.account-card strong, .account-card div span { display: block; }
+.account-card div span { color: var(--muted); }
+.account-letter { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: 20px; font-weight: 700; }
+#shell-account .account-letter { width: 30px; height: 30px; font-size: 14px; }
+#pdf-app #account-dialog .account-delete { flex: none; margin-right: auto; white-space: nowrap; padding: 0; border: 0; background: none; color: var(--error); }
+#pdf-app #account-dialog .danger { border-color: var(--error); background: none; color: var(--error); }
 .office-progress { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 6px 0 4px; visibility: hidden; }
 #office-dialog[data-busy] .office-progress { visibility: visible; }
 .office-progress span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--accent); animation: office-slide 1.3s ease-in-out infinite; }

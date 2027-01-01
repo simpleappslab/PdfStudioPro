@@ -1,7 +1,10 @@
-// PDF Studio Pro: the frame around the document. Top bar, dock, tool menu and messages.
+// Pagebrisk PDF: the frame around the document. Top bar, dock, tool menu and messages.
 // It arranges the engine's own controls and never edits the PDF itself.
 import {el, icon} from './icons.mjs';
 import {canShare, shareDocument} from './touch.mjs';
+import {openSettings} from './settings.mjs';
+import {drive, driveOpens, saveToDrive, openFromDrive} from './drive.mjs';
+import {selling} from './plans.config.mjs';
 
 const app = document.getElementById('pdf-app');
 const byId = id => document.getElementById(id);
@@ -66,7 +69,7 @@ function renderMenu() {
     ...TOOLS.filter(tool => tool.group === id && (tool.target ? tool.target() : true)).map(tool =>
       el('button', {type: 'button', class: 'tool-row', 'data-tool-entry': tool.id, onclick: event => { lastRow = event.currentTarget; openTool(tool.id); }},
         icon(tool.icon),
-        el('span', {}, el('strong', {}, tool.label, tool.pro ? el('span', {class: 'pro-badge', text: 'Pro'}) : null), el('small', {text: tool.note})),
+        el('span', {}, el('strong', {}, tool.label, tool.pro && selling ? el('span', {class: 'pro-badge', text: 'Pro'}) : null), el('small', {text: tool.note})),
         icon('next', 16))))));
   for (const row of menu.querySelectorAll('.tool-row')) if (row.lastChild.matches('svg')) row.lastChild.classList.add('tool-row-go');
 }
@@ -212,21 +215,24 @@ function save() {
 
 const moreItems = [
   ['open', 'Open another PDF', () => click('#open')],
+  ['open', 'Open from Google Drive', () => openFromDrive(), 'menu-drive-open'],
   ['share', 'Share', () => void shareDocument(), 'menu-share'],
   ['save', 'Save a copy', () => click('[data-op="save-as"]'), 'menu-copy'],
+  ['upload', 'Save to Google Drive', () => void saveToDrive(), 'menu-drive'],
   ['print', 'Print', () => globalThis.PDFStudioPrint?.()],
   ['pages', 'Organize pages', () => globalThis.PDFStudioOrganizer?.open()],
   ['merge', 'Merge PDFs', () => click('#merge')],
   ['compare', 'Compare with another PDF', () => click('[data-op="compare"]')],
   ['batch', 'Process many files', () => click('#open-batch')],
-  ['palette', 'Theme', () => app.dispatchEvent(new CustomEvent('open-theme-menu', {detail: moreButton}))],
+  ['person', 'App settings', () => openSettings()],
   ['keyboard', 'Keyboard shortcuts', () => globalThis.PDFStudioShortcuts?.(), 'menu-shortcuts'],
   ['save', 'Install app', () => void globalThis.PDFStudioInstall?.install(), 'menu-install'],
 ];
 const moreMenu = el('div', {id: 'shell-menu', class: 'shell-popover', role: 'menu', 'aria-label': 'More', hidden: true},
-  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: name === 'menu-install', onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
+  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: ['menu-install', 'menu-drive', 'menu-drive-open'].includes(name), onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
 app.append(moreMenu);
 moreMenu.querySelector('.menu-share').hidden = !canShare();
+void drive.then(on => { moreMenu.querySelector('.menu-drive').hidden = !on; moreMenu.querySelector('.menu-drive-open').hidden = !driveOpens(); });
 // In the phone app, Save already keeps the file on the phone and Share sends a copy anywhere.
 moreMenu.querySelector('.menu-copy').hidden = Boolean(globalThis.PDFStudioNative);
 app.addEventListener('pdf-installable', () => { moreMenu.querySelector('.menu-install').hidden = false; });

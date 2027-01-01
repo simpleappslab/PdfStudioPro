@@ -1,4 +1,4 @@
-// PDF Studio Pro: how the app behaves in the hand. Back, haptics, swipe rows, action sheets and
+// Pagebrisk PDF: how the app behaves in the hand. Back, haptics, swipe rows, action sheets and
 // sharing. Works in the browser, from the Home Screen and inside the Android and iPhone apps, where
 // mobile/native.js supplies globalThis.PDFStudioNative.
 import {el, icon} from './icons.mjs';
@@ -34,8 +34,8 @@ export function goBack() {
     if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close('cancel');
     return true;
   }
-  for (const id of ['shell-menu', 'theme-menu']) if (shown(id)) {
-    byId(id).dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  if (shown('shell-menu')) {
+    byId('shell-menu').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     return true;
   }
   if (shown('compare-workspace')) return click('compare-close');
@@ -208,14 +208,28 @@ export function installCard() {
   const card = el('section', {class: 'install-card', 'aria-label': 'Get the app'},
     el('img', {src: 'assets/icon-192.png', alt: '', width: '48', height: '48'}),
     el('p', {}, el('strong', {text: 'Use it like an app'}), 'Full screen, and it works offline'),
-    el('button', {type: 'button', class: 'primary', onclick: () => { if (prompt) void globalThis.PDFStudioInstall.install().then(() => card.remove()); else showInstallSteps(); }}, prompt ? 'Install' : 'Add'),
+    el('button', {type: 'button', class: 'primary', 'aria-label': prompt ? null : 'How to add it', onclick: () => { if (prompt) void globalThis.PDFStudioInstall.install().then(() => card.remove()); else showInstallSteps(); }}, prompt ? 'Install' : 'How'),
     el('button', {type: 'button', class: 'install-close', 'aria-label': 'Not now', onclick: () => { try { localStorage.setItem(DISMISSED, '1'); } catch { /* private mode */ } card.remove(); }}, icon('close', 16)));
   return card;
 }
 
+// No iPhone browser lets a page add itself to the Home Screen, and the share sheet a page opens with
+// navigator.share leaves that action out. So the card can only point at the browser's own buttons.
+function shareStep() {
+  const agent = navigator.userAgent, strong = text => el('strong', {text});
+  if (!/Safari\//.test(agent)) return ['Open this page in ', strong('Safari'), ' first, then tap ', strong('Share'), ' there.'];
+  if (/CriOS/.test(agent)) return ['Tap ', strong('Share'), ' at the top, in the address bar.'];
+  const safari = /iPhone/.test(agent) && Number(agent.match(/Version\/(\d+)/)?.[1]);
+  if (safari === 26) return ['Tap ', strong('•••'), ' next to the address, then ', strong('Share'), '. If you see Share already, tap that.'];
+  if (safari > 26) return ['Tap the ', strong('page menu'), ' in Safari’s address bar, then ', strong('Share'), '. If you see Share already, tap that.'];
+  return ['Tap ', strong('Share'), ' in your browser. If you do not see it, tap the ••• button first.'];
+}
+
 function showInstallSteps() {
-  openSheet('Add PDF Studio to your Home Screen', [], el('ol', {class: 'install-steps'},
-    el('li', {}, icon('share'), el('span', {}, 'Tap ', el('strong', {text: 'Share'}), ' in your browser. If you do not see it, tap the ••• button first.')),
-    el('li', {}, icon('plus'), el('span', {}, 'Scroll down and tap ', el('strong', {text: 'Add to Home Screen'}), '.')),
-    el('li', {}, icon('home'), el('span', {}, 'Tap ', el('strong', {text: 'Add'}), ', then open PDF Studio from your Home Screen.'))));
+  openSheet('Add Pagebrisk to your Home Screen', [], el('div', {},
+    el('p', {class: 'install-why', text: 'iPhone only lets you add it from the browser’s own menu.'}),
+    el('ol', {class: 'install-steps'},
+      el('li', {}, icon('share'), el('span', {}, ...shareStep())),
+      el('li', {}, icon('plus'), el('span', {}, 'Scroll down and tap ', el('strong', {text: 'Add to Home Screen'}), '. If it is missing, tap Edit Actions at the bottom.')),
+      el('li', {}, icon('home'), el('span', {}, 'Tap ', el('strong', {text: 'Add'}), ', then open Pagebrisk from your Home Screen.')))));
 }

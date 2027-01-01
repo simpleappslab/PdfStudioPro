@@ -1,107 +1,30 @@
-// PDF Studio Pro: themes, the Home screen, recent files and the ⌘K command bar.
+// Pagebrisk PDF: the Home screen, recent files and the ⌘K command bar.
 import {
-  THEMES, SYSTEM_THEME, resolveTheme, isDarkTheme, dayKey, recordActiveDay, visibleStreak,
-  nextMilestone, greeting, formatSize, relativeTime, mergeRecent, recentKey, filterCommands,
+  dayKey, recordActiveDay, visibleStreak, nextMilestone, greeting, formatSize, relativeTime, mergeRecent, recentKey, filterCommands,
 } from './home-core.mjs';
 import {el, icon} from './icons.mjs';
 import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
+import {openSettings, recentFiles, setTheme, themeChoices} from './settings.mjs';
+import {selling} from './plans.config.mjs';
+import {drive, driveReady, driveOpens, saveToDrive, openFromDrive} from './drive.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
 import {openSheet, touchRow, shareFiles, canShare, installCard} from './touch.mjs';
 import {
-  cloudReady, cloudEnabled, openRequest, openOfficeConvert, convertDroppedOffice, trackerSection, onTrackerChange, hasWaiting, OFFICE_ACCEPT,
+  cloudReady, cloud, openRequest, openOfficeConvert, convertDroppedOffice, trackerSection, onTrackerChange, hasWaiting, OFFICE_ACCEPT,
 } from './requests.mjs';
 
 const app = document.getElementById('pdf-app');
 const body = document.querySelector('.pdf-body');
 const emptyState = document.getElementById('empty');
 const compact = matchMedia('(max-width: 900px)');
-const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-const THEME_KEY = 'pdfstudio.theme';
 const STREAK_KEY = 'pdfstudio.streak';
 const RECENT_KEY = 'pdfstudio.recent';
-const ENGINE_THEME_KEY = 'allnote-pdf-theme';
 const MAX_STORED_BYTES = 30 * 1024 * 1024;
 
 const bridge = () => globalThis.PDFStudioBridge;
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
-
-// ---- Themes ---------------------------------------------------------------
-
-const themeButton = document.getElementById('theme');
-let themePreference = read(THEME_KEY) ?? SYSTEM_THEME;
-
-function applyTheme() {
-  const id = resolveTheme(themePreference, prefersDark.matches);
-  const dark = isDarkTheme(id);
-  document.body.dataset.theme = id;
-  document.body.toggleAttribute('data-dark', dark);
-  themeButton.setAttribute('aria-pressed', String(dark));
-  // The phone's status bar takes the colour of the top bar.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#4f46d6');
-  const name = THEMES.find(theme => theme.id === id).name;
-  themeButton.setAttribute('aria-label', 'Theme: ' + name);
-  themeButton.title = 'Theme: ' + name;
-  try { localStorage.setItem(ENGINE_THEME_KEY, dark ? 'dark' : 'light'); } catch { /* private mode */ }
-  for (const item of themeMenu.querySelectorAll('[data-theme-choice]')) {
-    item.setAttribute('aria-checked', String(item.dataset.themeChoice === themePreference));
-  }
-}
-
-function setTheme(preference) {
-  themePreference = preference;
-  write(THEME_KEY, preference);
-  applyTheme();
-}
-
-const themeChoices = [{id: SYSTEM_THEME, name: 'Match my device', note: 'Light or dark, as your device is set'}, ...THEMES];
-const themeMenu = el('div', {id: 'theme-menu', role: 'menu', 'aria-label': 'Theme', hidden: true},
-  ...themeChoices.map(theme => el('button', {
-    type: 'button', role: 'menuitemradio', 'data-theme-choice': theme.id, 'aria-checked': 'false',
-    onclick: () => { setTheme(theme.id); closeThemeMenu(true); },
-  }, el('span', {class: 'theme-chip', 'data-chip': theme.id}), el('span', {}, el('strong', {text: theme.name}), el('small', {text: theme.note})))));
-app.append(themeMenu);
-
-function openThemeMenu(anchor = themeButton) {
-  const box = anchor.getBoundingClientRect();
-  themeMenu.style.top = Math.round(box.bottom + 8) + 'px';
-  themeMenu.style.right = Math.max(8, Math.round(innerWidth - box.right)) + 'px';
-  themeMenu.hidden = false;
-  themeButton.setAttribute('aria-expanded', 'true');
-  (themeMenu.querySelector('[aria-checked="true"]') || themeMenu.querySelector('button')).focus();
-}
-function closeThemeMenu(restoreFocus) {
-  if (themeMenu.hidden) return;
-  themeMenu.hidden = true;
-  themeButton.setAttribute('aria-expanded', 'false');
-  if (restoreFocus) themeButton.focus();
-}
-// It opens a list of themes, so it shows a palette rather than a light/dark switch.
-themeButton.replaceChildren(icon('palette'));
-themeButton.setAttribute('aria-haspopup', 'menu');
-themeButton.setAttribute('aria-expanded', 'false');
-// The engine's own handler only toggles dark mode; the menu replaces it.
-document.addEventListener('click', event => {
-  if (event.target.closest('#theme')) {
-    event.stopImmediatePropagation();
-    event.preventDefault();
-    if (themeMenu.hidden) openThemeMenu(); else closeThemeMenu(false);
-  } else if (!event.target.closest('#theme-menu')) closeThemeMenu(false);
-}, true);
-themeMenu.addEventListener('keydown', event => {
-  const items = [...themeMenu.querySelectorAll('button')];
-  const index = items.indexOf(document.activeElement);
-  if (event.key === 'ArrowDown') items[(index + 1) % items.length].focus();
-  else if (event.key === 'ArrowUp') items[(index - 1 + items.length) % items.length].focus();
-  else if (event.key === 'Escape') closeThemeMenu(true);
-  else return;
-  event.preventDefault();
-  event.stopPropagation();
-});
-prefersDark.addEventListener('change', applyTheme);
-app.addEventListener('open-theme-menu', ({detail}) => openThemeMenu(detail));
-applyTheme();
 
 // ---- Streak ---------------------------------------------------------------
 
@@ -190,6 +113,15 @@ async function forgetFile(entry) {
 let openKey = '';
 const isOpen = entry => Boolean(bridge()?.ready) && recentKey(entry) === openKey;
 
+// The PDF on screen stays listed, because Home is the way back to it.
+recentFiles.count = () => (read(RECENT_KEY) || []).filter(entry => !isOpen(entry)).length;
+recentFiles.clear = async () => {
+  const gone = (read(RECENT_KEY) || []).filter(entry => !isOpen(entry));
+  write(RECENT_KEY, (read(RECENT_KEY) || []).filter(isOpen));
+  renderHome();
+  for (const entry of gone) try { await dropStored(recentKey(entry)); } catch { /* storage unavailable */ }
+};
+
 async function reopen(entry) {
   // Already on screen: go back to it instead of loading it again over unsaved changes.
   if (isOpen(entry)) { showHome(false); return; }
@@ -247,13 +179,15 @@ const ACTIONS = [
     run: withDocument(() => openGroup('sign'))},
   {id: 'certify', label: 'Digital ID',  note: 'Seal with a certificate', icon: 'certify', keywords: 'sign with certificate p12 pfx digital id pades seal',
     run: withDocument(() => openSigning())},
-  {id: 'request', label: 'Get signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'request esign e-signature send others envelope docusign', cloud: true,
+  {id: 'request', label: 'Get signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'request esign e-signature send others envelope docusign', cloud: 'requests',
     run: withDocument(() => openRequest())},
   {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
     run: () => openScanner()},
+  {id: 'drive', label: 'Google Drive', note: 'Open a PDF from your Drive', icon: 'open', keywords: 'open from cloud online', when: driveOpens,
+    run: () => openFromDrive()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
     run: withDocument(() => openTool('convert'))},
-  {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: true,
+  {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: 'office',
     run: () => { showHome(false); void openOfficeConvert(); }},
   {id: 'compress', label: 'Compress', note: 'Smaller for email', icon: 'compress', keywords: 'reduce size optimise optimize',
     run: withDocument(() => openTool('compress'))},
@@ -268,7 +202,7 @@ const joinToolMenu = ids => addTools(ACTIONS.filter(action => ids.includes(actio
   ({id, group: 'sign', label: id === 'certify' ? 'Sign with a digital ID' : 'Get signatures from others', note, icon: glyph, keywords, run})));
 joinToolMenu(['certify']);
 
-const availableActions = () => ACTIONS.filter(action => !action.cloud || cloudEnabled);
+const availableActions = () => ACTIONS.filter(action => (!action.cloud || cloud[action.cloud]) && (!action.when || action.when()));
 
 function commands() {
   const ready = Boolean(bridge()?.ready);
@@ -284,10 +218,12 @@ function commands() {
     {label: 'Process many files', note: 'The same change on up to 30 PDFs', icon: 'batch', keywords: 'bulk batch same change', run: () => { showHome(false); click('#open-batch'); }},
     {label: 'Photos to PDF', note: 'JPG or PNG', icon: 'image', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
     ready && {label: 'Save a copy', note: 'Choose a name or place', icon: 'save', keywords: 'download export save as', run: () => click('[data-op="save-as"]')},
+    ready && driveReady() && {label: 'Save to Google Drive', note: 'In your own Drive', icon: 'upload', keywords: 'cloud backup online google', run: () => void saveToDrive()},
     ready && {label: 'Print', note: 'Paper or PDF printer', icon: 'print', keywords: 'printer paper', run: () => { showHome(false); globalThis.PDFStudioPrint?.(); }},
     {label: 'Go to Home', icon: 'home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     {label: 'Try the sample PDF', icon: 'sample', keywords: 'demo example', run: () => click('#workspace-sample')},
-    {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
+    selling && {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
+    {label: 'App settings', note: 'Theme, account and recent files', icon: 'person', keywords: 'preferences options appearance sign in clear', run: openSettings},
     ...themeChoices.map(theme => ({label: 'Theme: ' + theme.name, note: theme.note, icon: 'palette', keywords: 'appearance colour color mode', run: () => setTheme(theme.id)})),
   ].filter(Boolean);
 }
@@ -409,7 +345,7 @@ function renderHome() {
   const sections = phone
     ? (hasWaiting() ? [tracker, files, actions] : [files, actions, tracker])
     : (hasWaiting() ? [tracker, actions, files] : [actions, files, tracker]);
-  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: './', text: 'About PDF Studio Pro and its apps'}));
+  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: './', text: 'About Pagebrisk PDF and its apps'}));
   home.replaceChildren(el('div', {class: 'home-inner'}, ...[hero, installCard(), ...sections, about].filter(Boolean)));
 }
 
@@ -435,18 +371,18 @@ home.addEventListener('drop', event => {
   const files = [...event.dataTransfer.files];
   const file = files.find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
   const officeTypes = new RegExp('(' + OFFICE_ACCEPT.replace(/\./g, '\\.').replace(/,/g, '|') + ')$', 'i');
-  const office = cloudEnabled && files.find(item => officeTypes.test(item.name));
+  const office = cloud.office && files.find(item => officeTypes.test(item.name));
   if (!file && !office) return;
   event.preventDefault();
   if (file) bridge()?.open(file);
   else void convertDroppedOffice(office);
 });
 onTrackerChange(() => renderHome());
-cloudReady.then(enabled => {
-  if (!enabled) return;
-  joinToolMenu(['request']);
-  renderHome();
+cloudReady.then(() => {
+  if (cloud.requests) joinToolMenu(['request']);
+  if (cloud.requests || cloud.office) renderHome();
 });
+void drive.then(() => { if (driveOpens()) renderHome(); });
 
 app.addEventListener('pdf-opened', ({detail}) => {
   markActive();
@@ -474,20 +410,53 @@ app.addEventListener('pdf-operation', ({detail}) => {
 // The website's pages link here with the sample already open, or with one tool ready. Browsers open the file
 // picker only after a press in the app itself, so a tool waits behind one button that says what comes next.
 const TASKS = {
-  merge: ['Merge PDFs', 'Choose PDFs', () => click('#merge')],
-  images: ['Photos to PDF', 'Choose photos', () => click('#images')],
-  compress: ['Compress a PDF', 'Choose a PDF', withDocument(() => openTool('compress'))],
-  export: ['PDF to JPG', 'Choose a PDF', withDocument(() => openTool('export'))],
-  word: ['PDF to Word', 'Choose a PDF', withDocument(() => openTool('convert'))],
-  edit: ['Edit a PDF', 'Choose a PDF', withDocument(() => openTool('existing'))],
-  sign: ['Sign a PDF', 'Choose a PDF', withDocument(() => openGroup('sign'))],
-  split: ['Split a PDF', 'Choose a PDF', withDocument(() => openTool('organize'))],
+  merge: ['Merge PDFs', 'Choose PDFs'],
+  images: ['Photos to PDF', 'Choose photos'],
+  compress: ['Compress a PDF', 'Choose a PDF', () => openTool('compress')],
+  export: ['PDF to JPG', 'Choose a PDF', () => openTool('export')],
+  word: ['PDF to Word', 'Choose a PDF', () => openTool('convert')],
+  edit: ['Edit a PDF', 'Choose a PDF', () => openTool('existing')],
+  sign: ['Sign a PDF', 'Choose a PDF', () => openGroup('sign')],
+  split: ['Split a PDF', 'Choose a PDF', () => openTool('organize')],
+  redact: ['Redact a PDF', 'Choose a PDF', () => {
+    // Private words can be on any page, so the search starts with all of them instead of the first.
+    document.getElementById('intelligence-scope').value = 'all';
+    openTool('redact');
+  }],
 };
+// #tool=NAME waits for a file, #file brings one from the page before, and #file=NAME brings files for a tool.
 const wanted = location.hash.slice(1);
-const task = TASKS[/^tool=(\w+)$/.exec(wanted)?.[1]];
-if (task || wanted === 'sample') history.replaceState(null, '', location.pathname + location.search);
+const [, arriving, toolName] = /^(tool|file)(?:=(\w+))?$/.exec(wanted) || [];
+const task = Object.hasOwn(TASKS, toolName || '') ? TASKS[toolName] : null;
+const choose = task && (task[2] ? withDocument(task[2]) : () => click('#' + toolName));
+if (task || ['sample', 'file'].includes(wanted)) history.replaceState(null, '', location.pathname + location.search);
 if (wanted === 'sample') click('#workspace-sample');
-if (task) openSheet(task[0], [['open', task[1], task[2]]]);
+if (arriving === 'file') void openArrival();
+else if (task) openSheet(task[0], [['open', task[1], choose]]);
+
+/** Opens what was chosen on the landing page or on a page for one job. welcome.js left it in this browser's storage. */
+async function openArrival() {
+  const NAME = 'pdfstudio-arrivals';
+  const arrival = await new Promise(resolve => {
+    const request = indexedDB.open(NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('files');
+    request.onerror = () => resolve(null);
+    request.onsuccess = () => {
+      const db = request.result;
+      const get = db.transaction('files').objectStore('files').get('files');
+      get.onsuccess = () => { db.close(); resolve(get.result); };
+      get.onerror = () => { db.close(); resolve(null); };
+    };
+  }).catch(() => null);
+  try { indexedDB.deleteDatabase(NAME); } catch { /* storage unavailable */ }
+  const files = (arrival || []).map(({name, type, bytes}) => new File([bytes], name, {type}));
+  if (!files.length) openSheet('Your file did not arrive', [['open', 'Choose it again', choose || choosePdf]]);
+  else if (task && !task[2]) { showHome(false); bridge().combine(toolName, files); }
+  else {
+    pending = task?.[2] || null;
+    await bridge().open(files[0]);
+  }
+}
 document.getElementById('files')?.addEventListener('cancel', () => { pending = null; });
 
 // ---- Command bar ----------------------------------------------------------

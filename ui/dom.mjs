@@ -1,4 +1,4 @@
-// PDF Studio Pro: small DOM helpers shared by the page view, the editor and the organizer.
+// Pagebrisk PDF: small DOM helpers shared by the page view, the editor and the organizer.
 export function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attributes)) {

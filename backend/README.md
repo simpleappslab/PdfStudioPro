@@ -1,16 +1,44 @@
-# PDF Studio Pro cloud backend
+# Pagebrisk PDF cloud backend
 
 Two features need a server: **Request signatures** (send a PDF to other people to sign) and
-**Office to PDF** (Word, Excel, PowerPoint). Everything else in PDF Studio Pro runs on the device.
+**Office to PDF** (Word, Excel, PowerPoint). Everything else in Pagebrisk PDF runs on the device.
 Until the steps below are done, those two features stay hidden and the app works as before.
+
+Both send the PDF to a server, so each also has its own switch, off by default. Setting up Supabase for
+sign-in does not turn them on. Add these GitHub variables with the value `on`, then run both workflows in step 4:
+
+| Variable | Turns on | What happens to the file |
+| --- | --- | --- |
+| `PDFSTUDIO_SIGN_REQUESTS` | Request signatures | Kept in the `envelopes` bucket until the sender deletes their account. Nothing deletes it sooner yet. |
+| `PDFSTUDIO_OFFICE_TO_PDF` | Office to PDF | Passed to Gotenberg and back. Only its size and the time are recorded. |
 
 All services run on free tiers for light use:
 
 | Service | Used for | Free tier (Dec 2026) |
 | --- | --- | --- |
-| Supabase | Sign-in by email code, database, file storage, the functions | 500 MB database, 1 GB files, 500k function calls a month. Pauses after a week with no use. |
-| Resend | Emails to signers and sign-in codes | 3,000 emails a month, 100 a day |
+| Supabase | Sign-in, database, file storage, the functions | 500 MB database, 1 GB files, 500k function calls a month. Pauses after a week with no use. |
+| Resend | Emails to signers, and sign-in codes | 3,000 emails a month, 100 a day |
 | Google Cloud Run | Gotenberg, which turns Office files into PDFs | 180,000 vCPU-seconds and 2 million requests a month. Needs a card on file. |
+
+## Sign in only (what the free version uses)
+
+People can sign in with Google, or with a code sent by email, on the website and in the phone app. This needs Supabase,
+Google and Resend: no tables, functions or GitHub secrets. Supabase keeps the name, email address and sign-in times, and never a PDF.
+
+1. In Google Cloud, create an OAuth client of type **Web application** with the redirect address
+   `https://<ref>.supabase.co/auth/v1/callback`. Paste its id and secret into Supabase under
+   **Authentication → Sign In / Providers → Google**. Nothing else may hold the secret.
+2. On the same page keep **Allow new users to sign up** and, under **Email**, **Confirm email** on. Without the second,
+   anyone could make an account for an address that is not theirs.
+3. Codes reach people only through your own mail service: do steps 1, 2.4 and 2.5 below. Both apps hide the email choice while Email is off in Supabase.
+4. **Authentication → URL Configuration**: Site URL is the published site. Add `<site>/signin.html` and `pagebrisk://**`
+   as redirect URLs, plus `exp://**` only while testing in Expo Go.
+5. **SQL Editor**: run `supabase/migrations/20270101000000_delete_account.sql`, which lets people delete their own account.
+6. Keep **Authentication → Audit Logs → Write audit logs to the database** off, as the privacy policy promises.
+7. Set the GitHub variables `PDFSTUDIO_SUPABASE_URL` and `PDFSTUDIO_SUPABASE_KEY` (the **publishable** key), then run
+   **Publish Pagebrisk**. The privacy policy has to cover accounts first.
+
+The rest of this page is for the two features above.
 
 ## What is here
 
@@ -37,7 +65,7 @@ You will collect a few values and paste them into GitHub. Keep a note open as yo
    DNS records it shows at your domain registrar. Wait until it says Verified.
    Without a verified domain, Resend only delivers to your own address, which is enough to try it.
 3. **API Keys → Create API key** with sending access. Note it as `RESEND_API_KEY`.
-4. Decide the sender, for example `PDF Studio Pro <sign@mail.yourdomain.com>`. Note it as `RESEND_FROM`.
+4. Decide the sender, for example `Pagebrisk PDF <sign@mail.yourdomain.com>`. Note it as `RESEND_FROM`.
 
 ### 2. Supabase (sign-in, database, functions)
 
@@ -51,7 +79,7 @@ You will collect a few values and paste them into GitHub. Keep a note open as yo
    host `smtp.resend.com`, port `465`, username `resend`, password your Resend API key,
    sender email the address from `RESEND_FROM`.
 5. **Authentication → Emails → Templates → Magic link**: set the subject to
-   `Your PDF Studio Pro sign-in code` and paste the body of `supabase/templates/sign-in-code.html`.
+   `Your Pagebrisk PDF sign-in code` and paste the body of `supabase/templates/sign-in-code.html`.
    Do the same for the **Confirm sign up** template, which new people get.
    Both must contain `{{ .Token }}`, which is the 6-digit code people type into the app.
 6. For **Continue with Google** and **Continue with Apple** in the phone app, and for saving to Google Drive,
@@ -94,11 +122,11 @@ Then:
 
 1. **Actions → Deploy cloud backend → Run workflow.** It creates the tables, stores the function
    secrets and deploys the functions. Run it again after any change under `backend/`.
-2. **Actions → Publish PDF Studio → Run workflow** to rebuild the site with the cloud settings.
-   **Request signatures**, **Office to PDF** and **Waiting on others** now appear on Home.
-   Run **Build PDF Studio mobile apps** too for the Android and iOS builds.
+2. **Actions → Publish Pagebrisk → Run workflow** to rebuild the site with the cloud settings.
+   With their switches on, **Request signatures**, **Office to PDF** and **Waiting on others** now appear on Home.
+   Run **Build Pagebrisk mobile apps** too for the Android and iOS builds.
 
-To check: open the site, choose **Request signatures** on a PDF, sign in with the emailed code,
+To check: open the site, choose **Request signatures** on a PDF, sign in,
 add yourself as the signer and send. The email links to `sign.html` on your site.
 
 ## Develop locally

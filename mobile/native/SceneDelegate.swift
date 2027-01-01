@@ -58,7 +58,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 try manager.copyItem(at: source, to: target)
                 copied = true
             } catch {
-                NSLog("PDF Studio could not copy a received file: \(error.localizedDescription)")
+                NSLog("Pagebrisk could not copy a received file: \(error.localizedDescription)")
             }
         }
         return copied ? target : nil
@@ -74,7 +74,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private func runSimulatorTest() {
         let environment = ProcessInfo.processInfo.environment
         if let path = environment["PDFSTUDIO_OPEN"], let copy = Self.receive(URL(fileURLWithPath: path)) {
-            NSLog("PDF Studio test file received")
+            NSLog("Pagebrisk test file received")
             Self.open(copy)
         }
         guard let path = environment["PDFSTUDIO_SCRIPT"], let script = try? String(contentsOfFile: path, encoding: .utf8) else { return }
@@ -90,7 +90,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 return
             }
             webView.evaluateJavaScript(script) { _, error in
-                NSLog("PDF Studio test started: \(error.map { "\($0)" } ?? "ok")")
+                NSLog("Pagebrisk test started: \(error.map { "\($0)" } ?? "ok")")
             }
         }
     }

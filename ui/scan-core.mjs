@@ -1,4 +1,4 @@
-// PDF Studio Pro scanner: pure image maths (no DOM), so it can be unit tested in Node.
+// Pagebrisk PDF scanner: pure image maths (no DOM), so it can be unit tested in Node.
 // Images are {width, height, data} with RGBA bytes, like ImageData.
 
 /** Luma of every pixel, 0-255. */
@@ -187,13 +187,32 @@ export function applyFilter(image, filter) {
     }
     return image;
   }
-  // auto: per-channel stretch between the 2nd and 98th percentile of brightness.
+  return whiten(image, gray);
+}
+
+/**
+ * The Auto look: paper becomes white and ink gets darker. Each colour is measured against the
+ * paper's own, so cream paper or warm light does not turn yellow.
+ */
+function whiten(image, gray) {
+  const {data} = image;
   const sorted = Uint8Array.from(gray).sort();
-  const low = sorted[Math.floor(sorted.length * 0.02)];
-  const high = Math.max(sorted[Math.floor(sorted.length * 0.9)], low + 1);
-  const scale = 255 / (high - low);
+  const bright = Math.max(sorted[Math.floor(sorted.length * 0.8)], 1);
+  const paper = [0, 0, 0];
+  let pixels = 0;
+  for (let p = 0, i = 0; p < gray.length; p++, i += 4) {
+    if (gray[p] < bright) continue;
+    for (let k = 0; k < 3; k++) paper[k] += data[i + k];
+    pixels++;
+  }
+  // A page that is truly coloured, such as a poster, keeps its colour.
+  const strongest = Math.max(...paper) / pixels;
+  const white = paper.map(sum => Math.max(sum / pixels, strongest * 0.75, 1) * 0.97);
+  // A page with little writing has almost no dark part, so its paper must not be taken for ink.
+  const dark = sorted[Math.floor(sorted.length * 0.02)] / bright;
+  const black = dark < 0.7 ? dark : 0.4;
   for (let i = 0; i < data.length; i += 4) {
-    for (let k = 0; k < 3; k++) data[i + k] = (data[i + k] - low) * scale;
+    for (let k = 0; k < 3; k++) data[i + k] = (data[i + k] / white[k] - black) / (1 - black) * 255;
   }
   return image;
 }
@@ -234,4 +253,25 @@ export function scanName(date) {
   const pad = value => String(value).padStart(2, '0');
   return 'Scan ' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
     ' ' + pad(date.getHours()) + '.' + pad(date.getMinutes()) + '.pdf';
+}
+
+/** Safari and every other browser on iPhone. They ask again after a refusal, as long as the person tapped something. */
+export const asksAgain = userAgent => /AppleWebKit/.test(userAgent) && !/Chrome|Android/.test(userAgent);
+
+/** How to turn the camera back on when the browser or phone will no longer ask. */
+export function cameraSteps({userAgent, touch = false, installed = false, platform = ''}) {
+  if (platform === 'android') return ['Open your phone’s Settings, then Apps.', 'Choose Pagebrisk PDF, then Permissions.', 'Set Camera to allow.'];
+  if (platform === 'ios') return ['Open your phone’s Settings, then Apps.', 'Choose Pagebrisk PDF.', 'Turn on Camera.'];
+  const other = ['Open this site’s settings from the address bar or the browser menu.', 'Set Camera to Allow.'];
+  if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touch)) {
+    if (/CriOS/.test(userAgent)) return ['Open your phone’s Settings, then Apps.', 'Choose Chrome.', 'Turn on Camera.'];
+    if (/FxiOS|EdgiOS|OPiOS|OPT\//.test(userAgent)) return ['Open your phone’s Settings, then Apps.', 'Choose this browser.', 'Turn on Camera.'];
+    if (installed) return ['Open your phone’s Settings, then Apps, then Safari.', 'Choose Camera.', 'Choose Ask or Allow.'];
+    return ['Tap the button at the left of the address bar.', 'Choose Website Settings, then Camera.', 'Choose Ask or Allow.'];
+  }
+  if (/Firefox|SamsungBrowser|OPR\//.test(userAgent)) return other;
+  if (/Android/.test(userAgent)) return ['Tap the three dots, then Site controls.', 'Choose Permissions, then Camera.', 'Choose Allow while visiting the site.'];
+  if (/Chrome/.test(userAgent)) return ['Click the icon at the left of the address bar.', 'Turn on Camera.'];
+  if (/Macintosh/.test(userAgent)) return ['In the menu bar, choose Safari, then Settings, then Websites.', 'Choose Camera.', 'Set this site to Ask or Allow.'];
+  return other;
 }

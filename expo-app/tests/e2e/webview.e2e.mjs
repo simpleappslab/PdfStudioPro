@@ -66,6 +66,7 @@ test('draws a page and keeps marks', {timeout: 60000}, async () => {
   const {pages} = await pdf('info', {id: 'sample'});
   assert.equal(pages.length, 2);
   await pdf('render', {id: 'sample', page: 0, width: 800, out: 'page.jpg'});
+  await pdf('rest', {});
   assert.ok(files.get('page.jpg').length > 10000);
   await pdf('setObjects', {id: 'sample', page: 0, objects: [{id: 'a', kind: 'text', color: '#10183a', x: 50, y: 300, w: 200, h: 20, r: 0, text: 'Asha वर्मा', size: 16}]});
   assert.equal((await pdf('objects', {id: 'sample'}))[0][0].text, 'Asha वर्मा');

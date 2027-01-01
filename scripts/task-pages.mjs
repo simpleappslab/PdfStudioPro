@@ -1,3 +1,5 @@
+import plans from '../ui/plans.config.mjs';
+
 // One page for each job people search for, and the landing page's list of them. Each page opens its own tool
 // and says how that tool really behaves, limits included. Add a job only when the app does it.
 // `tool` is a name from TASKS in ui/home.mjs.
@@ -6,6 +8,10 @@
 export const HOME = 'https://simpleappslab.github.io/PdfStudioPro/';
 export const siteAddress = given => given?.trim() ? new URL(given.trim().replace(/^http:/, 'https:').replace(/\/*$/, '/')).href : HOME;
 export const SITE = siteAddress(process.env.PDFSTUDIO_SITE_URL);
+/** Who publishes the app, as search engines and the footers name it. */
+export const MAKER = 'BriskScalar';
+// The day the words on these pages last changed, for the sitemap. Change it together with them.
+const UPDATED = '2027-01-01';
 const APPLE = 'On an iPhone, choose Photo Library or Files when it asks where to look.';
 
 export const tasks = [
@@ -43,10 +49,10 @@ export const tasks = [
   },
   {
     file: 'pdf-to-word.html', tool: 'word', link: 'PDF to Word', short: 'Get the text into a document.',
-    title: 'PDF to Word, without uploading your file', description: 'Turn the text of a PDF into an editable Word document on your own device. {{PRO_USES}} free uses a day, no account.',
+    title: 'PDF to Word, without uploading your file', description: 'Turn the text of a PDF into an editable Word document on your own device. {{PRO_FREE}}, no account.',
     heading: 'Turn a PDF into a Word document', intro: 'Get the words out of a PDF and into a .docx you can edit in Word, Google Docs or Pages.', button: 'Choose a PDF to convert',
     steps: ['Choose the PDF.', 'Tap PDF to Word.', 'Open the .docx in your usual app.'],
-    facts: ['You get the text as clean paragraphs. Pictures, columns and exact layout are not carried over.', 'This is a Pro tool with {{PRO_USES}} free uses a day, shared with the other Pro tools.', 'A scanned PDF has no text yet. Use Read scanned text first.'],
+    facts: ['You get the text as clean paragraphs. Pictures, columns and exact layout are not carried over.', ...(plans.trialUsesPerDay ? [`This is a Pro tool with ${plans.trialUsesPerDay} free uses a day, shared with the other Pro tools.`] : []), 'A scanned PDF has no text yet. Use Read scanned text first.'],
     questions: [['I only need to fix one line. Do I need Word?', 'No. Edit the PDF directly: tap the line and type. The page keeps its look.'], ['What about tables?', 'PDF to Excel, right beside it, saves tables as a spreadsheet file (CSV).']],
   },
   {
@@ -55,11 +61,11 @@ export const tasks = [
     heading: 'Edit the text in a PDF', intro: 'Tap the wrong date, price or name and type the right one. The page keeps its look, and the file stays on your device.', button: 'Choose a PDF to edit',
     steps: ['Choose the PDF.', 'Tap the text you want to change and type.', 'Tap Save.'],
     facts: ['New words use the document’s own font. If that font lacks a letter, the closest match is used.', 'You can also add text, highlights, drawings, shapes, pictures and notes.', 'Undo takes back any change until you close the file.'],
-    questions: [['Why can’t I tap the text in my PDF?', 'It is probably a scan, which is a picture of text. You can cover the old words and write over them with Add text.'], ['Can I black something out for good?', 'Yes. Redact removes the words from the file itself, so they cannot be copied or searched afterwards.']],
+    questions: [['Why can’t I tap the text in my PDF?', 'It is probably a scan, which is a picture of text. You can cover the old words and write over them with Add text.'], ['Can I black something out for good?', 'Yes. Redact makes a copy without the words, so they cannot be copied or searched afterwards.']],
   },
   {
     file: 'sign-pdf.html', tool: 'sign', link: 'Sign a PDF', short: 'Add your signature and send it back.', shot: ['sign', 'A drawn signature on the tenant’s line of a rental agreement.'],
-    title: 'Sign a PDF free, on your phone or computer', description: 'Draw, type or import your signature and place it on a PDF. Fill in the form too. Free, no account, nothing uploaded.',
+    title: 'Sign a PDF free, without uploading it', description: 'Draw, type or import your signature and place it on a PDF. Fill in the form too. Free, no account, nothing uploaded.',
     heading: 'Sign a PDF', intro: 'No printer needed. Draw your name with a finger, put it on the line and send the PDF back.', button: 'Choose a PDF to sign',
     steps: ['Choose the PDF.', 'Tap Add your signature, then draw it, type it or use a picture.', 'Move it onto the line and tap Save.'],
     facts: ['Your signature is kept on your device, ready for next time.', 'Forms can be filled in right on the page.', 'If you have a certificate file (.p12 or .pfx), you can seal the PDF with a digital ID as well.'],
@@ -73,14 +79,44 @@ export const tasks = [
     facts: ['Split makes up to 20 files at a time. Extract has no such limit.', 'Extract and Split leave the open PDF as it is.', 'Prefer to see the pages? Organize lets you pick them by sight.'],
     questions: [['How do I remove one page?', 'Type its number and tap Delete, or select it in Organize. Then save.'], ['Can I split a PDF that has a password?', 'Yes, if you know the password. The app asks for it when you open the file.']],
   },
+  {
+    file: 'redact-pdf.html', tool: 'redact', link: 'Redact a PDF', short: 'Black out private details for good.',
+    title: 'Redact a PDF free, without uploading it', description: 'Black out names, numbers and addresses in a PDF so they are really gone, not just covered. Free, and it happens on your own device.',
+    heading: 'Redact private text in a PDF', intro: 'Hide an account number or an address before you share a file. The words are taken out of the copy you send, and the original never leaves your device.', button: 'Choose a PDF to redact',
+    steps: ['Choose the PDF.', 'Type the words to hide and tap Find text regions, or tap Draw redaction and drag over them.', 'Check every marked area, then tap Export redacted copy.'],
+    facts: ['The copy is rebuilt from pictures of the pages, so nothing is left under the black boxes.', 'Because of that, text in the copy can no longer be selected, and links and form fields stop working.', 'Hidden details such as the author’s name and attached files are left out of the copy too.', 'Detect sensitive text suggests emails, phone numbers and names. It can miss some, so read every page before you share.'],
+    questions: [['Why not just draw a black box over the text?', 'A box only covers the words. Anyone can copy the text from under it, or move the box away. Redacting leaves nothing underneath.'], ['Does it work on a scanned PDF?', 'Yes. Draw over the parts to hide. To search a scan for words, use Recognize scans first.']],
+  },
 ];
 
-const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const breadcrumbs = task => JSON.stringify({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-  {'@type': 'ListItem', position: 1, name: 'PDF Studio Pro', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
+/** The address of a job's page, without .html. GitHub Pages serves edit-pdf.html at /edit-pdf. */
+export const pathOf = task => task.file.replace(/\.html$/, '');
+export const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+// What search engines read about a page. "<" is escaped so that no text can end the script element early.
+const graph = items => JSON.stringify({'@context': 'https://schema.org', '@graph': items}).replace(/</g, '\\u003c');
+const faq = questions => ({'@type': 'FAQPage', mainEntity: questions.map(([name, text]) => ({'@type': 'Question', name, acceptedAnswer: {'@type': 'Answer', text}}))});
+const taskData = task => graph([{'@type': 'BreadcrumbList', itemListElement: [
+  {'@type': 'ListItem', position: 1, name: 'Pagebrisk PDF', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + pathOf(task)}]}, faq(task.questions)]);
+
+/** The front page's data. Its questions are read from the finished page, so both always say the same. */
+export function welcomeData(html, email) {
+  const plain = text => text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim();
+  const questions = [...html.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(([, question, answer]) => [plain(question), plain(answer)]);
+  if (!questions.length) throw Error('The landing page lost its questions.');
+  const publisher = {'@id': SITE + '#publisher'};
+  return graph([
+    {'@type': 'Organization', ...publisher, name: MAKER, url: SITE, logo: SITE + 'assets/icon-512.png', ...(email ? {email} : {})},
+    {'@type': 'WebSite', '@id': SITE + '#website', name: 'Pagebrisk PDF', alternateName: 'Pagebrisk PDF by ' + MAKER, url: SITE, publisher},
+    {'@type': 'SoftwareApplication', '@id': SITE + '#app', name: 'Pagebrisk PDF', url: SITE, image: SITE + 'assets/welcome/share.jpg',
+      description: plain(/<meta name="description" content="([^"]*)"/.exec(html)[1]),
+      applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web, Android, iOS, Windows, macOS, Linux',
+      offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher},
+    faq(questions),
+  ]);
+}
 
 export const taskList = (except = null) => tasks.filter(task => task !== except)
-  .map(task => `<li><a href="${task.file}"><strong>${escape(task.link)}</strong><span>${escape(task.short)}</span></a></li>`).join('\n');
+  .map(task => `<li><a href="${pathOf(task)}"><strong>${escape(task.link)}</strong><span>${escape(task.short)}</span></a></li>`).join('\n');
 
 export const taskPage = task => `<!doctype html>
 <html lang="en">
@@ -88,12 +124,13 @@ export const taskPage = task => `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>${escape(task.title)} | PDF Studio Pro</title>
+  <title>${escape(task.title)} | Pagebrisk PDF</title>
   <meta name="description" content="${escape(task.description)}">
-  <link rel="canonical" href="${SITE + task.file}">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="${SITE + pathOf(task)}">
   <meta name="theme-color" content="#4338c9">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="${SITE + task.file}">
+  <meta property="og:url" content="${SITE + pathOf(task)}">
   <meta property="og:title" content="${escape(task.title)}">
   <meta property="og:description" content="${escape(task.description)}">
   <meta property="og:image" content="${SITE}assets/welcome/share.jpg">
@@ -104,20 +141,26 @@ export const taskPage = task => `<!doctype html>
   <link rel="preload" href="assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <script src="welcome.js"></script>
   <link rel="stylesheet" href="welcome.css">
-  <script type="application/ld+json">${breadcrumbs(task)}</script>
+  <script type="application/ld+json">${taskData(task)}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the page</a>
   <div class="hero">
     <header class="wrap top">
-      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">PDF Studio Pro</a>
+      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">Pagebrisk PDF</a>
       <nav aria-label="Page"><a href="./#get">Get the app</a></nav>
     </header>
     <div class="wrap hero-body task-body">
       <div class="hero-copy">
         <h1>${escape(task.heading)}</h1>
         <p>${escape(task.intro)}</p>
-        <div class="actions"><a class="button light" href="app.html#tool=${task.tool}">${escape(task.button)}</a></div>
+        <div class="actions">
+          <div class="drop">
+            <a class="button light" data-choose data-tool="${task.tool}" href="app.html#tool=${task.tool}">${escape(task.button)}</a>
+            <span class="drop-hint">or drop ${['merge', 'images'].includes(task.tool) ? 'them' : 'it'} anywhere on this page</span>
+          </div>
+        </div>
+        <p class="choose-note" id="choose-note" role="alert"></p>
       </div>
       <ol class="steps">
         ${task.steps.map(step => `<li>${escape(step)}</li>`).join('\n        ')}
@@ -153,12 +196,16 @@ ${taskList(task)}
   <footer>
     <div class="wrap">
       <p>Works on Android, iPhone and computers</p>
-      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a></nav>
+      <nav aria-label="Footer"><a href="./">Home</a><a href="./#get">Get the app</a>{{LEGAL_LINKS}}</nav>
+      {{MAKER_LINE}}
     </div>
   </footer>
 </body>
 </html>
 `;
 
-export const sitemap = () => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-  + ['', 'app.html', ...tasks.map(task => task.file)].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';
+/** Every public page. `more` is the legal pages. The front page comes first and is the most important one. */
+export const sitemap = (more = []) => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  + [['', '1.0'], ...tasks.map(task => [pathOf(task), '0.8']), ['app.html', '0.5'], ...more.map(file => [file, '0.3'])]
+    .map(([address, priority]) => `  <url><loc>${SITE + address}</loc><lastmod>${UPDATED}</lastmod><priority>${priority}</priority></url>\n`).join('') + '</urlset>\n';
+export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;

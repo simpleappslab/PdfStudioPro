@@ -56,8 +56,11 @@ export function settings(env) {
     url, serviceKey, anonKey,
     siteUrl: env.SITE_URL || '',
     resendKey: env.RESEND_API_KEY || '',
-    resendFrom: env.RESEND_FROM || 'PDF Studio Pro <onboarding@resend.dev>',
+    resendFrom: env.RESEND_FROM || 'Pagebrisk PDF <onboarding@resend.dev>',
     resendUrl: env.RESEND_API_URL || 'https://api.resend.com/emails',
+    // Both send a PDF to a server, so each stays off until it is switched on by name.
+    requestsOn: env.SIGN_REQUESTS === 'on',
+    officeOn: env.OFFICE_TO_PDF === 'on',
     envelopesPerDay: Number(env.ENVELOPES_PER_DAY || 10),
     conversionsPerDay: Number(env.CONVERSIONS_PER_DAY || 30),
     gotenbergUrl: (env.GOTENBERG_URL || '').replace(/\/+$/, ''),

@@ -37,9 +37,9 @@ export function TabPage({title, hero, titleAt = 56, children, ...props}: ScrollV
     <Backdrop>
       <ScrollView {...props} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} scrollEventThrottle={32}
         onScroll={event => { const now = event.nativeEvent.contentOffset.y > titleAt; if (now !== scrolled) setScrolled(now); }}
-        contentContainerStyle={{paddingTop: hero ? 0 : insets.top + 16, paddingBottom: insets.bottom + 136, width: '100%', maxWidth: 640, alignSelf: 'center'}}>
+        contentContainerStyle={{paddingTop: hero ? 0 : insets.top + 16, paddingBottom: insets.bottom + 136}}>
         {hero}
-        <View style={{paddingHorizontal: 16}}>
+        <View style={{paddingHorizontal: 16, width: '100%', maxWidth: 640, alignSelf: 'center'}}>
           {!hero && <View style={{minHeight: 48, justifyContent: 'center', paddingLeft: 8, marginBottom: 16}}><Txt kind="title">{title}</Txt></View>}
           {children}
         </View>

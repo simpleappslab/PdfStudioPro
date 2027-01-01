@@ -1,6 +1,24 @@
 // Text drawing for stamps, page numbers and signatures. The PDF standard fonts only cover Western
 // European text, so Hindi and the rupee sign come from the bundled Noto Sans Devanagari font.
 
+const pieces = /[\u0900-\u097f\u200c\u200d]+|[^\u0900-\u097f\u200c\u200d]+/g;
+
+/**
+ * Fontkit picks one script for a whole line, so Hindi after an English word loses its joined letters.
+ * This lays out each script on its own.
+ */
+export const shapeByScript = fontkit => ({
+  create(bytes) {
+    const font = fontkit.create(bytes);
+    const layout = font.layout.bind(font);
+    font.layout = (text, ...rest) => {
+      const runs = (String(text).match(pieces) ?? ['']).map(piece => layout(piece, ...rest));
+      return {glyphs: runs.flatMap(run => run.glyphs), positions: runs.flatMap(run => run.positions)};
+    };
+    return font;
+  },
+});
+
 /**
  * Prepares fonts for the given texts. Throws when a character has no glyph in either font,
  * so a document is never marked with "????".
@@ -12,7 +30,7 @@ export async function textWriter(lib, doc, texts, {fontName = 'Helvetica', loadF
   let fallback = null;
   if (extra.size) {
     const {fontkit, bytes} = await loadFont();
-    doc.registerFontkit(fontkit);
+    doc.registerFontkit(shapeByScript(fontkit));
     fallback = await doc.embedFont(bytes, {subset: true});
     const covered = new Set(fallback.getCharacterSet());
     const missing = [...extra].filter(char => !covered.has(char.codePointAt(0)));

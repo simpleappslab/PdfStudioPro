@@ -1,6 +1,6 @@
-// PDF Studio Pro: document scanner. Camera capture with automatic page detection,
+// Pagebrisk PDF: document scanner. Camera capture with automatic page detection,
 // perspective correction, clean-up filters and multi-page PDF output, all on the device.
-import {toGray, findDocument, scaleQuad, quadDrift, warp, applyFilter, FILTERS, pageSize, scanName} from './scan-core.mjs';
+import {toGray, findDocument, scaleQuad, quadDrift, warp, applyFilter, FILTERS, pageSize, scanName, asksAgain, cameraSteps} from './scan-core.mjs';
 import {buzz} from './touch.mjs';
 
 const app = document.getElementById('pdf-app');
@@ -58,7 +58,15 @@ outline.setAttribute('aria-hidden', 'true');
 const polygon = document.createElementNS(SVG, 'polygon');
 outline.append(polygon);
 const hint = el('p', {class: 'scan-hint', role: 'status', 'aria-live': 'polite'});
-const viewfinder = el('div', {class: 'scan-viewfinder'}, video, outline, hint);
+const offText = el('p');
+const offSteps = el('ol');
+const askButton = el('button', {type: 'button', class: 'scan-ask', onclick: () => startCamera()}, 'Turn on camera');
+const cameraOff = el('div', {class: 'scan-off', role: 'group', 'aria-labelledby': 'scan-off-title', hidden: true},
+  el('h2', {id: 'scan-off-title', text: 'The camera is off'}),
+  el('div', {role: 'status'}, offText, offSteps),
+  askButton,
+  el('button', {type: 'button', class: 'scan-secondary', onclick: () => photosInput.click()}, 'Use photos instead'));
+const viewfinder = el('div', {class: 'scan-viewfinder'}, video, outline, hint, cameraOff);
 
 const autoToggle = el('button', {type: 'button', class: 'scan-pill', 'aria-pressed': 'true', onclick: () => {
   const on = autoToggle.getAttribute('aria-pressed') !== 'true';
@@ -151,6 +159,34 @@ function updateCount() {
 
 // ---- Camera ---------------------------------------------------------------
 
+const permissionState = () => navigator.permissions?.query({name: 'camera'}).then(({state}) => state, () => '') ?? '';
+
+/** Says the camera was refused. `blocked` means asking again shows no question, so the settings have to change first. */
+function showCameraOff(blocked) {
+  const again = blocked && !offSteps.hidden && offSteps.childElementCount > 0;
+  offText.textContent = again ? 'It is still blocked. Follow these steps, then tap Try again.'
+    : blocked ? 'It is blocked, so you can’t be asked here. To turn it on:'
+    : 'Tap Turn on camera, then choose Allow when you are asked.';
+  offSteps.hidden = !blocked;
+  offSteps.replaceChildren(...(blocked ? cameraSteps({
+    userAgent: navigator.userAgent,
+    touch: navigator.maxTouchPoints > 1,
+    installed: matchMedia('(display-mode: standalone)').matches,
+    platform: globalThis.PDFStudioNative?.platform,
+  }) : []).map(text => el('li', {text})));
+  askButton.textContent = blocked ? 'Try again' : 'Turn on camera';
+  torchButton.hidden = true;
+  cameraOff.hidden = false;
+  cameraView.dataset.off = '';
+  askButton.focus();
+}
+
+function hideCameraOff() {
+  cameraOff.hidden = true;
+  delete cameraView.dataset.off;
+}
+
+/** Asks for the camera if it is not allowed yet. Nothing may be awaited before asking: Safari only asks inside a tap. */
 async function startCamera() {
   stopCamera();
   const request = cameraRequest;
@@ -158,6 +194,8 @@ async function startCamera() {
     setHint('This device has no camera access here. Import photos instead.');
     return false;
   }
+  const tapped = navigator.userActivation?.isActive ?? true;
+  const asked = performance.now();
   let granted;
   try {
     granted = await navigator.mediaDevices.getUserMedia({
@@ -165,10 +203,15 @@ async function startCamera() {
       video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1440}},
     });
   } catch (error) {
+    // Nobody answers a question this fast, so a quick refusal means it was never shown.
+    const unasked = tapped && performance.now() - asked < 400;
+    const state = error?.name === 'NotAllowedError' && await permissionState();
     if (request !== cameraRequest) return false;
-    setHint(error?.name === 'NotAllowedError'
-      ? 'Camera access is off. Allow it in your settings, or import photos instead.'
-      : 'No camera found. Import photos instead.');
+    if (error?.name === 'NotAllowedError') showCameraOff(unasked || (state === 'denied' && !asksAgain(navigator.userAgent)));
+    else {
+      hideCameraOff();
+      setHint('No camera found. Import photos instead.');
+    }
     return false;
   }
   if (request !== cameraRequest) { // closed, or moved on to the review, while permission was pending
@@ -177,6 +220,10 @@ async function startCamera() {
   }
   stream = granted;
   track = stream.getVideoTracks()[0];
+  // The browser ends the picture when the permission is taken away. Ask for it again, or say how to turn it on.
+  track.addEventListener('ended', () => { if (request === cameraRequest) void startCamera(); });
+  hideCameraOff();
+  offSteps.replaceChildren();
   video.srcObject = stream;
   await video.play().catch(() => {});
   if (request !== cameraRequest) return false;
@@ -370,6 +417,8 @@ function showReview(note = '') {
 function showCamera() {
   reviewView.hidden = true;
   cameraView.hidden = false;
+  hideCameraOff();
+  offSteps.replaceChildren();
   shutter.focus();
   void startCamera();
 }
@@ -384,7 +433,7 @@ async function savePdf() {
   try {
     const pdf = await studio.lib.PDFDocument.create();
     pdf.setTitle(scanName(new Date()).replace(/\.pdf$/, ''));
-    pdf.setProducer('PDF Studio Pro scanner');
+    pdf.setProducer('Pagebrisk PDF scanner');
     for (const page of pages) {
       const canvas = render(page);
       const image = await pdf.embedJpg(await (await toBlob(canvas)).arrayBuffer());
@@ -432,7 +481,15 @@ function close() {
 
 document.addEventListener('visibilitychange', () => {
   if (!dialog.open || reviewView.hidden === false) return;
-  if (document.hidden) stopCamera(); else void startCamera();
+  if (document.hidden) stopCamera();
+  else if (cameraOff.hidden) void startCamera();
+  else void startIfAllowed();
 });
+
+/** After a refusal, start by itself only once the camera is allowed. Otherwise the person asks with the button. */
+async function startIfAllowed() {
+  if (await permissionState() === 'granted' && dialog.open && !cameraOff.hidden && !cameraView.hidden) void startCamera();
+}
+navigator.permissions?.query({name: 'camera'}).then(status => status.addEventListener('change', startIfAllowed), () => {});
 
 globalThis.PDFStudioScanner = Object.freeze({open: openScanner});

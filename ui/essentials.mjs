@@ -1,4 +1,4 @@
-// PDF Studio Pro: printing, keyboard shortcuts, recovery of unsaved work, and offline use.
+// Pagebrisk PDF: printing, keyboard shortcuts, recovery of unsaved work, and offline use.
 import {el, icon, bridge, isTyping} from './dom.mjs';
 import {setZoom, stepZoom} from './viewer.mjs';
 import {setTool} from './editor.mjs';
@@ -191,7 +191,7 @@ if (!native && 'serviceWorker' in navigator && (location.protocol === 'https:' |
         worker.postMessage('update');
         return;
       }
-      notice('A new version of PDF Studio is ready.', [['Later'], ['Update', () => {
+      notice('A new version of Pagebrisk is ready.', [['Later'], ['Update', () => {
         const go = () => { reload = true; worker.postMessage('update'); };
         if (bridge()?.ready && bridge().dirty) bridge().status('Save your document first, then reload to update.'); else go();
       }, true]]);

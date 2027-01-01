@@ -1,10 +1,8 @@
-name: Publish PDF Studio
+name: Publish Pagebrisk
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '17 3 * * *'
 permissions:
   contents: read
   pages: write
@@ -22,10 +20,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The engine is built from one reviewed commit. To update it, change engine-version.txt in a pull request.
+      - name: Read the engine version
+        id: engine
+        run: |
+          commit=$(grep -xE '[0-9a-f]{40}' engine-version.txt)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: simpleappslab/note-studio-pro
-          ref: main
+          ref: ${{ steps.engine.outputs.commit }}
           path: source
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -39,7 +43,7 @@ jobs:
           npm test
       - uses: actions/configure-pages@v5
         id: pages
-      - name: Build standalone PDF Studio
+      - name: Build standalone Pagebrisk
         working-directory: source
         env:
           # The address set under Settings > Pages, a custom domain included.
@@ -47,6 +51,11 @@ jobs:
           # Optional: turn on signature requests and Office to PDF (see backend/README.md).
           PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
           PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
+          PDFSTUDIO_SIGN_REQUESTS: ${{ vars.PDFSTUDIO_SIGN_REQUESTS }}
+          PDFSTUDIO_OFFICE_TO_PDF: ${{ vars.PDFSTUDIO_OFFICE_TO_PDF }}
+          # Optional: turns on Save to Google Drive (see README).
+          PDFSTUDIO_GOOGLE_CLIENT_ID: ${{ vars.PDFSTUDIO_GOOGLE_CLIENT_ID }}
+          PDFSTUDIO_GOOGLE_API_KEY: ${{ vars.PDFSTUDIO_GOOGLE_API_KEY }}
           # Optional: proves to Google Search Console who owns the site (see README).
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           GH_TOKEN: ${{ github.token }}

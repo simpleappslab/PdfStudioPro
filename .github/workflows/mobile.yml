@@ -1,10 +1,10 @@
-name: Build PDF Studio mobile apps
+name: Build Pagebrisk mobile apps
 on:
   push:
     branches: [main]
-    paths: ['mobile/**', 'ui/**', 'scripts/**', 'tests/app/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', 'ui/**', 'scripts/**', 'engine-version.txt', 'tests/app/**', '.github/workflows/mobile.yml']
   pull_request:
-    paths: ['mobile/**', 'ui/**', 'scripts/**', 'tests/app/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', 'ui/**', 'scripts/**', 'engine-version.txt', 'tests/app/**', '.github/workflows/mobile.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,11 +27,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The engine is built from one reviewed commit. To update it, change engine-version.txt in a pull request.
+      - name: Read the engine version
+        id: engine
+        run: |
+          commit=$(grep -xE '[0-9a-f]{40}' engine-version.txt)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       # The same engine as the website, so the apps and the site never differ.
       - uses: actions/checkout@v7
         with:
           repository: simpleappslab/note-studio-pro
-          ref: main
+          ref: ${{ steps.engine.outputs.commit }}
           path: source
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -49,6 +55,8 @@ jobs:
           # Optional: turn on signature requests and Office to PDF (see backend/README.md).
           PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
           PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
+          PDFSTUDIO_SIGN_REQUESTS: ${{ vars.PDFSTUDIO_SIGN_REQUESTS }}
+          PDFSTUDIO_OFFICE_TO_PDF: ${{ vars.PDFSTUDIO_OFFICE_TO_PDF }}
         run: |
           npm ci
           npm run build:pdf
@@ -73,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: matrix.platform == 'android'
         with:
-          name: PDF-Studio-Pro-Android
+          name: Pagebrisk-PDF-Android
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       # What people download. The publish job signs it, so the signing key never meets the build's packages.
@@ -108,12 +116,12 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO -quiet build
           app=ios-build/Build/Products/Release-iphonesimulator/App.app
           test -f "$app/public/index.html"
-          ditto -c -k --keepParent "$app" PDF-Studio-Pro-iOS-Simulator.zip
+          ditto -c -k --keepParent "$app" Pagebrisk-PDF-iOS-Simulator.zip
       - uses: actions/upload-artifact@v7
         if: matrix.platform == 'ios'
         with:
-          name: PDF-Studio-Pro-iOS-Simulator
-          path: mobile/PDF-Studio-Pro-iOS-Simulator.zip
+          name: Pagebrisk-PDF-iOS-Simulator
+          path: mobile/Pagebrisk-PDF-iOS-Simulator.zip
           if-no-files-found: error
       - name: Test the app on an iPhone simulator
         if: matrix.platform == 'ios'
@@ -125,12 +133,12 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO -quiet build
           mkdir -p Payload
           cp -R ios-build/Build/Products/Release-iphoneos/App.app Payload/
-          ditto -c -k --keepParent Payload PDF-Studio-Pro-unsigned.ipa
+          ditto -c -k --keepParent Payload Pagebrisk-PDF-unsigned.ipa
       - uses: actions/upload-artifact@v7
         if: matrix.platform == 'ios'
         with:
-          name: PDF-Studio-Pro-iPhone-unsigned
-          path: mobile/PDF-Studio-Pro-unsigned.ipa
+          name: Pagebrisk-PDF-iPhone-unsigned
+          path: mobile/Pagebrisk-PDF-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
@@ -157,7 +165,7 @@ jobs:
           name: android-release-unsigned
       - uses: actions/download-artifact@v7
         with:
-          name: PDF-Studio-Pro-iPhone-unsigned
+          name: Pagebrisk-PDF-iPhone-unsigned
       - name: Sign, release and refresh the landing page
         env:
           SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
@@ -171,9 +179,9 @@ jobs:
           key=$(mktemp)
           trap 'rm -f "$key"' EXIT
           printf %s "$SIGNING_KEY" | base64 -di > "$key"
-          mobile/sign-apk.sh app-release-unsigned.apk PDF-Studio-Pro.apk "$key"
+          mobile/sign-apk.sh app-release-unsigned.apk Pagebrisk-PDF.apk "$key"
           version=$(jq -r .version mobile/package.json)
-          gh release create "apps-$version-$GITHUB_RUN_NUMBER" PDF-Studio-Pro.apk PDF-Studio-Pro-unsigned.ipa \
-            --target "$GITHUB_SHA" --latest --title "PDF Studio Pro $version for phones (build $GITHUB_RUN_NUMBER)" \
-            --notes "**Android:** download PDF-Studio-Pro.apk and open it. **iPhone:** the .ipa is unsigned and needs a tool such as AltStore or Sideloadly; most people should add the website to their Home Screen instead."
+          gh release create "apps-$version-$GITHUB_RUN_NUMBER" Pagebrisk-PDF.apk Pagebrisk-PDF-unsigned.ipa \
+            --target "$GITHUB_SHA" --latest --title "Pagebrisk PDF $version for phones (build $GITHUB_RUN_NUMBER)" \
+            --notes "**Android:** download Pagebrisk-PDF.apk and open it. **iPhone:** the .ipa is unsigned and needs a tool such as AltStore or Sideloadly; most people should add the website to their Home Screen instead."
           gh workflow run pages.yml --ref main

@@ -22,6 +22,22 @@ async function finger(page, from, to = from, {steps = 8, hold = 0} = {}) {
 }
 const middle = async locator => { await locator.scrollIntoViewIfNeeded(); const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
 
+/** Stands in for the browser's camera question. `camera.answer` is what the person, or a block, says. */
+const fakeCamera = () => {
+  const camera = globalThis.camera = {answer: 'refuse', state: 'prompt', asked: 0};
+  const status = Object.defineProperty(new EventTarget(), 'state', {get: () => camera.state});
+  camera.change = state => { camera.state = state; status.dispatchEvent(new Event('change')); };
+  navigator.permissions.query = async () => status;
+  navigator.mediaDevices.getUserMedia = async () => {
+    camera.asked++;
+    if (camera.answer === 'refuse') await new Promise(resolve => setTimeout(resolve, 600));
+    if (camera.answer !== 'allow') throw new DOMException('Permission denied', 'NotAllowedError');
+    const canvas = document.createElement('canvas');
+    canvas.getContext('2d').fillRect(0, 0, 300, 150);
+    return camera.stream = canvas.captureStream(5);
+  };
+};
+
 describe('phone', {concurrency: 4}, () => {
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
@@ -149,13 +165,70 @@ test('Continue reopens the version saved last', async () => {
 test('iPhone browsers are shown how to add the app, once', async () => {
   const iPhone = {...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'};
   const {page, context, errors} = await openApp(browser, site.app, null, iPhone);
-  await page.getByRole('button', {name: 'Add', exact: true}).tap();
+  await page.getByRole('button', {name: 'How to add it'}).tap();
   assert.equal(await page.locator('.install-steps li').count(), 3);
   await page.getByRole('button', {name: 'Cancel'}).tap();
   await page.getByRole('button', {name: 'Not now'}).tap();
   await page.reload();
   await page.waitForSelector('.home-hero');
   assert.equal(await page.locator('.install-card').count(), 0);
+  clean(errors);
+  await context.close();
+});
+
+test('the steps for adding the app name the buttons of the browser in use', async () => {
+  const agent = rest => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`;
+  for (const [rest, words] of [
+    ['Version/18.5 Mobile/15E148 Safari/604.1', /Share in your browser/],
+    ['Version/26.1 Mobile/15E148 Safari/604.1', /^Tap ••• next to the address, then Share/],
+    ['Version/27.0 Mobile/15E148 Safari/604.1', /page menu/],
+    ['CriOS/143.0.0.0 Mobile/15E148 Safari/604.1', /at the top, in the address bar/],
+    ['Mobile/15E148 Instagram 400.0', /Open this page in Safari first/],
+  ]) {
+    const {page, context, errors} = await openApp(browser, site.app, null, {...PHONE, userAgent: agent(rest)});
+    await page.getByRole('button', {name: 'How to add it'}).tap();
+    assert.match(await page.locator('.install-steps li').first().innerText(), words);
+    clean(errors);
+    await context.close();
+  }
+});
+
+test('Scan asks for the camera again after it was refused or taken away', async () => {
+  const {page, context, errors} = await openApp(browser, site.app, null, PHONE);
+  await context.addInitScript(fakeCamera);
+  await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioScanner && globalThis.PDFStudioEditor);
+  const asked = () => page.evaluate(() => camera.asked);
+  const off = page.locator('.scan-off');
+  const scan = page.locator('.workspace-rail').getByRole('button', {name: 'Scan', exact: true});
+  await scan.tap();
+  await off.waitFor();
+  assert.equal(await off.locator('li').count(), 0, 'it can still be asked, so no settings steps');
+  assert.equal(await page.locator('.scan-shutter').isVisible(), false);
+  await page.getByRole('button', {name: 'Turn on camera'}).tap();
+  await page.waitForFunction(() => camera.asked === 2);
+  await page.waitForTimeout(700);
+  // Closing and tapping Scan again asks too.
+  await page.getByRole('button', {name: 'Close scanner'}).tap();
+  await scan.tap();
+  await page.waitForFunction(() => camera.asked === 3);
+  await off.waitFor();
+  // Blocked: no question appears, so the steps do.
+  await page.evaluate(() => { camera.answer = 'block'; camera.state = 'denied'; });
+  await page.getByRole('button', {name: 'Turn on camera'}).tap();
+  await off.locator('li').first().waitFor();
+  await page.getByRole('button', {name: 'Try again'}).tap();
+  await off.getByText('still blocked').waitFor();
+  // Allowed in the settings: the camera starts by itself, without another question.
+  await page.evaluate(() => { camera.answer = 'allow'; camera.change('granted'); });
+  await off.waitFor({state: 'hidden'});
+  await page.waitForFunction(() => document.querySelector('.scan-video').srcObject === camera.stream);
+  assert.equal(await page.locator('.scan-shutter').isEnabled(), true);
+  // Taken away while scanning.
+  const before = await asked();
+  await page.evaluate(() => { camera.answer = 'refuse'; camera.state = 'prompt'; camera.stream.getTracks()[0].dispatchEvent(new Event('ended')); });
+  await off.waitFor();
+  assert.equal(await asked(), before + 1, 'asked once, not in a loop');
   clean(errors);
   await context.close();
 });
@@ -211,14 +284,14 @@ test('Save keeps one file up to date and never replaces another', async () => {
   await save(page);
   await type(page, 'Two');
   await save(page);
-  assert.deepEqual(await saved(page), ['DOCUMENTS/PDF Studio Pro/test.pdf']);
-  const doc = await lib.PDFDocument.load(Buffer.from(await page.evaluate(() => files['DOCUMENTS/PDF Studio Pro/test.pdf']), 'base64'));
+  assert.deepEqual(await saved(page), ['DOCUMENTS/Pagebrisk PDF/test.pdf']);
+  const doc = await lib.PDFDocument.load(Buffer.from(await page.evaluate(() => files['DOCUMENTS/Pagebrisk PDF/test.pdf']), 'base64'));
   assert.equal(doc.getPageCount(), 2);
   // A different PDF with the same name gets a name of its own, on screen too.
   await openBytes(page, await sample({pages: 3}), 'test.pdf');
   await type(page, 'Three');
   await save(page);
-  assert.deepEqual(await saved(page), ['DOCUMENTS/PDF Studio Pro/test.pdf', 'DOCUMENTS/PDF Studio Pro/test (2).pdf']);
+  assert.deepEqual(await saved(page), ['DOCUMENTS/Pagebrisk PDF/test.pdf', 'DOCUMENTS/Pagebrisk PDF/test (2).pdf']);
   assert.equal(await page.textContent('#shell-title'), 'test (2)');
   // Reopened from Home, the first one still saves over itself.
   await home(page);

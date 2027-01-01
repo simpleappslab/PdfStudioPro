@@ -1,4 +1,4 @@
-/* PDF Studio Pro shell: top bar, dock, tool menu, messages, Home and command bar.
+/* Pagebrisk PDF shell: top bar, dock, tool menu, messages, Home and command bar.
    Loaded last. Colours come from the theme tokens in workspace.css. */
 #pdf-app {
   --dock: 64px;
@@ -20,7 +20,7 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
 #shell-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
 #shell-state { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
 .shell-history { display: flex; gap: 2px; }
-#pdf-app :is(#shell-home, #shell-more, #theme, .shell-history button) {
+#pdf-app :is(#shell-home, #shell-more, #shell-account, .shell-history button) {
   display: grid;
   place-items: center;
   flex: none;
@@ -233,7 +233,7 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
 .home-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .home-section-head span { color: var(--muted); font-size: 13px; }
 .home-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.home-actions[data-count="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.home-actions:is([data-count="9"], [data-count="10"]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #pdf-app .home-action {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -244,7 +244,7 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   border-radius: 16px;
   text-align: left;
 }
-#pdf-app .home-actions[data-count="10"] .home-action { column-gap: 10px; padding-inline: 12px; }
+#pdf-app .home-actions:is([data-count="9"], [data-count="10"]) .home-action { column-gap: 10px; padding-inline: 12px; }
 #pdf-app .home-action:hover { border-color: var(--accent); background: var(--bg); }
 .home-action svg.workspace-icon { grid-row: 1 / 3; width: 24px; height: 24px; color: var(--accent-strong); }
 .home-action strong { align-self: end; font-size: 15px; line-height: 1.3; }
@@ -300,9 +300,9 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   #pdf-app:is([data-home], :not([data-document])) .studio-header { padding-inline: 16px 8px; gap: 10px; }
   #pdf-app .studio-header h1 { min-width: 0; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
   #pdf-app:is([data-home], :not([data-document])) .studio-header h1 { margin-right: auto; }
-  #pdf-app[data-document]:not([data-home]) :is(.pdf-mark, .pro-upgrade, #theme) { display: none; }
+  #pdf-app[data-document]:not([data-home]) :is(.pdf-mark, .pro-upgrade, #shell-account) { display: none; }
   #pdf-app[data-document]:not([data-home]) #shell-home { display: grid !important; }
-  #pdf-app :is(#shell-home, #shell-more, #theme, .shell-history button) { width: 44px; min-width: 44px; min-height: 44px; }
+  #pdf-app :is(#shell-home, #shell-more, #shell-account, .shell-history button) { width: 44px; min-width: 44px; min-height: 44px; }
   #pdf-app .shell-history button:disabled { display: none !important; }
   .shell-history { gap: 0; }
   #pdf-app #shell-save { min-height: 38px !important; margin-inline: 4px 0; padding: 0 16px; border-radius: 999px; }
@@ -420,8 +420,8 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   .home-streak { width: 100%; padding-top: 14px; border-top: 1px solid var(--hero-edge); }
   .ring-wrap, .ring-wrap svg.streak-ring { width: 44px; height: 44px; }
   .ring-number { font-size: 16px; }
-  .home-actions, .home-actions[data-count="10"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  #pdf-app .home-action, #pdf-app .home-actions[data-count="10"] .home-action {
+  .home-actions, .home-actions:is([data-count="9"], [data-count="10"]) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  #pdf-app .home-action, #pdf-app .home-actions:is([data-count="9"], [data-count="10"]) .home-action {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -443,7 +443,7 @@ body[data-theme="contrast"] #pdf-app .home-hero .hero-primary, body[data-theme="
   .home-file-open > span:last-child { align-self: start; font-size: 13px; }
   #pdf-app .home-file-forget { top: 50%; right: -8px; width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--muted); opacity: 1; transform: translateY(-50%); }
 }
-@media (min-width: 560px) and (max-width: 900px) { .home-actions, .home-actions[data-count="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 560px) and (max-width: 900px) { .home-actions, .home-actions:is([data-count="9"], [data-count="10"]) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 900px) and (max-height: 480px) { #pdf-app .pdf-body aside { max-height: 88%; } }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

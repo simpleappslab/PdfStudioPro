@@ -1,4 +1,4 @@
-// PDF Studio Pro: sign with a digital ID (certificate-based signature), on the device.
+// Pagebrisk PDF: sign with a digital ID (certificate-based signature), on the device.
 import {
   readDigitalId, createTestId, certificateWarnings, signPdf, verifySignature, hasSignatures,
 } from './sign-core.mjs';

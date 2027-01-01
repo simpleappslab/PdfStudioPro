@@ -1,0 +1,177 @@
+name: Build phone app
+# Builds expo-app for iPhone and Android on GitHub's own machines, without Expo's hosted service.
+# Run it by hand with "store" ticked to prepare a store release. See expo-app/STORES.md.
+on:
+  push:
+    branches: [main]
+    paths: ['expo-app/**', 'ui/*-core.mjs', 'ui/text-font.mjs', 'ui/sample-document.mjs', '.github/workflows/phone-app.yml']
+  pull_request:
+    paths: ['expo-app/**', 'ui/*-core.mjs', 'ui/text-font.mjs', 'ui/sample-document.mjs', '.github/workflows/phone-app.yml']
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Sign for the stores, and send the iPhone app to App Store Connect
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phone-app-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+  # Until these are set, the app is built without sign in and Google Drive.
+  EXPO_PUBLIC_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: expo-app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: expo-app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Stores refuse a build number they have seen before.
+      - name: Number this build
+        run: |
+          node -e '
+            const fs = require("fs"), config = JSON.parse(fs.readFileSync("app.json")), number = Number(process.env.GITHUB_RUN_NUMBER);
+            config.expo.ios.buildNumber = String(number);
+            config.expo.android.versionCode = number;
+            fs.writeFileSync("app.json", JSON.stringify(config, null, 2));'
+      - name: Create native project
+        run: npx expo prebuild --platform ${{ matrix.platform }}
+      - name: Make a PDF to open
+        run: node tests/native/make-pdf.mjs "$RUNNER_TEMP/Lease agreement.pdf"
+
+      - uses: actions/setup-java@v5
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Android app
+        if: matrix.platform == 'android'
+        working-directory: expo-app/android
+        # A pull request is only tried on the emulator, so it skips the parts for other processors and the store file.
+        run: ./gradlew --no-daemon ${{ github.event_name == 'pull_request' && 'assembleRelease -PreactNativeArchitectures=x86_64' || 'assembleRelease bundleRelease' }}
+      - name: Enable runner KVM access
+        if: matrix.platform == 'android'
+        run: sudo chown "$USER" /dev/kvm
+      - name: Test the app on an Android emulator
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: expo-app/tests/native/android.sh expo-app/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Lease agreement.pdf" app-evidence
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'android' && github.event_name != 'pull_request'
+        with:
+          name: phone-app-android
+          path: expo-app/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Build for the iPhone simulator
+        if: matrix.platform == 'ios'
+        working-directory: expo-app/ios
+        run: xcodebuild -workspace PagebriskPDF.xcworkspace -scheme PagebriskPDF -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Test the app on an iPhone simulator
+        if: matrix.platform == 'ios'
+        working-directory: .
+        run: expo-app/tests/native/ios.sh expo-app/ios/build/Build/Products/Release-iphonesimulator/PagebriskPDF.app "$RUNNER_TEMP/Lease agreement.pdf" app-evidence
+      # Signed for no one yet, which keeps its entitlements. The store job signs it again.
+      - name: Archive the iPhone app
+        if: matrix.platform == 'ios'
+        working-directory: expo-app/ios
+        run: |
+          xcodebuild -workspace PagebriskPDF.xcworkspace -scheme PagebriskPDF -configuration Release -destination 'generic/platform=iOS' -archivePath PagebriskPDF.xcarchive CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES -quiet archive
+          codesign -d --entitlements - PagebriskPDF.xcarchive/Products/Applications/PagebriskPDF.app
+          ditto -c -k --keepParent PagebriskPDF.xcarchive PagebriskPDF.xcarchive.zip
+      - uses: actions/upload-artifact@v7
+        if: matrix.platform == 'ios'
+        with:
+          name: phone-app-ios
+          path: expo-app/ios/PagebriskPDF.xcarchive.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-app-evidence-${{ matrix.platform }}
+          path: app-evidence
+
+  # The signing keys are used only here, away from the packages the build runs.
+  android-store:
+    needs: build
+    if: inputs.store && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: phone-app-android
+      - name: Sign for Google Play
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: |
+          [ -n "$SIGNING_KEY" ] || { echo '::error::Add the ANDROID_SIGNING_KEY secret first. See expo-app/STORES.md.'; exit 1; }
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf %s "$SIGNING_KEY" | base64 -di > "$key"
+          alias=$(keytool -list -keystore "$key" -storetype PKCS12 -storepass pdfstudiopro | sed -n 's/^\([^,]*\),.*PrivateKeyEntry.*/\1/p')
+          zip -qd app-release.aab 'META-INF/*.SF' 'META-INF/*.RSA' META-INF/MANIFEST.MF
+          jarsigner -keystore "$key" -storetype PKCS12 -storepass pdfstudiopro -sigalg SHA256withRSA -digestalg SHA-256 -signedjar Pagebrisk-PDF.aab app-release.aab "$alias"
+          jarsigner -verify Pagebrisk-PDF.aab
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pagebrisk-PDF-for-Google-Play
+          path: Pagebrisk-PDF.aab
+
+  ios-store:
+    needs: build
+    if: inputs.store && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: phone-app-ios
+      - name: Sign and send to App Store Connect
+        env:
+          KEY: ${{ secrets.APP_STORE_KEY }}
+          KEY_ID: ${{ vars.APP_STORE_KEY_ID }}
+          ISSUER: ${{ vars.APP_STORE_ISSUER_ID }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          [ -n "$KEY" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$TEAM" ] || { echo '::error::Add the App Store key first. See expo-app/STORES.md.'; exit 1; }
+          trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+          ditto -x -k PagebriskPDF.xcarchive.zip .
+          plutil -create xml1 options.plist
+          plutil -insert method -string app-store-connect options.plist
+          plutil -insert destination -string upload options.plist
+          plutil -insert signingStyle -string automatic options.plist
+          plutil -insert teamID -string "$TEAM" options.plist
+          plutil -insert manageAppVersionAndBuildNumber -bool NO options.plist
+          xcodebuild -exportArchive -archivePath PagebriskPDF.xcarchive -exportOptionsPlist options.plist -exportPath out \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

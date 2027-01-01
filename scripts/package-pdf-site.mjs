@@ -1,7 +1,9 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { HOME, SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
+import plans from '../ui/plans.config.mjs';
+import { HOME, SITE, robots, sitemap, taskList, taskPage, tasks, welcomeData } from './task-pages.mjs';
+import { legalLinks, legalPages, makerLine } from './legal-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -44,7 +46,7 @@ for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
 }
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'settings.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'account.mjs', 'signin.html', 'signin-page.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'drive-pick.mjs', 'drive-pick.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -69,8 +71,20 @@ if (supabaseUrl) {
   }
   cloudOrigin = url.origin;
 }
-await writeFile(path.join(output, 'cloud.json'), JSON.stringify(cloudOrigin ? {supabaseUrl, supabaseKey} : {}) + '\n');
-const allowCloud = html => cloudOrigin ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + cloudOrigin]]) : html;
+// These two send PDFs to a server, so each needs its own switch on top of the Supabase project.
+const requests = Boolean(cloudOrigin) && process.env.PDFSTUDIO_SIGN_REQUESTS === 'on';
+const office = Boolean(cloudOrigin) && process.env.PDFSTUDIO_OFFICE_TO_PDF === 'on';
+// The public id of a Google OAuth client. With it, people can save to their own Google Drive.
+const googleClientId = (process.env.PDFSTUDIO_GOOGLE_CLIENT_ID || '').trim();
+if (googleClientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) throw Error('PDFSTUDIO_GOOGLE_CLIENT_ID should end in .apps.googleusercontent.com. Never put the client secret here.');
+// The public key of Google's file chooser, limited to this site in Google Cloud. With it, people can also open from their Drive.
+const googleApiKey = (process.env.PDFSTUDIO_GOOGLE_API_KEY || '').trim();
+if (googleApiKey && (!/^[\w.-]{30,}$/.test(googleApiKey) || googleApiKey.startsWith('GOCSPX-'))) throw Error('PDFSTUDIO_GOOGLE_API_KEY should be an API key, which usually starts with AIza. Never put the client secret here.');
+await writeFile(path.join(output, 'cloud.json'), JSON.stringify({
+  ...(cloudOrigin ? {supabaseUrl, supabaseKey, requests, office} : {}), ...(googleClientId ? {googleClientId, ...(googleApiKey ? {googleApiKey} : {})} : {}),
+}) + '\n');
+const servers = [cloudOrigin, googleClientId && 'https://www.googleapis.com'].filter(Boolean).join(' ');
+const allowCloud = html => servers ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + servers]]) : html;
 
 // node-forge (BSD-3-Clause) powers digital ID signing; installed by the root package.json.
 const forgeDirectory = new URL('../node_modules/node-forge/', import.meta.url);
@@ -128,18 +142,18 @@ const replacements = [
   ['<span id="document-state"></span>', '<span id="document-state"></span>\n    ' + fileActions],
   ['    <a href="index.html">← Notes</a>', '    <img class="pdf-mark" src="assets/pdf-studio-mark.svg" alt="" width="40" height="40">'],
   ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
-  ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
-  ['  <title>AllNote PDF Studio</title>', `  <title>PDF Studio Pro: free PDF editor that works on your device</title>
+  ['<h1>PDF Studio</h1>', '<h1>Pagebrisk PDF</h1>'],
+  ['  <title>AllNote PDF Studio</title>', `  <title>Pagebrisk PDF: free PDF editor that works on your device</title>
   <meta name="description" content="Edit text, sign, fill forms, scan, merge, compress and convert PDFs in your browser. Your files stay on your device.">
   <link rel="canonical" href="${SITE}app.html">
   <meta name="theme-color" content="#4f46d6">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PDF Studio Pro">
+  <meta property="og:title" content="Pagebrisk PDF">
   <meta property="og:description" content="Edit, sign, fill and organize PDFs. Everything happens on your device.">
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="PDF Studio">`],
+  <meta name="apple-mobile-web-app-title" content="Pagebrisk">`],
   // The on-page toolbar replaces the engine's single-page drawing buttons.
   ['<div class="tool-grid" role="group" aria-label="Place on page">', '<div class="tool-grid" role="group" aria-label="Place on page" hidden>'],
   ['      <details open>\n        <summary>Markup</summary>', '      <details>\n        <summary>Watermark and exact placement</summary>'],
@@ -173,7 +187,7 @@ const replacements = [
 
 function replaceChecked(source, changes) {
   for (const [before, after] of changes) {
-    if (!source.includes(before)) throw Error('PDF Studio markup changed: ' + before.trim());
+    if (!source.includes(before)) throw Error('Pagebrisk markup changed: ' + before.trim());
     source = source.replace(before, after);
   }
   return source;
@@ -187,31 +201,44 @@ await writeFile(path.join(output, 'app.html'), allowCloud(replaceChecked(page, [
 await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 // The landing page offers the phone apps only once there is a release to download. The publish workflow passes
-// its files in APP_FILES, for example {"PDF-Studio-Pro.apk": {"url": "https://github.com/…", "size": 16000000}}.
+// its files in APP_FILES, for example {"Pagebrisk-PDF.apk": {"url": "https://github.com/…", "size": 16000000}}.
 const appFiles = JSON.parse(process.env.APP_FILES || '{}');
-const [android, iphone] = ['PDF-Studio-Pro.apk', 'PDF-Studio-Pro-unsigned.ipa'].map(name => appFiles[name]);
+const [android, iphone] = ['Pagebrisk-PDF.apk', 'Pagebrisk-PDF-unsigned.ipa'].map(name => appFiles[name]);
 for (const file of [android, iphone]) if (file && !(/^https:\/\/github\.com\/[\w./-]+$/.test(file.url) && file.size > 0)) throw Error('APP_FILES needs github.com addresses and sizes.');
 const megabytes = file => file && Math.round(file.size / 1e6);
-const plans = (await import(new URL('plans.config.mjs', uiDirectory))).default;
+const limit = plans.trialUsesPerDay;
 let welcome = (await readFile(new URL('welcome.html', uiDirectory), 'utf8')).replaceAll(HOME, SITE)
   .replace(/<link rel="canonical"[^>]*>/, tag => tag + verification);
 for (const [name, keep] of [['android-ready', android], ['android-waiting', !android], ['iphone-ready', iphone], ['iphone-waiting', !iphone]]) {
-  const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`);
-  if (!block.test(welcome)) throw Error('The landing page lost its ' + name + ' part.');
+  const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`, 'g');
+  if (!welcome.includes(`<!--${name}-->`)) throw Error('The landing page lost its ' + name + ' part.');
   welcome = welcome.replace(block, (_, inside) => keep ? inside : '');
 }
 const words = {
   ANDROID_URL: android?.url, ANDROID_NOTE: android && `${megabytes(android)} MB, for Android 7 or newer.`,
   IPHONE_URL: iphone?.url, IPHONE_SIZE: megabytes(iphone),
-  PRO_USES: plans.trialUsesPerDay,
-  CLOUD_NOTE: cloudOrigin ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. ' : '',
+  // Without a daily limit in plans.config.mjs, no page mentions one or marks a tool as Pro.
+  PRO_MARK: limit ? ' <b>Pro</b>' : '', PRO_TOOLS: limit ? ` The ones marked Pro have a limit of ${limit} uses a day.` : '',
+  PRO_ANSWER: limit ? ` The tools marked Pro share a limit of ${limit} uses a day.` : '', PRO_FREE: limit ? limit + ' free uses a day' : 'Free',
+  CLOUD_NOTE: requests && office ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. '
+    : requests ? 'The one exception is asking others to sign, which needs our server and says so first. '
+    : office ? 'The one exception is turning Office files into PDFs, which needs our server and says so first. ' : '',
 };
 words.TASKS = taskList();
+// The privacy policy and the terms, once ui/legal.config.mjs says who stands behind them.
+const legal = await legalPages({...(await import(new URL('legal.config.mjs', uiDirectory))).default, email: plans.supportEmail}, {PRO_LIMIT: limit ? ` On the website, the tools marked Pro share a limit of ${limit} uses a day.` : ''}, {accounts: Boolean(cloudOrigin)});
+if (legal.length && (requests || office)) throw Error('The privacy policy says that we never receive a PDF. Update ui/legal/ for signing requests and Office files, then remove this check.');
+words.LEGAL_LINKS = legalLinks(legal);
+words.MAKER_LINE = makerLine(plans.supportEmail);
+words.DATA = '{{DATA}}'; // Filled in last, from the finished page.
+if (!legal.length) console.warn('The privacy policy and terms are left out: fill in the date in ui/legal.config.mjs and supportEmail in ui/plans.config.mjs.');
 const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
   return words[name];
 });
-await writeFile(path.join(output, 'index.html'), fillIn(welcome));
+const front = fillIn(welcome);
+await writeFile(path.join(output, 'index.html'), front.replace('{{DATA}}', () => welcomeData(front, plans.supportEmail)));
+await writeFile(path.join(output, 'robots.txt'), robots);
 // The landing page used to be here, and links to it may be anywhere.
 await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
 <html lang="en">
@@ -219,13 +246,14 @@ await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
   <meta charset="utf-8">
   <meta http-equiv="refresh" content="0; url=./">
   <link rel="canonical" href="${SITE}">
-  <title>PDF Studio Pro</title>
+  <title>Pagebrisk PDF</title>
 </head>
-<body><p><a href="./">Go to PDF Studio Pro</a></p></body>
+<body><p><a href="./">Go to Pagebrisk PDF</a></p></body>
 </html>
 `);
 for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));
-await writeFile(path.join(output, 'sitemap.xml'), sitemap());
+await writeFile(path.join(output, 'sitemap.xml'), sitemap(legal.map(page => page.file)));
+for (const page of legal) await writeFile(path.join(output, page.file), page.html);
 
 await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 for (const [name, fixes] of [['pdf-batch.mjs', batchFixes], ['pdf-studio-core.js', coreFixes]]) {
@@ -349,6 +377,16 @@ function syncPage(index, view) {
   // The open PDF as Save would write it, with its password.
   outgoing: () => exportBytes(),
   change, run, status, download,
+  // Files chosen on one of the website's own pages take the same way in as files chosen here.
+  combine(kind, files) {
+    const input = $(kind === 'merge' ? 'files' : 'image-files');
+    if (kind === 'merge') fileMode = 'merge'; else imageMode = 'convert';
+    const list = new DataTransfer();
+    for (const file of files) list.items.add(file);
+    input.multiple = true;
+    input.files = list.files;
+    input.onchange();
+  },
   open: file => run(async () => {
     if (!confirmReplacement()) return;
     await openFile(file);
@@ -358,6 +396,7 @@ window.addEventListener('beforeunload', event => {`],
   // Tell the Home screen which file was opened, for recent files and the streak.
   ['  await replaceDocument(state, file.name, file, handle);\n}',
     "  await replaceDocument(state, file.name, file, handle);\n  " + operationEvent.replace('pdf-operation', 'pdf-opened') + ' { file } }));\n}'],
+  ['The file changed outside PDF Studio.', 'The file changed outside Pagebrisk.'],
   ['    busy = false;\n    refreshControls();\n  }\n}\n\nfunction transformPdf',
     '    busy = false;\n    refreshControls();\n    ' + operationEvent + ' { active: false } }));\n  }\n}\n\nfunction transformPdf'],
 ]));
@@ -386,7 +425,7 @@ for (const name of own) {
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
-const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|sign-page\.|cloud\.json|welcome\.|landing\/|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|robots\.txt|sign-page\.|cloud\.json|welcome\.|landing\/|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker

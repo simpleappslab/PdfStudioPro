@@ -11,11 +11,17 @@ import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {Lock} from '@/components/lock';
 import {Overlay} from '@/components/overlay';
 import {EngineHosts} from '@/engine';
+import {tidy, watchMemory} from '@/lib/cache';
+import {useIncoming} from '@/lib/incoming';
 import {loadLibrary} from '@/lib/library';
 import {loadSettings} from '@/lib/settings';
 import {useTheme} from '@/lib/theme';
 
+export {Problem as ErrorBoundary} from '@/components/problem';
+
 SplashScreen.preventAutoHideAsync();
+
+function Incoming() { useIncoming(); return null; }
 
 export default function RootLayout() {
   const theme = useTheme();
@@ -24,7 +30,8 @@ export default function RootLayout() {
   const ready = (fonts || !!fontError) && settled;
   useEffect(() => {
     loadSettings().then(() => setSettled(true));
-    loadLibrary();
+    loadLibrary().then(tidy).catch(() => {});
+    return watchMemory();
   }, []);
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   useEffect(() => { SystemUI.setBackgroundColorAsync(theme.background); }, [theme.background]);
@@ -33,6 +40,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{flex: 1, backgroundColor: theme.background}}>
       <View style={{flex: 1}}>
         <EngineHosts />
+        <Incoming />
         <Stack screenOptions={{headerShown: false, contentStyle: {backgroundColor: theme.background}}}>
           <Stack.Screen name="scan" options={{animation: 'slide_from_bottom'}} />
           <Stack.Screen name="account" options={{animation: 'slide_from_bottom'}} />

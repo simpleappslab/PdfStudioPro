@@ -57,7 +57,9 @@ The `.ipa` has to be signed with an Apple account before an iPhone accepts it, s
 
 ## Landing page
 
-`ui/welcome.html` (with `welcome.css` and `welcome.js`) presents the app at `/welcome.html`, in the theme chosen in the app. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. `scripts/task-pages.mjs` holds one page for each job people search for (merge, compress, JPG to PDF and so on), and each opens its own tool. Add a job there only when the app really does it. The build also writes `sitemap.xml`. To follow the site in Google Search Console, add it there as the URL prefix `https://simpleappslab.github.io/PdfStudioPro/`, choose the HTML tag method, put the code inside `content="…"` in a repository variable named `GOOGLE_SITE_VERIFICATION`, publish, and then submit `sitemap.xml`.
+`ui/welcome.html` (with `welcome.css` and `welcome.js`) presents the app at `/welcome.html`, in the theme chosen in the app. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. `scripts/task-pages.mjs` holds one page for each job people search for (merge, compress, JPG to PDF and so on), and each opens its own tool. Add a job there only when the app really does it. The build also writes `sitemap.xml`. To follow the site in Google Search Console, add it there as the URL prefix, which is the site's full address, choose the HTML tag method, put the code inside `content="…"` in a repository variable named `GOOGLE_SITE_VERIFICATION`, publish, and then submit `sitemap.xml`.
+
+The links for search engines and the sitemap use the address set under **Settings › Pages**. After changing the custom domain there, run the **Publish PDF Studio** workflow once. Files and settings are kept by the browser for each address, so they do not move to a new one.
 
 The pictures come from the real app: run `scripts/render-welcome-shots.mjs` after changing how the app looks.
 

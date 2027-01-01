@@ -1,7 +1,11 @@
 // One page for each job people search for, and the landing page's list of them. Each page opens its own tool
 // and says how that tool really behaves, limits included. Add a job only when the app does it.
 // `tool` is a name from TASKS in ui/home.mjs.
-export const SITE = 'https://simpleappslab.github.io/PdfStudioPro/';
+// The address people see, with a slash at the end. pages.yml passes the one set under Settings > Pages, so a custom
+// domain needs no change here. GitHub reports it as http until Enforce HTTPS is on, but search engines need https.
+export const HOME = 'https://simpleappslab.github.io/PdfStudioPro/';
+export const siteAddress = given => given?.trim() ? new URL(given.trim().replace(/^http:/, 'https:').replace(/\/*$/, '/')).href : HOME;
+export const SITE = siteAddress(process.env.PDFSTUDIO_SITE_URL);
 const APPLE = 'On an iPhone, choose Photo Library or Files when it asks where to look.';
 
 export const tasks = [

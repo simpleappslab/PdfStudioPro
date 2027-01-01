@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
+import { HOME, SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -190,7 +190,7 @@ const [android, iphone] = ['PDF-Studio-Pro.apk', 'PDF-Studio-Pro-unsigned.ipa'].
 for (const file of [android, iphone]) if (file && !(/^https:\/\/github\.com\/[\w./-]+$/.test(file.url) && file.size > 0)) throw Error('APP_FILES needs github.com addresses and sizes.');
 const megabytes = file => file && Math.round(file.size / 1e6);
 const plans = (await import(new URL('plans.config.mjs', uiDirectory))).default;
-let welcome = await readFile(new URL('welcome.html', uiDirectory), 'utf8');
+let welcome = (await readFile(new URL('welcome.html', uiDirectory), 'utf8')).replaceAll(HOME, SITE);
 for (const [name, keep] of [['android-ready', android], ['android-waiting', !android], ['iphone-ready', iphone], ['iphone-waiting', !iphone]]) {
   const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`);
   if (!block.test(welcome)) throw Error('The landing page lost its ' + name + ' part.');

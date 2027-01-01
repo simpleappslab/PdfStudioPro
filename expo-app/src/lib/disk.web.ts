@@ -55,6 +55,15 @@ export async function copy(from: string, to: string) { await write(to, fromBase6
 export async function importUri(uri: string, id: string) {
   await write(id, new Uint8Array(await (await fetch(uri)).arrayBuffer()));
 }
+export async function receive(uri: string, folder: string) {
+  const id = `${folder}/file.pdf`;
+  await importUri(uri, id);
+  return {id, name: decodeURIComponent(uri.split('/').at(-1)!)};
+}
+export async function cached() {
+  const keys = (await run('readonly', files => files.getAllKeys())).map(String).filter(key => key.startsWith('cache/'));
+  return Promise.all(keys.map(async id => ({id, size: await sizeOf(id)})));
+}
 export async function removeFolder(id: string) {
   await run('readwrite', files => files.delete(IDBKeyRange.bound(id + '/', id + '0', false, true)));
   for (const key of urls.keys()) if (key.startsWith(id + '/')) urls.delete(key);

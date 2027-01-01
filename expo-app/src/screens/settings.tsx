@@ -13,13 +13,14 @@ import {SignaturePicture, SignatureSheet} from '@/components/signature';
 import {Tap} from '@/components/tap';
 import {Txt} from '@/components/text';
 import {Card, IconButton, Row, Segments, SwitchRow} from '@/components/ui';
-import {connectDrive, disconnectDrive, useDriveConnected, usePerson} from '@/lib/account';
+import {accountsReady, connectDrive, disconnectDrive, useDriveConnected, usePerson} from '@/lib/account';
 import * as disk from '@/lib/disk';
 import {useLibrary} from '@/lib/library';
 import {changeSettings, useSettings, type ThemeName} from '@/lib/settings';
 import {themes, useTheme} from '@/lib/theme';
 
-const SITE = 'https://simpleappslab.github.io/PdfStudioPro/';
+const SITE = 'https://pdf.briskscalar.com/';
+const iphone = process.env.EXPO_OS === 'ios';
 const names: Record<ThemeName, string> = {everyday: 'Everyday', dark: 'Dark', contrast: 'High contrast'};
 
 function ThemePicker() {
@@ -62,7 +63,7 @@ function SigningSheet() {
         </View>
       ))}
       <Row icon="sign" title="Add a signature" meta="Kept on this phone only" onPress={() => openSheet(<SignatureSheet onDone={() => openSheet(<SigningSheet />)} />)} />
-      {process.env.EXPO_OS !== 'web' && <SwitchRow title={process.env.EXPO_OS === 'ios' ? 'Lock with Face ID' : 'Lock with fingerprint'} meta="Ask before showing your files" on={lock} onChange={setLock} />}
+      {process.env.EXPO_OS !== 'web' && <SwitchRow title={iphone ? 'Lock with Face ID' : 'Lock with fingerprint'} meta="Ask before showing your files" on={lock} onChange={setLock} />}
     </>
   );
 }
@@ -97,8 +98,8 @@ function PlacesSheet() {
   return (
     <>
       <SheetTitle meta="You choose a place each time you save">Places to save</SheetTitle>
-      <SwitchRow title="Google Drive" meta={drive ? 'Connected for the next hour' : 'The app sees only the files it saves'} on={drive} onChange={connect} />
-      <View style={{padding: 8}}><Txt kind="name">iCloud Drive</Txt><Txt kind="meta">Ready. Pick a folder when you save.</Txt></View>
+      {accountsReady && <SwitchRow title="Google Drive" meta={drive ? 'Connected for the next hour' : 'The app sees only the files it saves'} on={drive} onChange={connect} />}
+      <View style={{padding: 8}}><Txt kind="name">{iphone ? 'iCloud Drive' : 'Folders on this phone'}</Txt><Txt kind="meta">Ready. Pick a folder when you save.</Txt></View>
       <View style={{padding: 8}}><Txt kind="name">JioCloud, Dropbox, OneDrive</Txt><Txt kind="meta">Ready when their app is on this phone. Pick it in the share list.</Txt></View>
     </>
   );
@@ -109,17 +110,18 @@ export function Settings() {
   const settings = useSettings();
   return (
     <TabPage title="Settings">
-      <Card><Row icon="user" title={person ? person.name || person.email : 'Sign in or create an account'} meta={person ? person.name ? person.email : 'Signed in' : 'Optional, files stay on this phone'} end="next" onPress={() => router.push('/account')} /></Card>
-      <View style={{minHeight: 48, marginTop: 16, marginBottom: 8, paddingLeft: 8, justifyContent: 'center'}}><Txt kind="heading">Theme</Txt></View>
+      {accountsReady && <Card style={{marginBottom: 16}}><Row icon="user" title={person ? person.name || person.email : 'Sign in or create an account'} meta={person ? person.name ? person.email : 'Signed in' : 'Optional, files stay on this phone'} end="next" onPress={() => router.push('/account')} /></Card>}
+      <View style={{minHeight: 48, marginBottom: 8, paddingLeft: 8, justifyContent: 'center'}}><Txt kind="heading">Theme</Txt></View>
       <Card>
         <ThemePicker />
         <SwitchRow title="Match my phone" meta="Goes dark when your phone does" on={settings.matchPhone} onChange={matchPhone => changeSettings({matchPhone})} />
       </Card>
       <Card style={{marginTop: 24}}>
-        <Row icon="sign" title="Signing and lock" meta="Signatures, Face ID" end="next" onPress={() => openSheet(<SigningSheet />)} />
+        <Row icon="sign" title="Signing and lock" meta={iphone ? 'Signatures, Face ID' : 'Signatures, fingerprint'} end="next" onPress={() => openSheet(<SigningSheet />)} />
         <Row icon="files" title="Files and scans" meta="Earlier versions, quality, language" end="next" onPress={() => openSheet(<FilesSheet />)} />
-        <Row icon="cloud" title="Places to save" meta="Google Drive, iCloud, JioCloud" end="next" onPress={() => openSheet(<PlacesSheet />)} />
-        <Row icon="help" title="Help and privacy" meta="On the website" end="out" onPress={() => WebBrowser.openBrowserAsync(SITE)} />
+        <Row icon="cloud" title="Places to save" meta={[accountsReady && 'Google Drive', iphone ? 'iCloud' : 'Folders', 'JioCloud'].filter(Boolean).join(', ')} end="next" onPress={() => openSheet(<PlacesSheet />)} />
+        <Row icon="help" title="Help" meta="On the website" end="out" onPress={() => WebBrowser.openBrowserAsync(SITE)} />
+        <Row icon="lock" title="Privacy policy" meta="What stays on this phone" end="out" onPress={() => WebBrowser.openBrowserAsync(SITE + 'privacy.html')} />
       </Card>
     </TabPage>
   );

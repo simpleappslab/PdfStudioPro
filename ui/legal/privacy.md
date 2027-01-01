@@ -6,7 +6,7 @@ This policy covers the Pagebrisk PDF website and the Pagebrisk PDF phone app. Bo
 
 - Your PDFs, photos, scans and signatures are worked on and kept on your own device. We never receive them.
 {{#accounts}}
-- You do not need an account. If you choose to make one, we keep your name, your email address and a record of your sign-ins, and you can delete it at any time.
+- You do not need an account. If you choose to make one, we keep your email address, your name if we get one and a record of your sign-ins, and you can delete it at any time.
 - We use no advertising, analytics, tracking or cookies of our own.
 - We get personal details from you only when you make an account, connect Google Drive in the phone app or write to us.
 {{/accounts}}
@@ -37,14 +37,16 @@ In the phone app, connecting Google Drive goes through our sign-in service. The 
 {{#accounts}}
 ## If you make an account
 
-Every tool works without an account. If you sign in with Google, Google shares some details with us, and our sign-in service keeps:
+Every tool works without an account. You can sign in with Google or with a 6-digit code that we send to your email address. There is no password. Our sign-in service keeps:
 
-- your email address, your name and the web address of your Google profile picture;
-- an account number, and that you signed in with Google;
+- your email address;
+- your name, if Google shares it or you type it in the app;
+- the web address of your Google profile picture, if you sign in with Google;
+- an account number, and whether you signed in with Google or by email;
 - when you made the account and when you signed in;
 - the IP address and the type of browser or device of your sign-ins.
 
-We use this only to sign you in, show you which account you are using and keep accounts safe. We do not receive your Google password. Your PDFs, signatures and settings are not part of the account and stay on your device. Your device also keeps a pass so that you stay signed in, until you sign out.
+We use this only to sign you in, send you the codes you ask for, show you which account you are using and keep accounts safe. We do not receive your Google password. Your PDFs, signatures and settings are not part of the account and stay on your device. Your device also keeps a pass so that you stay signed in, until you sign out.
 
 We keep the account until you delete it. You can do that in the app, on the website or by writing to us, as [Delete your account](delete-account.html) explains.
 {{/accounts}}
@@ -85,6 +87,7 @@ You can say no, or change your mind later in your phone or browser settings. The
 
 {{#accounts}}
 - **Supabase** runs our sign-in service and keeps the account details for us on a server in Ireland, in the European Union. If you live elsewhere, for example in India, your account details are sent to Ireland. Supabase may also handle some of them in other countries, such as the United States, to run and protect the service. See the [Supabase privacy policy](https://supabase.com/privacy).
+- **Resend** sends the email with your sign-in code, so it receives your email address and that message. It does not get them if you sign in with Google. It keeps its records of sent emails in the United States, by its own description for 30 days. See the [Resend privacy policy](https://resend.com/legal/privacy-policy).
 - **Google** signs you in if you choose to. It then knows that you use Pagebrisk PDF.
 {{/accounts}}
 - **GitHub** hosts the website. It records the IP address of every visitor for security and may process it in the United States and other countries. See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).

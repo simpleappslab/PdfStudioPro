@@ -224,8 +224,8 @@ const words = {
 };
 words.TASKS = taskList();
 // The privacy policy and the terms, once ui/legal.config.mjs says who stands behind them.
-const legal = await legalPages({...(await import(new URL('legal.config.mjs', uiDirectory))).default, email: plans.supportEmail}, {PRO_LIMIT: limit ? ` On the website, the tools marked Pro share a limit of ${limit} uses a day.` : ''});
-if (legal.length && cloudOrigin) throw Error('The privacy policy says that files never leave the device and that there are no accounts. Update ui/legal/ for the cloud features, then remove this check.');
+const legal = await legalPages({...(await import(new URL('legal.config.mjs', uiDirectory))).default, email: plans.supportEmail}, {PRO_LIMIT: limit ? ` On the website, the tools marked Pro share a limit of ${limit} uses a day.` : ''}, {accounts: Boolean(cloudOrigin)});
+if (legal.length && (requests || office)) throw Error('The privacy policy says that we never receive a PDF. Update ui/legal/ for signing requests and Office files, then remove this check.');
 words.LEGAL_LINKS = legalLinks(legal);
 if (!legal.length) console.warn('The privacy policy and terms are left out: fill in the date in ui/legal.config.mjs and supportEmail in ui/plans.config.mjs.');
 const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {

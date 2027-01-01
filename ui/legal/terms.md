@@ -22,6 +22,12 @@ You may use Pagebrisk PDF for personal and business work, on as many of your own
 - try to harm the website or app, or get around its limits;
 - sell it or pass it off as your own.
 
+{{#accounts}}
+## Your account
+
+You do not need an account. If you make one, use your own details and keep your sign-in to yourself. You can [delete it](delete-account.html) whenever you like. We may close an account that is used to seriously break these terms.
+{{/accounts}}
+
 ## Price
 
 Pagebrisk PDF is free today.{{PRO_LIMIT}} If we offer paid plans later, you will see the price and the terms for them before you pay, and nothing will be charged unless you agree.

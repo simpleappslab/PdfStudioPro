@@ -46,7 +46,12 @@ adb shell pidof "$app"
 # The app lock, with a PIN on the emulator.
 screen() { adb shell "rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; cat /sdcard/screen.xml 2>/dev/null" || true; }
 # A small picture of the screen, kept in the log.
-picture() { shot "$1"; convert "$out/$1.png" -resize 360 -quality 60 "$out/$1.jpg" && echo "screen $1: $(base64 -w0 "$out/$1.jpg")"; }
+small=$(cd "$(dirname "$0")/../.." && pwd)/node_modules/jimp-compact
+picture() {
+  shot "$1"
+  node -e 'require(process.argv[1]).read(process.argv[2]).then(image => image.resize(360, -1).quality(60).writeAsync(process.argv[3]))' "$small" "$out/$1.png" "$out/$1.jpg" \
+    && echo "screen $1: $(base64 -w0 "$out/$1.jpg")" || echo "No small picture of $1."
+}
 # Words at the start of something on screen.
 seen() { for _ in $(seq 20); do grep -q "=\"$1" <<< "$(screen)" && return; sleep 1; done; return 1; }
 lock_fail() {

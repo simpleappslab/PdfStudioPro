@@ -15,6 +15,8 @@ Opening, editing, signing, scanning, converting, reading text in scans, blacking
 
 A file leaves your device only when you send it somewhere yourself, for example by sharing it or saving it to a cloud folder. The app or service you choose then handles it under its own privacy policy.
 
+Where PDF Studio Pro offers **Save to Google Drive**, the file you choose goes straight from your device to your own Google Drive, and we do not receive it. Google asks for your permission first. The permission covers only files that PDF Studio Pro saves or that you open with it, and the pass Google gives your device lasts about an hour. We use it only to save your file.
+
 ## What the website keeps in your browser
 
 This stays in your browser, and we cannot see it:

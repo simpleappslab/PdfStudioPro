@@ -77,7 +77,7 @@ export const tasks = [
 
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const breadcrumbs = task => JSON.stringify({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-  {'@type': 'ListItem', position: 1, name: 'PDF Studio Pro', item: SITE + 'welcome.html'}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
+  {'@type': 'ListItem', position: 1, name: 'PDF Studio Pro', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
 
 export const taskList = (except = null) => tasks.filter(task => task !== except)
   .map(task => `<li><a href="${task.file}"><strong>${escape(task.link)}</strong><span>${escape(task.short)}</span></a></li>`).join('\n');
@@ -110,14 +110,14 @@ export const taskPage = task => `<!doctype html>
   <a class="skip" href="#main">Skip to the page</a>
   <div class="hero">
     <header class="wrap top">
-      <a class="brand" href="welcome.html"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">PDF Studio Pro</a>
-      <nav aria-label="Page"><a href="welcome.html#get">Get the app</a></nav>
+      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">PDF Studio Pro</a>
+      <nav aria-label="Page"><a href="./#get">Get the app</a></nav>
     </header>
     <div class="wrap hero-body task-body">
       <div class="hero-copy">
         <h1>${escape(task.heading)}</h1>
         <p>${escape(task.intro)}</p>
-        <div class="actions"><a class="button light" href="./#tool=${task.tool}">${escape(task.button)}</a></div>
+        <div class="actions"><a class="button light" href="app.html#tool=${task.tool}">${escape(task.button)}</a></div>
       </div>
       <ol class="steps">
         ${task.steps.map(step => `<li>${escape(step)}</li>`).join('\n        ')}
@@ -153,7 +153,7 @@ ${taskList(task)}
   <footer>
     <div class="wrap">
       <p>Works on Android, iPhone and computers</p>
-      <nav aria-label="Footer"><a href="welcome.html">About</a><a href="welcome.html#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a></nav>
+      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a></nav>
     </div>
   </footer>
 </body>
@@ -161,4 +161,4 @@ ${taskList(task)}
 `;
 
 export const sitemap = () => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-  + ['', 'welcome.html', ...tasks.map(task => task.file)].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';
+  + ['', 'app.html', ...tasks.map(task => task.file)].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';

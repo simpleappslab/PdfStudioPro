@@ -9,6 +9,12 @@ device=$(xcrun simctl list devices available -j | node -e '
   const {devices} = JSON.parse(require("fs").readFileSync(0));
   const phones = Object.keys(devices).filter(key => key.includes(".iOS-")).sort((a, b) => b.localeCompare(a, "en", {numeric: true})).flatMap(key => devices[key]).filter(device => device.name.startsWith("iPhone"));
   console.log(phones[0].udid);')
+# iOS asks before a link opens an app. This is the answer it would keep after the first "Open".
+approvals=$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Library/Preferences/com.apple.launchservices.schemeapproval.plist
+mkdir -p "$(dirname "$approvals")"
+for scheme in pdfstudiopro file; do
+  /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme string $bundle" "$approvals"
+done
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 data=$(xcrun simctl get_app_container "$device" "$bundle" data)
@@ -40,16 +46,23 @@ sleep 15
 shot 1-files
 xcrun simctl terminate "$device" "$bundle"
 
-# A PDF that is in the app already, opened by a link into the app.
+# A PDF that is in the app already: Files draws its first page.
 mkdir -p "$files/docs"
 cp "$pdf" "$files/docs/receipt.pdf"
 echo "[{\"id\":\"receipt\",\"name\":\"Rent receipt\",\"pages\":3,\"size\":$(stat -f %z "$pdf"),\"at\":1,\"page\":0,\"rev\":0,\"marks\":0,\"locked\":false}]" > "$library"
+xcrun simctl launch "$device" "$bundle"
+drawn() { find "$data/Library/Caches/pdf-studio/cache/receipt" -name "$1" 2>/dev/null | grep -q .; }
+for _ in $(seq 60); do drawn '0-0-0-*.jpg' && break; sleep 1; done
+sleep 3
+shot 2-recent
+drawn '0-0-0-*.jpg' || fail 'No page was drawn.'
+
+# A link into the app opens that PDF, with its pages at full size.
 open_url 'pdfstudiopro:///doc/receipt' || fail 'The app did not open its own link.'
-pictures() { find "$data/Library/Caches/pdf-studio/cache/receipt" -name '*.jpg' 2>/dev/null | grep -q .; }
-for _ in $(seq 60); do pictures && break; sleep 1; done
-sleep 5
-shot 2-document
-pictures || fail 'No page was drawn.'
+for _ in $(seq 60); do drawn '0-base-0-*.jpg' && break; sleep 1; done
+sleep 3
+shot 3-document
+drawn '0-base-0-*.jpg' || fail 'The link did not show the PDF.'
 
 # A PDF from another app. Some simulators refuse to hand files over at all, which says nothing about the app.
 mkdir -p "$data/Documents/Inbox"
@@ -57,7 +70,7 @@ cp "$pdf" "$data/Documents/Inbox/Lease agreement.pdf"
 if open_url "file://$data/Documents/Inbox/Lease%20agreement.pdf"; then
   for _ in $(seq 60); do grep -q 'Lease agreement' "$library" && break; sleep 1; done
   sleep 5
-  shot 3-from-another-app
+  shot 4-from-another-app
   grep -q '"name":"Lease agreement","pages":3' "$library" || fail 'The PDF from another app was not added.'
 else
   echo '::warning::This simulator did not hand over a file, so opening a PDF from another app was not checked on iPhone.'

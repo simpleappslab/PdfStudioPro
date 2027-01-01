@@ -26,11 +26,12 @@ export function render(markdown) {
   return {title: first.replace(/^# /, ''), body};
 }
 
-/** Both pages, or none while the support address or the date is missing. The name and address are optional. */
+/** Both pages, or none while the support address or the date is missing. Everything else is optional. */
 export async function legalPages(details, words = {}) {
   if (NEEDED.some(key => !details[key]?.trim())) return [];
-  const [name, address, effective, email] = ['name', 'address', 'effective', 'email'].map(key => details[key]?.trim());
+  const [name, address, country, courts, effective, email] = ['name', 'address', 'country', 'courts', 'effective', 'email'].map(key => details[key]?.trim());
   const values = {...words, EFFECTIVE: effective, EMAIL: email, NAME: name || 'the developer of PDF Studio Pro',
+    LAW: country && courts ? ` The law of ${country} applies to these terms, and the courts of ${courts} decide disputes.` : '',
     CONTACT: [name || 'PDF Studio Pro', address, `[${email}](mailto:${email})`].filter(Boolean).join('\n')};
   return Promise.all(pages.map(async page => {
     const source = await readFile(new URL('../ui/legal/' + page.source, import.meta.url), 'utf8');

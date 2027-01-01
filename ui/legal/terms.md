@@ -72,7 +72,7 @@ You can stop at any time by no longer using the website and deleting the app. If
 
 ## If there is a problem
 
-Please write to us first, because most problems can be solved that way. These terms do not take away the protection of the law where you live, or your right to go to court there.
+Please write to us first, because most problems can be solved that way.{{LAW}} These terms do not take away the protection of the law where you live, or your right to go to court there.
 
 ## Changes to these terms
 

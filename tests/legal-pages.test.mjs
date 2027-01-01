@@ -27,6 +27,12 @@ test('without a name or address the pages still read well', async () => {
   }
 });
 
+test('the terms name a law only with both a country and courts', async () => {
+  const law = async more => (await legalPages({...details, ...more}, {PRO_LIMIT: ''}))[1].html.includes('The law of India applies to these terms, and the courts of Bengaluru decide');
+  assert.equal(await law({country: 'India', courts: 'Bengaluru'}), true);
+  assert.equal(await law({country: 'India'}), false);
+});
+
 test('headings, lists, bold words and links', () => {
   assert.deepEqual(render('# Top\n\n## One, two\n\n- **a** < b\n- [c](d.html)'),
     {title: 'Top', body: '<h2 id="one-two">One, two</h2>\n<ul>\n<li><strong>a</strong> &lt; b</li>\n<li><a href="d.html">c</a></li>\n</ul>'});

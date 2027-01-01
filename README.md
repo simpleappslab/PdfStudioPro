@@ -69,7 +69,7 @@ To build locally, package the site first, then in `mobile/`: `npm ci && npm run 
 
 ## Privacy policy and terms
 
-The words are in `ui/legal/privacy.md` and `ui/legal/terms.md`, and `scripts/legal-pages.mjs` turns them into `/privacy.html` and `/terms.html`. They use `ui/legal.config.mjs` and `supportEmail` in `ui/plans.config.mjs`. Without a support address or a date, the build leaves out both pages and the links to them. The name and address of who runs the site are optional while it is free.
+The words are in `ui/legal/privacy.md` and `ui/legal/terms.md`, and `scripts/legal-pages.mjs` turns them into `/privacy.html` and `/terms.html`. They use `ui/legal.config.mjs` and `supportEmail` in `ui/plans.config.mjs`. Without a support address or a date, the build leaves out both pages and the links to them. The name, address and courts are optional while it is free.
 
 Update the text, and its date, before changing what the website or the phone app keeps, sends or asks for.
 

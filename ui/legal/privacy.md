@@ -23,8 +23,9 @@ This stays in your browser, and we cannot see it:
 
 - Up to 8 recent files with a small picture of the first page. Files over 30 MB are listed by name only, and files with a password get no picture.
 - Unsaved changes, so you can get them back if the page closes. Copies older than 14 days are removed the next time you open the editor. Files with a password are not kept this way.
+- A PDF you choose on the front page, only until the editor has opened it.
 - Up to 4 signatures you have used.
-- Your choices, such as theme and pen colour, the days you used the editor, and today’s count of Pro tools used.
+- Your choices, such as theme and pen colour, the days you used the editor, and how many Pro tools you used today.
 - The website’s own files, so that it works offline.
 
 You can remove a recent file or a signature in the editor. To remove everything, clear this website’s data in your browser settings.
@@ -34,7 +35,7 @@ You can remove a recent file or a signature in the editor. To remove everything,
 This stays in the app’s own storage, and we cannot see it:
 
 - The PDFs you add or make, and up to 20 earlier versions of each. You can turn earlier versions off in Settings.
-- Words read from your scans, your signatures and your settings.
+- Words read from your scans, pictures of pages you have opened, your signatures and your settings.
 
 If you unlock a PDF with its password, the app keeps an unlocked copy so you can work on it. It does not keep the password.
 

@@ -13,6 +13,7 @@ export const textParcel = (id: string, name: string): Parcel => ({id, name: `${n
 /** Opens the phone's share sheet, where JioAICloud, Dropbox, OneDrive, WhatsApp and mail appear. */
 export async function share({id, name, type, uti}: Parcel) {
   // The other app sees this name, so the file goes out as a copy with its real one.
+  await disk.removeFolder('cache/share');
   const out = `cache/share/${name}`;
   await disk.copy(id, out);
   await Sharing.shareAsync(await disk.uriOf(out), {mimeType: type, UTI: uti, dialogTitle: name});

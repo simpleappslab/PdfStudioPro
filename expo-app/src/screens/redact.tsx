@@ -85,7 +85,7 @@ export function Redact() {
         <IconButton icon={selected ? 'trash' : 'undo'} label={selected ? 'Delete this box' : 'Undo'} disabled={!covers.length} color={selected ? theme.danger : undefined} onPress={remove} />
       </Header>
       {error ? <PagesProblem error={error} /> : !pages ? <PagesLoading /> : (
-        <PageStack doc={doc} pages={pages} objects={pages.map((_, at) => covers.filter(item => item.page === at).map(item => item.object))} start={doc.page} bottom={176}
+        <PageStack flat doc={doc} pages={pages} objects={pages.map((_, at) => covers.filter(item => item.page === at).map(item => item.object))} start={doc.page} bottom={176}
           mode={way === 'box' ? 'box' : 'tap'} ink={{color: '#000000', width: 1}} selected={selected} onPage={setPage} onTap={tap} onLine={() => {}} onBox={box}
           onObject={(at, object) => setCovers(now => now.map(item => item.object.id === object.id ? {page: at, object} : item))} />
       )}

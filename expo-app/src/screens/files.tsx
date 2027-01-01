@@ -23,13 +23,15 @@ function Hero({children, onSearch}: {children: React.ReactNode; onSearch?: () =>
   const insets = useSafeAreaInsets();
   return (
     <LinearGradient colors={theme.hero} start={{x: 0.2, y: 0}} end={{x: 0.6, y: 1}} style={{paddingTop: insets.top + 16, paddingHorizontal: 24, paddingBottom: 32, borderBottomWidth: theme.line, borderColor: theme.hair}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 24}}>
-        <Txt kind="title" color={theme.heroInk} style={{flex: 1}}>Files</Txt>
-        <Icon name="lock" size={16} color={theme.heroMuted} />
-        <Txt kind="meta" color={theme.heroMuted} style={{marginLeft: 4}}>On this device</Txt>
-        {onSearch && <IconButton icon="search" label="Search files" color={theme.heroInk} onPress={onSearch} style={{marginRight: -8}} />}
+      <View style={{width: '100%', maxWidth: 592, alignSelf: 'center'}}>
+        <View style={{flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 24}}>
+          <Txt kind="title" color={theme.heroInk} style={{flex: 1}}>Files</Txt>
+          <Icon name="lock" size={16} color={theme.heroMuted} />
+          <Txt kind="meta" color={theme.heroMuted} style={{marginLeft: 4}}>On this device</Txt>
+          {onSearch && <IconButton icon="search" label="Search files" color={theme.heroInk} onPress={onSearch} style={{marginRight: -8}} />}
+        </View>
+        {children}
       </View>
-      {children}
     </LinearGradient>
   );
 }

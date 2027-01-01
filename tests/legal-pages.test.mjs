@@ -5,12 +5,12 @@ import {legalLinks, legalPages, render} from '../scripts/legal-pages.mjs';
 const details = {name: 'A & B', address: '1 Street', country: 'Country', courts: 'City', effective: '1 January 2030', email: 'help@example.com'};
 
 test('the pages are left out until every detail is filled in', async () => {
-  for (const key of Object.keys(details)) assert.deepEqual(await legalPages({...details, [key]: ' '}, {PRO_USES: 3}), [], key);
+  for (const key of Object.keys(details)) assert.deepEqual(await legalPages({...details, [key]: ' '}, {PRO_LIMIT: ''}), [], key);
   assert.equal(legalLinks([]), '');
 });
 
 test('both pages name the owner, leave no gaps and have a contact part', async () => {
-  const pages = await legalPages(details, {PRO_USES: 3});
+  const pages = await legalPages(details, {PRO_LIMIT: ''});
   assert.deepEqual(pages.map(page => page.file), ['privacy.html', 'terms.html']);
   for (const {html} of pages) {
     assert.doesNotMatch(html, /\{\{|\*\*|\]\(/);

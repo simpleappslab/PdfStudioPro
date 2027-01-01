@@ -88,6 +88,6 @@ ${body}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const folder = process.argv[2];
   if (!folder) throw Error('Usage: node scripts/legal-pages.mjs <folder of a packaged site>');
-  const list = await legalPages({name: 'Example Name', address: '1 Example Street, Example City', country: 'Example Country', courts: 'Example City', effective: '1 January 2030', email: 'support@example.com'}, {PRO_USES: 3});
+  const list = await legalPages({name: 'Example Name', address: '1 Example Street, Example City', country: 'Example Country', courts: 'Example City', effective: '1 January 2030', email: 'support@example.com'}, {PRO_LIMIT: ''});
   for (const page of list) await writeFile(path.join(folder, page.file), page.html);
 }

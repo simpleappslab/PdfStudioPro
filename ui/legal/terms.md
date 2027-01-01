@@ -24,7 +24,7 @@ You may use PDF Studio Pro for personal and business work, on as many of your ow
 
 ## Price
 
-PDF Studio Pro is free today. On the website, the tools marked Pro share a limit of {{PRO_USES}} uses a day. If we offer paid plans later, you will see the price and the terms for them before you pay, and nothing will be charged unless you agree.
+PDF Studio Pro is free today.{{PRO_LIMIT}} If we offer paid plans later, you will see the price and the terms for them before you pay, and nothing will be charged unless you agree.
 
 ## Your files
 

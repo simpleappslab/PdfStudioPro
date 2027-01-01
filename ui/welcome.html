@@ -43,10 +43,14 @@
         <h1>Edit PDFs without uploading them</h1>
         <p>Change the text, sign it, fill in the form or scan a new one. PDF Studio Pro is free, needs no account, and keeps your files on your own phone or computer.</p>
         <div class="actions">
-          <a class="button light" href="app.html">Open the editor</a>
+          <div class="drop">
+            <a class="button light" data-choose href="app.html">Choose a PDF</a>
+            <span class="drop-hint">or drop it anywhere on this page</span>
+          </div>
           <a class="button outline" id="get-link" href="#get">Get the app</a>
         </div>
-        <p class="hero-sample">No PDF at hand? <a href="app.html#sample">Try it on a sample invoice</a>.</p>
+        <p class="choose-note" id="choose-note" role="alert"></p>
+        <p class="hero-sample">No PDF at hand? <a href="app.html#sample">Try it on a sample invoice</a> or <a href="app.html">open the editor</a>.</p>
       </div>
       <div class="hero-shots">
         <img class="shot-editor" src="assets/welcome/editor.webp" width="2560" height="1640" fetchpriority="high" alt="The editor on a computer: a rental agreement with one line highlighted and a signature on it, and the list of tools beside it.">
@@ -146,13 +150,13 @@
     <section class="wrap tools" id="tools" aria-labelledby="tools-title">
       <div class="tools-head">
         <h2 id="tools-title">Every tool</h2>
-        <p>All free. The ones marked Pro have a limit of {{PRO_USES}} uses a day.</p>
+        <p>All free.{{PRO_TOOLS}}</p>
       </div>
       <dl>
-        <div><dt>Edit</dt><dd>Change existing text</dd><dd>Write, draw and highlight</dd><dd>Shapes, images and notes</dd><dd>Watermarks</dd><dd>Page numbers and headers <b>Pro</b></dd><dd>Stamps <b>Pro</b></dd></div>
+        <div><dt>Edit</dt><dd>Change existing text</dd><dd>Write, draw and highlight</dd><dd>Shapes, images and notes</dd><dd>Watermarks</dd><dd>Page numbers and headers{{PRO_MARK}}</dd><dd>Stamps{{PRO_MARK}}</dd></div>
         <div><dt>Fill and sign</dt><dd>Fill in forms</dd><dd>Add form fields</dd><dd>Draw, type or import a signature</dd><dd>Sign with a digital ID</dd></div>
-        <div><dt>Pages</dt><dd>Reorder, turn and delete</dd><dd>Merge PDFs</dd><dd>Split and extract</dd><dd>Bookmarks</dd><dd>Crop and insert blank pages <b>Pro</b></dd></div>
-        <div><dt>Scan and convert</dt><dd>Scan paper with the camera</dd><dd>Photos to PDF</dd><dd>Make scanned text searchable</dd><dd>Pages to images or plain text</dd><dd>PDF to Word and Excel <b>Pro</b></dd></div>
+        <div><dt>Pages</dt><dd>Reorder, turn and delete</dd><dd>Merge PDFs</dd><dd>Split and extract</dd><dd>Bookmarks</dd><dd>Crop and insert blank pages{{PRO_MARK}}</dd></div>
+        <div><dt>Scan and convert</dt><dd>Scan paper with the camera</dd><dd>Photos to PDF</dd><dd>Make scanned text searchable</dd><dd>Pages to images or plain text</dd><dd>PDF to Word and Excel{{PRO_MARK}}</dd></div>
         <div><dt>Shrink and protect</dt><dd>Compress for email</dd><dd>Add or remove a password</dd><dd>Black out private text for good</dd><dd>Compare two versions</dd><dd>Clear hidden details</dd></div>
       </dl>
     </section>
@@ -172,7 +176,7 @@
     <section class="wrap questions" id="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">Questions</h2>
       <div>
-        <details><summary>Is it really free?</summary><p>Yes, and there is no account to make. The tools marked Pro share a limit of {{PRO_USES}} uses a day.</p></details>
+        <details><summary>Is it really free?</summary><p>Yes, and there is no account to make.{{PRO_ANSWER}}</p></details>
         <details><summary>Does it work without internet?</summary><p>Yes. The website works offline after your first visit. A few large extras, such as reading scanned text, need to be used once online first.</p></details>
         <details><summary>Where are my saved files?</summary><p>In a browser they go to your Downloads. On an iPhone with the app on your Home Screen, you choose the place, such as Files. The Android app keeps them in Documents, in a folder named PDF Studio Pro.</p></details>
         <details><summary>Why does Android ask before installing?</summary><p>Android asks this for every app that comes from outside the Play Store, and this one isn’t in the Play Store yet. You can take the permission back in Settings once the app is installed.</p></details>
@@ -184,7 +188,7 @@
   <footer>
     <div class="wrap">
       <p>Have a PDF to finish?</p>
-      <a class="button light" href="app.html">Open the editor</a>
+      <a class="button light" data-choose href="app.html">Choose a PDF</a>
       <nav aria-label="Footer"><a href="#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a>{{LEGAL_LINKS}}</nav>
     </div>
   </footer>

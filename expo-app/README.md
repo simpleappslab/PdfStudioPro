@@ -23,6 +23,8 @@ Everything works there without any other account, except signing in and Google D
 - `src/app/` holds the routes, `src/screens/` the screens and `src/components/` the shared parts. Colours for the Everyday, Dark and High contrast themes are in `src/lib/theme.ts`.
 - `src/engine/` does the PDF work in two hidden web views ([Expo DOM components](https://docs.expo.dev/guides/dom-components/)), because PDF.js needs a canvas. One opens, draws and edits files. The other reads scans, so pages keep moving meanwhile. `channel.ts` hands them jobs and starts again if the phone closes one.
 - Files stay in the app's own folder (`src/lib/library.ts`). Up to 20 versions of each PDF are kept (`src/lib/history.ts`), and **More → Changes** goes back to any of them.
+- PDFs from other apps arrive through `src/lib/incoming.ts`.
+- Page pictures are kept to save drawing them again, up to about 150 MB. `src/lib/cache.ts` clears old ones at start, and gives memory back when the app leaves the screen.
 - Marks are saved as standard PDF annotations with the same private record as the website, so either one can open and change them.
 
 ### Reading text in scans
@@ -45,7 +47,7 @@ The copy is made only from pictures of the pages, with the boxes painted over be
 
 ## Accounts and Google Drive
 
-Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the sign in screen says that accounts are not connected, and the rest of the app works.
+Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works.
 
 1. Set up Supabase as described there, and run **Deploy cloud backend** again. It adds the `account` function that deletes an account.
 2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pdfstudiopro://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.
@@ -59,6 +61,10 @@ Sign in uses the same Supabase project as the website (`../backend/README.md`). 
    3. Android also needs a Services ID and a key from Apple in the same place.
 5. Copy `.env.example` to `.env.local`, fill in the project URL and the **publishable** key, and start the app again.
 
+## Release it
+
+See [STORES.md](STORES.md).
+
 ## Check changes
 
 ```sh
@@ -69,4 +75,4 @@ export EXPO_PUBLIC_SUPABASE_URL=https://accounts.test EXPO_PUBLIC_SUPABASE_KEY=p
 npm run export:web && npm run export:ios && npm run e2e
 ```
 
-The browser tests use the exported app at phone size, and run the iPhone web views behind a stand-in for the phone. Sign in and Drive are tested against stand-in servers. The camera, Face ID, the share list and Apple's own sign in window can only be tried on a phone.
+The browser tests use the exported app at phone size, and run the iPhone web views behind a stand-in for the phone. Sign in and Drive are tested against stand-in servers. The camera, Face ID, the share list and Apple's own sign in window can only be tried on a phone. GitHub also builds the real apps and opens a PDF in them (`tests/native/`).

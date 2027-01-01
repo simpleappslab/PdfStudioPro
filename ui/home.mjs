@@ -344,8 +344,13 @@ function fileRow(entry, row) {
   return row;
 }
 
+const SHORT_LIST = 2;
+let allRecent = false;
+
+/** Phones put recent files above the tools and leave out what the dock or the top card already offers. */
 function renderHome() {
   if (home.hidden) return;
+  const phone = compact.matches;
   const now = new Date();
   const recent = read(RECENT_KEY) || [];
   const streak = visibleStreak(read(STREAK_KEY), dayKey(now));
@@ -370,38 +375,51 @@ function renderHome() {
         latest
           ? el('button', {type: 'button', class: 'hero-primary', onclick: () => reopen(latest)}, open ? 'Back to PDF' : 'Continue')
           : el('button', {type: 'button', class: 'hero-primary', onclick: choosePdf}, 'Open a PDF'),
-        latest
+        latest && phone
+          ? el('button', {type: 'button', class: 'hero-secondary hero-more', 'aria-label': 'Choices for ' + latest.name, onclick: () => fileChoices(latest)}, icon('more', 20))
+          : latest
           ? el('button', {type: 'button', class: 'hero-secondary', onclick: choosePdf}, 'Open another')
           : el('button', {type: 'button', class: 'hero-secondary', onclick: () => click('#workspace-sample')}, 'Try a sample'))),
     streakCard);
 
-  const command = el('button', {type: 'button', class: 'home-command', onclick: () => openPalette()},
-    icon('search', 18), el('span', {text: 'Search tools and files'}));
-
+  const tools = availableActions().filter(action => !(phone && action.id === 'scan'));
   const actions = el('section', {class: 'home-section', 'aria-labelledby': 'home-actions-title'},
     el('h3', {id: 'home-actions-title', text: 'Start with a tool'}),
-    el('div', {class: 'home-actions', 'data-count': String(availableActions().length)}, ...availableActions().map(action =>
+    el('div', {class: 'home-actions', 'data-count': String(tools.length)}, ...tools.map(action =>
       el('button', {type: 'button', class: 'home-action', 'data-action': action.id, onclick: action.run},
         icon(action.icon, 22), el('strong', {text: action.label}), el('span', {text: action.note})))));
 
-  const files = recent.length ? el('section', {class: 'home-section', 'aria-labelledby': 'home-recent-title'},
+  const listed = phone ? recent.slice(1) : recent;
+  const short = phone && !allRecent && listed.length > SHORT_LIST;
+  const files = listed.length ? el('section', {class: 'home-section', 'aria-labelledby': 'home-recent-title'},
     el('div', {class: 'home-section-head'},
       el('h3', {id: 'home-recent-title', text: 'Recent files'}),
       el('span', {text: 'Kept only on this device'})),
     el('div', {class: 'home-files'},
-      ...recent.map(entry => fileRow(entry, el('div', {class: 'home-file'},
+      ...(short ? listed.slice(0, SHORT_LIST) : listed).map(entry => fileRow(entry, el('div', {class: 'home-file'},
         el('button', {type: 'button', class: 'home-file-open', onclick: () => reopen(entry)},
           preview(entry),
           el('strong', {text: entry.name}),
           el('span', {text: relativeTime(entry.opened, now.getTime()) + ', ' + formatSize(entry.size)})),
         el('button', {type: 'button', class: 'home-file-forget', 'aria-label': 'Remove ' + entry.name + ' from recent files', onclick: () => forgetFile(entry)}, icon('close', 16)),
-        el('button', {type: 'button', class: 'home-file-more', 'aria-label': 'Choices for ' + entry.name, onclick: () => fileChoices(entry)}, icon('more', 20))))))) : null;
+        el('button', {type: 'button', class: 'home-file-more', 'aria-label': 'Choices for ' + entry.name, onclick: () => fileChoices(entry)}, icon('more', 20)))))),
+    short ? el('button', {type: 'button', class: 'home-show-all', onclick: showAllRecent}, 'Show all ' + listed.length) : null) : null;
 
   const tracker = trackerSection(relativeTime);
-  const sections = hasWaiting() ? [tracker, actions, files] : [actions, files, tracker];
-  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: 'welcome.html', text: 'About PDF Studio Pro and its apps'}));
-  home.replaceChildren(el('div', {class: 'home-inner'}, ...[command, hero, installCard(), ...sections, about].filter(Boolean)));
+  const sections = phone
+    ? (hasWaiting() ? [tracker, files, actions] : [files, actions, tracker])
+    : (hasWaiting() ? [tracker, actions, files] : [actions, files, tracker]);
+  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: './', text: 'About PDF Studio Pro and its apps'}));
+  home.replaceChildren(el('div', {class: 'home-inner'}, ...[hero, installCard(), ...sections, about].filter(Boolean)));
 }
+
+function showAllRecent() {
+  allRecent = true;
+  renderHome();
+  // The button that was pressed is gone, so focus moves to the first file it revealed.
+  home.querySelectorAll('.home-file-open')[SHORT_LIST]?.focus({preventScroll: true});
+}
+compact.addEventListener('change', () => renderHome());
 
 new MutationObserver(() => showHome(!emptyState.hidden))
   .observe(emptyState, {attributes: true, attributeFilter: ['hidden']});

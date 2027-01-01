@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
+import { HOME, SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -108,6 +108,7 @@ const rail = `<nav class="workspace-rail" aria-label="Workspace">
       <button id="mobile-tools" type="button" aria-controls="document-tools" aria-expanded="false">${icon('tools')}Tools</button>
       <button id="workspace-search" type="button" aria-controls="search" aria-pressed="false">${icon('search')}Search</button>
     </nav>`;
+// The front page is the landing page (ui/welcome.html) and the app is app.html.
 // Google Search Console proves who owns the site with this code (the GOOGLE_SITE_VERIFICATION variable).
 const owner = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
 if (owner && !/^[\w-]{20,100}$/.test(owner)) throw Error('GOOGLE_SITE_VERIFICATION should be only the code inside content="…".');
@@ -128,7 +129,7 @@ const replacements = [
   ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
   ['  <title>AllNote PDF Studio</title>', `  <title>PDF Studio Pro: free PDF editor that works on your device</title>
   <meta name="description" content="Edit text, sign, fill forms, scan, merge, compress and convert PDFs in your browser. Your files stay on your device.">
-  <link rel="canonical" href="${SITE}">${verification}
+  <link rel="canonical" href="${SITE}app.html">
   <meta name="theme-color" content="#4f46d6">
   <meta property="og:type" content="website">
   <meta property="og:title" content="PDF Studio Pro">
@@ -180,7 +181,7 @@ function replaceChecked(source, changes) {
 replacements.push(['  <script defer src="workspace.js"></script>', '  <link rel="stylesheet" href="shell.css">\n  <link rel="stylesheet" href="touch.css">\n  <script defer src="workspace.js"></script>']);
 
 const page = await readFile('dist/pdf-studio.html', 'utf8');
-await writeFile(path.join(output, 'index.html'), allowCloud(replaceChecked(page, [...pageFixes, ...replacements])));
+await writeFile(path.join(output, 'app.html'), allowCloud(replaceChecked(page, [...pageFixes, ...replacements])));
 await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 // The landing page offers the phone apps only once there is a release to download. The publish workflow passes
@@ -190,7 +191,8 @@ const [android, iphone] = ['PDF-Studio-Pro.apk', 'PDF-Studio-Pro-unsigned.ipa'].
 for (const file of [android, iphone]) if (file && !(/^https:\/\/github\.com\/[\w./-]+$/.test(file.url) && file.size > 0)) throw Error('APP_FILES needs github.com addresses and sizes.');
 const megabytes = file => file && Math.round(file.size / 1e6);
 const plans = (await import(new URL('plans.config.mjs', uiDirectory))).default;
-let welcome = await readFile(new URL('welcome.html', uiDirectory), 'utf8');
+let welcome = (await readFile(new URL('welcome.html', uiDirectory), 'utf8')).replaceAll(HOME, SITE)
+  .replace(/<link rel="canonical"[^>]*>/, tag => tag + verification);
 for (const [name, keep] of [['android-ready', android], ['android-waiting', !android], ['iphone-ready', iphone], ['iphone-waiting', !iphone]]) {
   const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`);
   if (!block.test(welcome)) throw Error('The landing page lost its ' + name + ' part.');
@@ -207,7 +209,19 @@ const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
   return words[name];
 });
-await writeFile(path.join(output, 'welcome.html'), fillIn(welcome));
+await writeFile(path.join(output, 'index.html'), fillIn(welcome));
+// The landing page used to be here, and links to it may be anywhere.
+await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0; url=./">
+  <link rel="canonical" href="${SITE}">
+  <title>PDF Studio Pro</title>
+</head>
+<body><p><a href="./">Go to PDF Studio Pro</a></p></body>
+</html>
+`);
 for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));
 await writeFile(path.join(output, 'sitemap.xml'), sitemap());
 
@@ -370,7 +384,7 @@ for (const name of own) {
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
-const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!index\.)[\w-]+\.html|sitemap\.xml|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker

@@ -37,9 +37,13 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm test
+      - uses: actions/configure-pages@v5
+        id: pages
       - name: Build standalone PDF Studio
         working-directory: source
         env:
+          # The address set under Settings > Pages, a custom domain included.
+          PDFSTUDIO_SITE_URL: ${{ steps.pages.outputs.base_url }}
           # Optional: turn on signature requests and Office to PDF (see backend/README.md).
           PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
           PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
@@ -58,11 +62,11 @@ jobs:
       - name: Test the finished site in a browser
         env:
           SITE: source/pdf-site
+          PDFSTUDIO_SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
           npm run e2e
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: source/pdf-site

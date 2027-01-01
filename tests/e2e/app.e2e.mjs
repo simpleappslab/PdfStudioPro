@@ -9,7 +9,7 @@ after(async () => { await browser.close(); await site?.close(); });
 const clean = errors => assert.deepEqual(errors.filter(text => !/Service Worker|ERR_CONNECTION_REFUSED/.test(text)), []);
 
 test('scrolling follows the page, search jumps to a match and zoom keeps the place', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample({pages: 12}));
+  const {page, context, errors} = await openApp(browser, site.app, await sample({pages: 12}));
   await page.fill('#page-number', '9');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => PDFStudioBridge.page === 9 && document.querySelector('.reader-page[data-page="9"] .page-canvas'));
@@ -29,7 +29,7 @@ test('scrolling follows the page, search jumps to a match and zoom keeps the pla
 });
 
 for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) test('organizer reorders, duplicates and deletes: ' + name, async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample({pages: 3}), options);
+  const {page, context, errors} = await openApp(browser, site.app, await sample({pages: 3}), options);
   await page.evaluate(() => PDFStudioOrganizer.open());
   await page.waitForSelector('.organizer-sheet canvas');
   const cells = page.locator('.organizer-page');
@@ -51,7 +51,7 @@ for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) test('or
 });
 
 test('unsaved work is offered again after a crash, but not for a tab that is still open', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample());
+  const {page, context, errors} = await openApp(browser, site.app, await sample());
   await tool(page, 'text');
   await page.mouse.click(...await at(page, 1, 200, 300));
   await page.keyboard.type('Do not lose me');
@@ -59,7 +59,7 @@ test('unsaved work is offered again after a crash, but not for a tab that is sti
   await settled(page);
   await page.waitForTimeout(2200);
   const second = await context.newPage();
-  await second.goto(site.url);
+  await second.goto(site.app);
   await second.waitForTimeout(800);
   assert.equal(await second.locator('.notice').count(), 0);
   await page.close({runBeforeUnload: false});
@@ -76,7 +76,7 @@ test('every button in the phone dock responds on Home with no PDF open', async (
   // iPhones have no file system picker, so the app falls back to a file input there.
   await context.addInitScript(() => { delete window.showOpenFilePicker; });
   const page = await context.newPage();
-  await page.goto(site.url);
+  await page.goto(site.app);
   const dock = page.locator('.workspace-rail button:visible');
   await dock.first().waitFor();
   assert.deepEqual(await dock.allInnerTexts(), ['Home', 'Open', 'Scan', 'Search']);
@@ -102,7 +102,7 @@ test('every button in the phone dock responds on Home with no PDF open', async (
 });
 
 test('printing prepares every page and cleans up', async () => {
-  const {page, context, errors} = await openApp(browser, site.url, await sample());
+  const {page, context, errors} = await openApp(browser, site.app, await sample());
   await page.evaluate(() => { globalThis.print = () => { globalThis.printed = document.querySelectorAll('#print-sheet img').length; dispatchEvent(new Event('afterprint')); }; return PDFStudioPrint(); });
   assert.deepEqual(await page.evaluate(() => [globalThis.printed, document.querySelectorAll('#print-sheet').length]), [2, 0]);
   clean(errors);
@@ -111,12 +111,15 @@ test('printing prepares every page and cleans up', async () => {
 
 test('works offline after the first visit', async () => {
   const own = await serve();
-  const {page, context, errors} = await openApp(browser, own.url, null, {viewport: {width: 1200, height: 800}});
+  const {page, context, errors} = await openApp(browser, own.app, null, {viewport: {width: 1200, height: 800}});
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await own.close();
   await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioEditor);
+  // The front page is not kept, so the app opens there instead.
+  await page.goto(own.url);
   await page.waitForFunction(() => globalThis.PDFStudioEditor);
   await openBytes(page, await sample());
   await tool(page, 'textedit');

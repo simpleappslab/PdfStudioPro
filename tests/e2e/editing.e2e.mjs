@@ -8,7 +8,7 @@ let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser.close(); await site.close(); });
 const run = (name, body, options, make = sample) => test(name, async () => {
-  const app = await openApp(browser, site.url, await make(), options);
+  const app = await openApp(browser, site.app, await make(), options);
   try { await body(app.page, app); assert.deepEqual(app.errors.filter(text => !/Service Worker/.test(text)), []); } finally { await app.context.close(); }
 });
 

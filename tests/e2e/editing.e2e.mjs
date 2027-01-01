@@ -201,6 +201,19 @@ run('selected text is redacted for good, and other objects stay in the copy', as
   assert.ok(colours.dot[0] < 100, JSON.stringify(colours.dot));
 });
 
+run('saving an earlier change waits until typing ends', async page => {
+  await tool(page, 'note');
+  await page.mouse.click(...await at(page, 1, 300, 200));
+  await page.fill('#note-dialog textarea', 'Check this');
+  await page.getByRole('button', {name: 'Done'}).click();
+  await tool(page, 'text');
+  await page.mouse.click(...await at(page, 1, 200, 300));
+  await page.keyboard.type('Slowly typed', {delay: 120});
+  await page.keyboard.press('Escape');
+  await settled(page);
+  assert.deepEqual((await objects(page)).map(({text, saved}) => [text, saved]), [['Check this', true], ['Slowly typed', true]]);
+});
+
 run('notes keep their text and turned pages keep things upright', async page => {
   await page.evaluate(async () => { const {lib, engine, data, change, run: queue} = PDFStudioBridge; await queue(async () => { const doc = await engine.open(data); doc.getPage(0).setRotation(lib.degrees(90)); await change(await doc.save()); }); });
   await page.waitForFunction(() => document.querySelector('.page-canvas').getBoundingClientRect().width > document.querySelector('.page-canvas').getBoundingClientRect().height);

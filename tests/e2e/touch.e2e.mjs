@@ -165,7 +165,7 @@ test('Continue reopens the version saved last', async () => {
 test('iPhone browsers are shown how to add the app, once', async () => {
   const iPhone = {...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'};
   const {page, context, errors} = await openApp(browser, site.app, null, iPhone);
-  await page.getByRole('button', {name: 'Add', exact: true}).tap();
+  await page.getByRole('button', {name: 'How to add it'}).tap();
   assert.equal(await page.locator('.install-steps li').count(), 3);
   await page.getByRole('button', {name: 'Cancel'}).tap();
   await page.getByRole('button', {name: 'Not now'}).tap();
@@ -174,6 +174,23 @@ test('iPhone browsers are shown how to add the app, once', async () => {
   assert.equal(await page.locator('.install-card').count(), 0);
   clean(errors);
   await context.close();
+});
+
+test('the steps for adding the app name the buttons of the browser in use', async () => {
+  const agent = rest => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`;
+  for (const [rest, words] of [
+    ['Version/18.5 Mobile/15E148 Safari/604.1', /Share in your browser/],
+    ['Version/26.1 Mobile/15E148 Safari/604.1', /^Tap ••• next to the address, then Share/],
+    ['Version/27.0 Mobile/15E148 Safari/604.1', /page menu/],
+    ['CriOS/143.0.0.0 Mobile/15E148 Safari/604.1', /at the top, in the address bar/],
+    ['Mobile/15E148 Instagram 400.0', /Open this page in Safari first/],
+  ]) {
+    const {page, context, errors} = await openApp(browser, site.app, null, {...PHONE, userAgent: agent(rest)});
+    await page.getByRole('button', {name: 'How to add it'}).tap();
+    assert.match(await page.locator('.install-steps li').first().innerText(), words);
+    clean(errors);
+    await context.close();
+  }
 });
 
 test('Scan asks for the camera again after it was refused or taken away', async () => {

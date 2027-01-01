@@ -1,4 +1,4 @@
-/* PDF Studio Pro in the hand: press feedback, swipe rows, action sheets and the phone app frame.
+/* Pagebrisk PDF in the hand: press feedback, swipe rows, action sheets and the phone app frame.
    Loaded after shell.css. */
 .home-file-more, .row-remove { display: none; }
 #action-sheet { width: min(400px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg); color: var(--text); }

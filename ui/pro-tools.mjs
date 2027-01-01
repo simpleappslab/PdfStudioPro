@@ -1,4 +1,4 @@
-// PDF Studio Pro: premium tools, plan gating and licence activation.
+// Pagebrisk PDF: premium tools, plan gating and licence activation.
 import config, {selling} from './plans.config.mjs';
 import {zipSync, strToU8} from './vendor/fflate.mjs';
 import {
@@ -356,7 +356,7 @@ function buildDialog() {
   }, {id: 'pro-deactivate'});
   dialog = el('dialog', {id: 'pro-dialog', 'aria-labelledby': 'pro-dialog-title'},
     el('div', {class: 'modal-head'},
-      el('h2', {id: 'pro-dialog-title', text: 'Upgrade to PDF Studio Pro'}),
+      el('h2', {id: 'pro-dialog-title', text: 'Upgrade to Pro'}),
       button('Close', () => dialog.close(), {class: 'pro-close', 'aria-label': 'Close'})),
     el('div', {class: 'modal-body'},
       el('p', {id: 'pro-dialog-reason'}),

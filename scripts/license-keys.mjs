@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline licence keys for PDF Studio Pro.
+// Offline licence keys for Pagebrisk PDF.
 //
 //   node scripts/license-keys.mjs init
 //       Creates license-private.pem (keep it secret, never commit it) and prints the

@@ -1,4 +1,4 @@
-// PDF Studio Pro: arrange pages on a full-screen grid. Nothing changes until Apply, and Apply is one undo step.
+// Pagebrisk PDF: arrange pages on a full-screen grid. Nothing changes until Apply, and Apply is one undo step.
 import {el, icon, bridge, isTyping} from './dom.mjs';
 import {applyPlan, moveItems} from './organizer-core.mjs';
 import {buzz} from './touch.mjs';

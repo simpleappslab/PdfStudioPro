@@ -1,4 +1,4 @@
-// PDF Studio Pro scanner: pure image maths (no DOM), so it can be unit tested in Node.
+// Pagebrisk PDF scanner: pure image maths (no DOM), so it can be unit tested in Node.
 // Images are {width, height, data} with RGBA bytes, like ImageData.
 
 /** Luma of every pixel, 0-255. */

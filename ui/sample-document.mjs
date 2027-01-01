@@ -13,7 +13,7 @@ export async function makeSamplePdf({ PDFDocument, StandardFonts, rgb }) {
     page.drawRectangle({ x: 0, y: 675, width: 550, height: 15, color: indigo });
     text(page, 'NORTHLINE STUDIO', 42, 627, 14, true);
     text(page, label, 42, 572, 30, true);
-    text(page, 'Sample document for PDF Studio Pro', 42, 37, 10);
+    text(page, 'Sample document for Pagebrisk PDF', 42, 37, 10);
     text(page, n + ' / 2', 480, 37, 10);
     return page;
   };

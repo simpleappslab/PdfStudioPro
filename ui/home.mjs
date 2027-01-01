@@ -1,4 +1,4 @@
-// PDF Studio Pro: themes, the Home screen, recent files and the ⌘K command bar.
+// Pagebrisk PDF: themes, the Home screen, recent files and the ⌘K command bar.
 import {
   THEMES, SYSTEM_THEME, resolveTheme, isDarkTheme, dayKey, recordActiveDay, visibleStreak,
   nextMilestone, greeting, formatSize, relativeTime, mergeRecent, recentKey, filterCommands,
@@ -412,7 +412,7 @@ function renderHome() {
   const sections = phone
     ? (hasWaiting() ? [tracker, files, actions] : [files, actions, tracker])
     : (hasWaiting() ? [tracker, actions, files] : [actions, files, tracker]);
-  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: './', text: 'About PDF Studio Pro and its apps'}));
+  const about = globalThis.PDFStudioNative ? null : el('p', {class: 'home-about'}, el('a', {href: './', text: 'About Pagebrisk PDF and its apps'}));
   home.replaceChildren(el('div', {class: 'home-inner'}, ...[hero, installCard(), ...sections, about].filter(Boolean)));
 }
 

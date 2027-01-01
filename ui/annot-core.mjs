@@ -1,4 +1,4 @@
-// PDF Studio Pro: objects placed on a page (text, drawings, shapes, images, highlights, notes).
+// Pagebrisk PDF: objects placed on a page (text, drawings, shapes, images, highlights, notes).
 // Each one is saved as a standard PDF annotation, so other readers show it, plus a small private
 // record that lets this app move, restyle or delete it after the file is reopened.
 //
@@ -322,7 +322,7 @@ export async function writeObject(lib, doc, page, object, {fontFor, now = new Da
       if (object.kind === 'arrow') dict.LE = ['None', 'OpenArrow'];
     }
   }
-  if (object.kind === 'note') { dict.Name = 'Comment'; dict.F = 4 | 8 | 16; dict.T = PDFHexString.fromText('PDF Studio Pro'); }
+  if (object.kind === 'note') { dict.Name = 'Comment'; dict.F = 4 | 8 | 16; dict.T = PDFHexString.fromText('Pagebrisk PDF'); }
 
   const value = context.obj(dict);
   if (object.ref) {

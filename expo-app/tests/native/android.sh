@@ -3,7 +3,7 @@
 # Usage: android.sh <app.apk> <file.pdf> <folder for screenshots>
 set -euo pipefail
 apk=$1 pdf=$2 out=$3
-app=com.simpleappslab.pdfstudiopro.app
+app=com.simpleappslab.pagebrisk
 mkdir -p "$out"
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 # A slow emulator's own launcher can stop responding, and its dialog would cover the app.

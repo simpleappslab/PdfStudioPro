@@ -66,7 +66,7 @@ if (platform === 'android') {
   await cp('native/SceneDelegate.swift', main + 'SceneDelegate.swift');
   await edit(main + 'Info.plist', [
     ['\t<key>LSRequiresIPhoneOS</key>\n', `	<key>NSCameraUsageDescription</key>
-	<string>PDF Studio Pro uses the camera to scan documents into PDFs. Photos stay on your device.</string>
+	<string>Pagebrisk PDF uses the camera to scan documents into PDFs. Photos stay on your device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Lets you save a page picture to your photos when you share it.</string>
 	<key>UIFileSharingEnabled</key>

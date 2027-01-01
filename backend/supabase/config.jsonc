@@ -285,7 +285,7 @@
       // Sign-in sends a 6-digit code instead of a link, so it also works inside the mobile app.
       "template": {
         "magic_link": {
-          "subject": "Your PDF Studio Pro sign-in code",
+          "subject": "Your Pagebrisk PDF sign-in code",
           "content_path": "./supabase/templates/sign-in-code.html"
         }
       },

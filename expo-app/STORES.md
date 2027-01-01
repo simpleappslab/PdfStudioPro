@@ -2,12 +2,12 @@
 
 The apps are built by GitHub (`.github/workflows/phone-app.yml`), without Expo's paid service. Every change to the app builds both, starts them, and opens a PDF from another app in them. Releasing needs the accounts below, once.
 
-**Before the first release:** the privacy policy must be live at <https://pdf.briskscalar.com/privacy.html>, and the name must be settled. Another company, Qoppa Software, has sold a desktop PDF editor called PDF Studio Pro for years, and the App Store already has several apps called PDF Studio.
+**Before the first release:** the privacy policy must be live at <https://pdf.briskscalar.com/privacy.html>. The name Pagebrisk PDF was not in use on the US App Store or Google Play on 1 January 2027. No trademark register was checked. The ids in `app.json` cannot change after the first release.
 
 ## iPhone and iPad
 
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/) (US$99 a year).
-2. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the app id `com.simpleappslab.pdfstudiopro.app` with **Sign in with Apple** ticked.
+2. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the app id `com.simpleappslab.pagebrisk` with **Sign in with Apple** ticked.
 3. In [App Store Connect](https://appstoreconnect.apple.com/apps), add a new app with that id.
 4. In **Users and Access → Integrations → App Store Connect API**, make a key with the **Admin** role. It lets GitHub sign the app without a certificate from a Mac.
 5. In the GitHub repository, under **Settings → Secrets and variables → Actions**, add the secret `APP_STORE_KEY` (everything in the downloaded `.p8` file) and the variables `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID` and `APPLE_TEAM_ID`.
@@ -17,7 +17,7 @@ The apps are built by GitHub (`.github/workflows/phone-app.yml`), without Expo's
 
 1. Open a [Google Play developer account](https://play.google.com/console/signup) (US$25 once).
 2. Add the repository secret `ANDROID_SIGNING_KEY`. It is the same one the website's Android download uses (see `../README.md`). Google adds its own signature on top, so this key only proves that an upload is yours.
-3. Run the same workflow. Download **PDF-Studio-Pro-for-Google-Play** from the finished run.
+3. Run the same workflow. Download **Pagebrisk-PDF-for-Google-Play** from the finished run.
 4. In the Play Console, create the app and put that file in a **closed test**. A new personal account needs 12 testers who stay in for 14 days before Google allows a public release.
 
 ## Listing
@@ -30,10 +30,10 @@ npm run export:web && node store/make-pictures.mjs store/pictures
 
 | | |
 | --- | --- |
-| Name (30 letters at most) | PDF Studio Pro |
-| Apple subtitle (30) | Scan, sign and mark up PDFs |
+| Name (30 letters at most) | Pagebrisk PDF: Sign & Merge |
+| Apple subtitle (30) | Annotate, Fill & Scan Docs |
 | Google short description (80) | Scan paper, sign, mark up, join and lock PDFs. Your files stay on your phone. |
-| Apple keywords (100) | `scanner,editor,signature,merge,ocr,hindi,form,fill,annotate,highlight,redact,compress,password` |
+| Apple keywords (100) | `reader,viewer,form,split,compress,convert,highlight,esign,ocr,redact,combine,lock,draw,stamp,word`. No spaces, singular words, only what the app does, and nothing that is in the name or subtitle already. |
 | Category | Productivity (second on Apple: Business) |
 | Support address | <https://pdf.briskscalar.com/privacy.html#contact> |
 | Privacy policy | <https://pdf.briskscalar.com/privacy.html> |

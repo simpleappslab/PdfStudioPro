@@ -17,6 +17,9 @@ import {Txt} from './text';
 
 export const pagesText = (pages: number) => `${pages} ${pages === 1 ? 'page' : 'pages'}`;
 
+/** "Just now" and "Yesterday" after a comma. A month keeps its capital. */
+const midSentence = (time: string) => time.replace(/^(Just|Yesterday)/, word => word.toLowerCase());
+
 /** One PDF. Tapping it opens its actions in place. */
 export function FileRow({doc, open, onToggle}: {doc: Doc; open: boolean; onToggle: () => void}) {
   const theme = useTheme();
@@ -35,7 +38,7 @@ export function FileRow({doc, open, onToggle}: {doc: Doc; open: boolean; onToggl
         <PagePicture doc={doc} width={48} height={64} />
         <View style={{flex: 1}}>
           <Txt kind="name" numberOfLines={1}>{doc.name}</Txt>
-          <Txt kind="meta">{reading ? `Reading page ${Math.min(reading.done + 1, reading.total)} of ${reading.total}` : `${pagesText(doc.pages)}, ${relativeTime(doc.at, Date.now()).toLowerCase()}`}</Txt>
+          <Txt kind="meta">{reading ? `Reading page ${Math.min(reading.done + 1, reading.total)} of ${reading.total}` : `${pagesText(doc.pages)}, ${midSentence(relativeTime(doc.at, Date.now()))}`}</Txt>
         </View>
         <View style={{transform: [{rotate: open ? '180deg' : '0deg'}]}}><Icon name="down" color={theme.muted} /></View>
       </Tap>

@@ -1,6 +1,6 @@
 # PdfStudioPro
 
-PDF Studio Pro is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit (`engine-version.txt`; change it in a pull request to take a newer engine); this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
+Pagebrisk PDF is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit (`engine-version.txt`; change it in a pull request to take a newer engine); this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
 
 ## Editing on the page
 
@@ -31,7 +31,7 @@ The engine from note-studio-pro still owns the document, undo and file operation
 
 1. In Google Cloud, create a project, turn on the **Google Drive API** and fill in the consent screen with the scope `.../auth/drive.file`.
 2. Create an OAuth client of type **Web application** with the redirect URL `https://<your site>/drive.html`.
-3. In this repository, add its client id as the variable `PDFSTUDIO_GOOGLE_CLIENT_ID` (**Settings → Secrets and variables → Actions → Variables**) and run **Publish PDF Studio**. The client secret is not needed, and must not go there.
+3. In this repository, add its client id as the variable `PDFSTUDIO_GOOGLE_CLIENT_ID` (**Settings → Secrets and variables → Actions → Variables**) and run **Publish Pagebrisk**. The client secret is not needed, and must not go there.
 
 The phone app has its own way to do this, in `expo-app/README.md`.
 
@@ -53,7 +53,7 @@ The phone app has its own way to do this, in `expo-app/README.md`.
 
 `mobile/` wraps the finished site with Capacitor into an Android and an iPhone app:
 
-- `native.js` runs only in the apps. **Save** keeps the file in the phone's Files app (On My iPhone › PDF Studio Pro, or Documents › PDF Studio Pro on Android) and saves over the same copy next time. **Share** and **Print** use the phone's own screens, and the Android Back button and a swipe from the left edge on iPhone go one step back.
+- `native.js` runs only in the apps. **Save** keeps the file in the phone's Files app (On My iPhone › Pagebrisk PDF, or Documents › Pagebrisk PDF on Android) and saves over the same copy next time. **Share** and **Print** use the phone's own screens, and the Android Back button and a swipe from the left edge on iPhone go one step back.
 - `native/` holds the small native parts that receive PDFs from *Open with* and *Share* in other apps. `configure.mjs` puts them, the permissions and the icons into the project that `cap add` makes. The `android/` and `ios/` folders are not committed.
 - `.github/workflows/mobile.yml` builds both apps and tests them on an Android emulator and an iPhone simulator (`tests/app/`). Its artifacts are an Android APK, a simulator app and an unsigned iPhone `.ipa`.
 
@@ -69,7 +69,7 @@ The `.ipa` has to be signed with an Apple account before an iPhone accepts it, s
 
 `ui/welcome.html` (with `welcome.css` and `welcome.js`) is the front page of the site, in the theme chosen in the app. The app itself is at `/app.html`, and the old `/welcome.html` leads to the front page. `scripts/package-pdf-site.mjs` fills in the download links from `APP_FILES`, and leaves them out while nothing has been released. `scripts/task-pages.mjs` holds one page for each job people search for (merge, compress, JPG to PDF and so on), and each opens its own tool. Add a job there only when the app really does it. The build also writes `sitemap.xml`. To follow the site in Google Search Console, add it there as the URL prefix, which is the site's full address, choose the HTML tag method, put the code inside `content="…"` in a repository variable named `GOOGLE_SITE_VERIFICATION`, publish, and then submit `sitemap.xml`.
 
-The links for search engines and the sitemap use the address set under **Settings › Pages**. After changing the custom domain there, run the **Publish PDF Studio** workflow once. Files and settings are kept by the browser for each address, so they do not move to a new one.
+The links for search engines and the sitemap use the address set under **Settings › Pages**. After changing the custom domain there, run the **Publish Pagebrisk** workflow once. Files and settings are kept by the browser for each address, so they do not move to a new one.
 
 The pictures come from the real app: run `scripts/render-welcome-shots.mjs` after changing how the app looks.
 

@@ -1,4 +1,4 @@
-// Pure helpers for PDF Studio Pro features. No DOM access, so Node tests can import this file.
+// Pure helpers for Pagebrisk PDF features. No DOM access, so Node tests can import this file.
 
 export const TRIAL_USES_PER_DAY = 3;
 const LICENSE_PREFIX = 'PSP1.';
@@ -119,7 +119,7 @@ export function buildDocx(pages, {zipSync, strToU8}, title = 'Converted PDF') {
   const files = {
     '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>',
     '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>',
-    'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xmlEscape(title)}</dc:title><dc:creator>PDF Studio Pro</dc:creator></cp:coreProperties>`,
+    'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xmlEscape(title)}</dc:title><dc:creator>Pagebrisk PDF</dc:creator></cp:coreProperties>`,
     'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
   };
   return zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])), {level: 6});
@@ -176,7 +176,7 @@ export const bytesToB64url = bytes => btoa(String.fromCharCode(...bytes)).replac
 export async function verifyLicense(token, publicKeyB64url, now = new Date(), subtle = globalThis.crypto.subtle) {
   if (!publicKeyB64url) throw Error('Licence activation is not configured for this build yet.');
   const clean = String(token || '').trim();
-  if (!clean.startsWith(LICENSE_PREFIX)) throw Error('That does not look like a PDF Studio Pro licence key.');
+  if (!clean.startsWith(LICENSE_PREFIX)) throw Error('That does not look like a Pagebrisk PDF licence key.');
   const [payloadPart, signaturePart, extra] = clean.slice(LICENSE_PREFIX.length).split('.');
   if (!payloadPart || !signaturePart || extra !== undefined) throw Error('That licence key is incomplete.');
   let key;

@@ -1,4 +1,4 @@
-// PDF Studio Pro cloud features: sign-in with an emailed code, and calls to the Supabase functions.
+// Pagebrisk PDF cloud features: sign-in with an emailed code, and calls to the Supabase functions.
 // Off unless the build wrote cloud.json with a Supabase URL and public (anon or publishable) key.
 
 const SESSION_KEY = 'pdfstudio.session';

@@ -1,4 +1,4 @@
-/* PDF Studio Pro: keeps the app usable offline. The version and file list are filled in when the site is built. */
+/* Pagebrisk PDF: keeps the app usable offline. The version and file list are filled in when the site is built. */
 'use strict';
 const CACHE = 'pdfstudio-app-__VERSION__';
 const LARGE = 'pdfstudio-large-__LARGE__';

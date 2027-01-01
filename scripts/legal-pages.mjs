@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {SITE, escape} from './task-pages.mjs';
 
 const pages = [
-  {file: 'privacy.html', source: 'privacy.md', link: 'Privacy policy', description: 'What PDF Studio Pro keeps on your device, what reaches anyone else, and how to contact us.'},
-  {file: 'terms.html', source: 'terms.md', link: 'Terms', description: 'The agreement for using the PDF Studio Pro website and phone app.'},
+  {file: 'privacy.html', source: 'privacy.md', link: 'Privacy policy', description: 'What Pagebrisk PDF keeps on your device, what reaches anyone else, and how to contact us.'},
+  {file: 'terms.html', source: 'terms.md', link: 'Terms', description: 'The agreement for using the Pagebrisk PDF website and phone app.'},
 ];
 const NEEDED = ['effective', 'email'];
 
@@ -30,9 +30,9 @@ export function render(markdown) {
 export async function legalPages(details, words = {}) {
   if (NEEDED.some(key => !details[key]?.trim())) return [];
   const [name, address, country, courts, effective, email] = ['name', 'address', 'country', 'courts', 'effective', 'email'].map(key => details[key]?.trim());
-  const values = {...words, EFFECTIVE: effective, EMAIL: email, NAME: name || 'the developer of PDF Studio Pro',
+  const values = {...words, EFFECTIVE: effective, EMAIL: email, NAME: name || 'the developer of Pagebrisk PDF',
     LAW: country && courts ? ` The law of ${country} applies to these terms, and the courts of ${courts} decide disputes.` : '',
-    CONTACT: [name || 'PDF Studio Pro', address, `[${email}](mailto:${email})`].filter(Boolean).join('\n')};
+    CONTACT: [name || 'Pagebrisk PDF', address, `[${email}](mailto:${email})`].filter(Boolean).join('\n')};
   return Promise.all(pages.map(async page => {
     const source = await readFile(new URL('../ui/legal/' + page.source, import.meta.url), 'utf8');
     const {title, body} = render(source.replace(/\{\{(\w+)\}\}/g, (_, name) => {
@@ -50,7 +50,7 @@ const layout = ({file, title, description, body, effective}) => `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>${title} | PDF Studio Pro</title>
+  <title>${title} | Pagebrisk PDF</title>
   <meta name="description" content="${description}">
   <link rel="canonical" href="${SITE + file}">
   <meta name="theme-color" content="#4338c9">
@@ -65,7 +65,7 @@ const layout = ({file, title, description, body, effective}) => `<!doctype html>
   <a class="skip" href="#main">Skip to the page</a>
   <div class="hero">
     <header class="wrap top">
-      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">PDF Studio Pro</a>
+      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">Pagebrisk PDF</a>
       <nav aria-label="Page"><a href="app.html">Open the editor</a></nav>
     </header>
     <div class="wrap legal-head">
@@ -78,7 +78,7 @@ ${body}
   </main>
   <footer>
     <div class="wrap">
-      <nav aria-label="Footer"><a href="./">About</a>${legalLinks(pages)}</nav>
+      <nav aria-label="Footer"><a href="./">Home</a>${legalLinks(pages)}</nav>
     </div>
   </footer>
 </body>

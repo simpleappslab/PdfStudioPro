@@ -85,7 +85,10 @@ tap 'Lock the app'
 pin 'Lock your PDFs'
 saved_lock true
 
-# The list of open apps, as a small picture in the log: it must not show the pages.
+# The list of open apps, as a small picture in the log: it must not show the pages. Opened straight from the app, Android
+# shows the app itself there and not its kept picture, so this goes to the home screen first.
+adb shell input keyevent HOME
+sleep 3
 adb shell input keyevent APP_SWITCH
 sleep 4
 picture 3-open-apps
@@ -95,7 +98,8 @@ adb shell input keyevent HOME
 sleep 3
 adb shell am start -W -n "$app/.MainActivity"
 seen 'Open your PDFs' || lock_fail 'The app did not ask when it came back.'
-adb shell input keyevent BACK
+# The first "Back" may only close the keyboard of Android's question.
+for _ in 1 2 3; do adb shell input keyevent BACK; sleep 3; ! grep -q 'Your files are locked' <<< "$(screen)" || break; done
 seen 'Your files are locked' || lock_fail 'The app is not locked.'
 ! grep -qE 'Lease agreement|Lock the app|Signatures, app lock' <<< "$(screen)" || lock_fail 'Parts of the app can be read while it is locked.'
 tap Unlock

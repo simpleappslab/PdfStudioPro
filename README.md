@@ -50,7 +50,7 @@ The phone app has its own way to do this, in `expo-app/README.md`.
 
 ## Scanner
 
-`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. Everything happens on the device.
+`ui/scanner.mjs` (maths in `ui/scan-core.mjs`) turns the camera into a document scanner: it finds the page in the live picture, captures it automatically once the page holds still, straightens it, cleans it up (Auto, Black & white, Grey or Original) and saves all pages as one PDF. Photos can be imported instead of using the camera. If the camera was refused or its permission is taken away, the scanner asks again; when the browser no longer shows the question, it lists the steps to turn the camera back on. Everything happens on the device.
 
 ## On phones
 

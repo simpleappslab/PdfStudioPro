@@ -453,6 +453,28 @@ body[data-theme="contrast"] #paper { background-image: none; }
   font-weight: 600;
   text-align: center;
 }
+.scan-off:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  overflow: auto;
+  background: #22263a;
+  line-height: 1.5;
+}
+.scan-off > * { flex: none; width: 100%; max-width: 360px; margin-inline: auto; box-sizing: border-box; }
+.scan-off > :first-child { margin-top: auto; }
+.scan-off > :last-child { margin-bottom: auto; }
+.scan-off h2 { margin-block: 0; font-size: 22px; letter-spacing: -.02em; text-align: center; }
+.scan-off p { margin: 0; color: #d5d8ee; text-align: center; }
+.scan-off ol:not([hidden]) { display: grid; gap: 8px; margin: 16px 0 0; padding-left: 24px; }
+#pdf-app #scanner .scan-ask { min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: #5749e5; }
+#pdf-app #scanner .scan-off .scan-secondary { justify-content: center; }
+#pdf-app #scanner [data-off] :is(.scan-pill, .scan-modes, .scan-shutter, .scan-photos, .scan-hint) { display: none; }
+#pdf-app #scanner [data-off] .scan-bottom { grid-template-columns: 1fr 1fr; }
+#pdf-app #scanner [data-off] .scan-bottom:has(.scan-done:disabled) { display: none; }
 .scan-flash { animation: scan-flash 260ms ease-out; }
 @keyframes scan-flash { from { box-shadow: inset 0 0 0 200px #ffffffb0; } to { box-shadow: inset 0 0 0 200px #fff0; } }
 .scan-modes, .scan-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
@@ -530,7 +552,7 @@ body[data-theme="contrast"] #paper { background-image: none; }
 .scan-review-actions { display: flex; gap: 10px; }
 #pdf-app #scanner .scan-secondary { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1px solid #ffffff44; border-radius: 14px; background: transparent; }
 #pdf-app #scanner .scan-save { flex: 1; }
-body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { background: #ffe600; color: #000; }
+body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save, .scan-ask) { background: #ffe600; color: #000; }
 @media (prefers-reduced-motion: reduce) { .scan-flash { animation: none; } }
 
 /* ---- Digital ID signing -------------------------------------------------- */

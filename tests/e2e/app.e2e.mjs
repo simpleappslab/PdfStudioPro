@@ -131,12 +131,13 @@ test('a PDF is saved to the person\'s own Google Drive, and asks Google only onc
 test('without a Google client id or a server, nothing offers Google Drive, signing requests or Office files', async () => {
   const {page, context, errors} = await openApp(browser, site.app);
   // Accounts alone must not turn on what sends PDFs to a server.
-  assert.equal(await page.locator('.menu-drive:not([hidden])').count(), 0);
+  // The published site may have a Google client id, so this test brings its own settings.
   await page.route('**/cloud.json*', route => route.fulfill({json: {supabaseUrl: 'https://p.example', supabaseKey: 'public'}}));
   await page.reload();
   await page.waitForFunction(() => globalThis.PDFStudioEditor);
   await page.waitForTimeout(200);
   assert.ok(await page.locator('[data-action="merge"]').count());
+  assert.equal(await page.locator('.menu-drive:not([hidden])').count(), 0);
   assert.equal(await page.locator('[data-action="request"], [data-action="office"], #home-requests-title').count(), 0);
   clean(errors);
   await context.close();

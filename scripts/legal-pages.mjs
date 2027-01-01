@@ -2,7 +2,7 @@
 // lists, **bold** and [links](…), so this needs no Markdown library. Lines between {{#accounts}} and
 // {{/accounts}} appear only when people can make an account, and those after {{^accounts}} only when they cannot.
 import {readFile} from 'node:fs/promises';
-import {SITE, escape} from './task-pages.mjs';
+import {MAKER, SITE, escape} from './task-pages.mjs';
 
 const pages = [
   {file: 'privacy.html', source: 'privacy.md', link: 'Privacy policy', description: 'What Pagebrisk PDF keeps on your device, what reaches anyone else, and how to contact us.'},
@@ -47,12 +47,15 @@ export async function legalPages(details, words = {}, {accounts = false} = {}) {
       if (values[name] == null) throw Error(page.source + ' asks for an unknown ' + name + '.');
       return values[name];
     }));
-    return {...page, html: layout({...page, title, body, effective: values.EFFECTIVE})};
+    return {...page, html: layout({...page, title, body, effective: values.EFFECTIVE, email})};
   }));
 }
 export const legalLinks = list => list.filter(page => page.link).map(page => `<a href="${page.file}">${page.link}</a>`).join('');
 
-const layout = ({file, title, description, body, effective}) => `<!doctype html>
+/** The last line of every footer: who makes the app and how to reach them. */
+export const makerLine = email => `<p class="maker">Pagebrisk PDF by ${MAKER}${email ? ` <a href="mailto:${email}">${email}</a>` : ''}</p>`;
+
+const layout = ({file, title, description, body, effective, email}) => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -87,6 +90,7 @@ ${body}
   <footer>
     <div class="wrap">
       <nav aria-label="Footer"><a href="./">Home</a>${legalLinks(pages)}</nav>
+      ${makerLine(email)}
     </div>
   </footer>
 </body>

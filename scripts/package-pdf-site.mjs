@@ -2,8 +2,8 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import plans from '../ui/plans.config.mjs';
-import { HOME, SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
-import { legalLinks, legalPages } from './legal-pages.mjs';
+import { HOME, SITE, robots, sitemap, taskList, taskPage, tasks, welcomeData } from './task-pages.mjs';
+import { legalLinks, legalPages, makerLine } from './legal-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -208,8 +208,8 @@ const limit = plans.trialUsesPerDay;
 let welcome = (await readFile(new URL('welcome.html', uiDirectory), 'utf8')).replaceAll(HOME, SITE)
   .replace(/<link rel="canonical"[^>]*>/, tag => tag + verification);
 for (const [name, keep] of [['android-ready', android], ['android-waiting', !android], ['iphone-ready', iphone], ['iphone-waiting', !iphone]]) {
-  const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`);
-  if (!block.test(welcome)) throw Error('The landing page lost its ' + name + ' part.');
+  const block = new RegExp(`[ \\t]*<!--${name}-->\\n([\\s\\S]*?)[ \\t]*<!--/${name}-->\\n`, 'g');
+  if (!welcome.includes(`<!--${name}-->`)) throw Error('The landing page lost its ' + name + ' part.');
   welcome = welcome.replace(block, (_, inside) => keep ? inside : '');
 }
 const words = {
@@ -227,12 +227,16 @@ words.TASKS = taskList();
 const legal = await legalPages({...(await import(new URL('legal.config.mjs', uiDirectory))).default, email: plans.supportEmail}, {PRO_LIMIT: limit ? ` On the website, the tools marked Pro share a limit of ${limit} uses a day.` : ''}, {accounts: Boolean(cloudOrigin)});
 if (legal.length && (requests || office)) throw Error('The privacy policy says that we never receive a PDF. Update ui/legal/ for signing requests and Office files, then remove this check.');
 words.LEGAL_LINKS = legalLinks(legal);
+words.MAKER_LINE = makerLine(plans.supportEmail);
+words.DATA = '{{DATA}}'; // Filled in last, from the finished page.
 if (!legal.length) console.warn('The privacy policy and terms are left out: fill in the date in ui/legal.config.mjs and supportEmail in ui/plans.config.mjs.');
 const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
   return words[name];
 });
-await writeFile(path.join(output, 'index.html'), fillIn(welcome));
+const front = fillIn(welcome);
+await writeFile(path.join(output, 'index.html'), front.replace('{{DATA}}', () => welcomeData(front, plans.supportEmail)));
+await writeFile(path.join(output, 'robots.txt'), robots);
 // The landing page used to be here, and links to it may be anywhere.
 await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
 <html lang="en">
@@ -371,6 +375,16 @@ function syncPage(index, view) {
   // The open PDF as Save would write it, with its password.
   outgoing: () => exportBytes(),
   change, run, status, download,
+  // Files chosen on one of the website's own pages take the same way in as files chosen here.
+  combine(kind, files) {
+    const input = $(kind === 'merge' ? 'files' : 'image-files');
+    if (kind === 'merge') fileMode = 'merge'; else imageMode = 'convert';
+    const list = new DataTransfer();
+    for (const file of files) list.items.add(file);
+    input.multiple = true;
+    input.files = list.files;
+    input.onchange();
+  },
   open: file => run(async () => {
     if (!confirmReplacement()) return;
     await openFile(file);
@@ -409,7 +423,7 @@ for (const name of own) {
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
-const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|robots\.txt|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker

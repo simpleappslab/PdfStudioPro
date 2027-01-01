@@ -16,8 +16,9 @@ export async function serve(folder = root) {
     const file = path.join(folder, name);
     try {
       if (!file.startsWith(folder)) throw Error('outside');
-      const body = await readFile(file);
-      response.writeHead(200, {'content-type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream'}).end(body);
+      // Like GitHub Pages, /edit-pdf is the file edit-pdf.html.
+      const body = await readFile(file).catch(error => path.extname(file) ? Promise.reject(error) : readFile(file + '.html'));
+      response.writeHead(200, {'content-type': TYPES[path.extname(file).slice(1) || 'html'] || 'application/octet-stream'}).end(body);
     } catch { response.writeHead(404).end(); }
   });
   await new Promise(resolve => server.listen(0, 'localhost', resolve));

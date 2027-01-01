@@ -76,7 +76,7 @@ h1 { font-size: clamp(42px, 5.6vw, 74px); font-weight: 820; line-height: .99; le
   .drop-hint { display: inline; }
 }
 [data-drop] .drop { border-color: var(--hero-text); background: rgb(255 255 255 / .18); }
-[data-drop] body::after { content: 'Drop the PDF to open it'; position: fixed; inset: 16px; z-index: 3; display: grid; place-items: center; border: 3px dashed var(--hero-text); border-radius: 24px; background: color-mix(in srgb, var(--hero) 92%, transparent); color: var(--hero-text); font: 780 clamp(28px, 4vw, 48px)/1.1 'Schibsted Grotesk', sans-serif; pointer-events: none; }
+[data-drop] body::after { content: 'Drop to open'; position: fixed; inset: 16px; z-index: 3; display: grid; place-items: center; border: 3px dashed var(--hero-text); border-radius: 24px; background: color-mix(in srgb, var(--hero) 92%, transparent); color: var(--hero-text); font: 780 clamp(28px, 4vw, 48px)/1.1 'Schibsted Grotesk', sans-serif; pointer-events: none; }
 .hero-copy > .hero-sample { font-size: 16px; }
 .hero-sample a { color: var(--hero-text); }
 /* The editor runs off the right edge, as a window larger than the page. */
@@ -181,6 +181,8 @@ footer { padding: 56px 0 calc(40px + env(safe-area-inset-bottom)); background: v
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
 footer p { font-size: clamp(24px, 3vw, 34px); font-weight: 760; }
 footer nav { flex-wrap: wrap; margin-left: auto; }
+footer .maker { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 0 12px; color: var(--hero-soft); font: inherit; font-size: 15px; letter-spacing: 0; }
+.maker a { display: inline-flex; align-items: center; min-height: 44px; color: var(--hero-text); }
 
 @media (max-width: 1000px) {
   .hero-body { grid-template-columns: minmax(0, 1fr); gap: 44px; padding: 32px 0 0; }

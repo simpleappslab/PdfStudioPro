@@ -410,23 +410,31 @@ app.addEventListener('pdf-operation', ({detail}) => {
 // The website's pages link here with the sample already open, or with one tool ready. Browsers open the file
 // picker only after a press in the app itself, so a tool waits behind one button that says what comes next.
 const TASKS = {
-  merge: ['Merge PDFs', 'Choose PDFs', () => click('#merge')],
-  images: ['Photos to PDF', 'Choose photos', () => click('#images')],
-  compress: ['Compress a PDF', 'Choose a PDF', withDocument(() => openTool('compress'))],
-  export: ['PDF to JPG', 'Choose a PDF', withDocument(() => openTool('export'))],
-  word: ['PDF to Word', 'Choose a PDF', withDocument(() => openTool('convert'))],
-  edit: ['Edit a PDF', 'Choose a PDF', withDocument(() => openTool('existing'))],
-  sign: ['Sign a PDF', 'Choose a PDF', withDocument(() => openGroup('sign'))],
-  split: ['Split a PDF', 'Choose a PDF', withDocument(() => openTool('organize'))],
+  merge: ['Merge PDFs', 'Choose PDFs'],
+  images: ['Photos to PDF', 'Choose photos'],
+  compress: ['Compress a PDF', 'Choose a PDF', () => openTool('compress')],
+  export: ['PDF to JPG', 'Choose a PDF', () => openTool('export')],
+  word: ['PDF to Word', 'Choose a PDF', () => openTool('convert')],
+  edit: ['Edit a PDF', 'Choose a PDF', () => openTool('existing')],
+  sign: ['Sign a PDF', 'Choose a PDF', () => openGroup('sign')],
+  split: ['Split a PDF', 'Choose a PDF', () => openTool('organize')],
+  redact: ['Redact a PDF', 'Choose a PDF', () => {
+    // Private words can be on any page, so the search starts with all of them instead of the first.
+    document.getElementById('intelligence-scope').value = 'all';
+    openTool('redact');
+  }],
 };
+// #tool=NAME waits for a file, #file brings one from the page before, and #file=NAME brings files for a tool.
 const wanted = location.hash.slice(1);
-const task = TASKS[/^tool=(\w+)$/.exec(wanted)?.[1]];
+const [, arriving, toolName] = /^(tool|file)(?:=(\w+))?$/.exec(wanted) || [];
+const task = Object.hasOwn(TASKS, toolName || '') ? TASKS[toolName] : null;
+const choose = task && (task[2] ? withDocument(task[2]) : () => click('#' + toolName));
 if (task || ['sample', 'file'].includes(wanted)) history.replaceState(null, '', location.pathname + location.search);
 if (wanted === 'sample') click('#workspace-sample');
-if (wanted === 'file') void openArrival();
-if (task) openSheet(task[0], [['open', task[1], task[2]]]);
+if (arriving === 'file') void openArrival();
+else if (task) openSheet(task[0], [['open', task[1], choose]]);
 
-/** Opens the PDF that was chosen on the landing page. welcome.js left it in this browser's storage. */
+/** Opens what was chosen on the landing page or on a page for one job. welcome.js left it in this browser's storage. */
 async function openArrival() {
   const NAME = 'pdfstudio-arrivals';
   const arrival = await new Promise(resolve => {
@@ -435,14 +443,19 @@ async function openArrival() {
     request.onerror = () => resolve(null);
     request.onsuccess = () => {
       const db = request.result;
-      const get = db.transaction('files').objectStore('files').get('file');
+      const get = db.transaction('files').objectStore('files').get('files');
       get.onsuccess = () => { db.close(); resolve(get.result); };
       get.onerror = () => { db.close(); resolve(null); };
     };
   }).catch(() => null);
   try { indexedDB.deleteDatabase(NAME); } catch { /* storage unavailable */ }
-  if (arrival) await bridge().open(new File([arrival.bytes], arrival.name, {type: 'application/pdf'}));
-  else openSheet('Your PDF did not arrive', [['open', 'Choose it again', choosePdf]]);
+  const files = (arrival || []).map(({name, type, bytes}) => new File([bytes], name, {type}));
+  if (!files.length) openSheet('Your file did not arrive', [['open', 'Choose it again', choose || choosePdf]]);
+  else if (task && !task[2]) { showHome(false); bridge().combine(toolName, files); }
+  else {
+    pending = task?.[2] || null;
+    await bridge().open(files[0]);
+  }
 }
 document.getElementById('files')?.addEventListener('cancel', () => { pending = null; });
 

@@ -17,7 +17,7 @@
     "@capgo/capacitor-printer": "8.1.11"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3",
+    "@capacitor/cli": "8.7.2",
     "esbuild": "0.28.2"
   }
 }

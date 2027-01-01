@@ -46,7 +46,7 @@ for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
 }
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'account.mjs', 'signin.html', 'signin-page.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'drive-pick.mjs', 'drive-pick.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'settings.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'account.mjs', 'signin.html', 'signin-page.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'drive-pick.mjs', 'drive-pick.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 

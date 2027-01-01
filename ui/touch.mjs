@@ -34,8 +34,8 @@ export function goBack() {
     if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close('cancel');
     return true;
   }
-  for (const id of ['shell-menu', 'theme-menu']) if (shown(id)) {
-    byId(id).dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  if (shown('shell-menu')) {
+    byId('shell-menu').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     return true;
   }
   if (shown('compare-workspace')) return click('compare-close');

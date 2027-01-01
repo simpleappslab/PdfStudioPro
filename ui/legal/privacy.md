@@ -62,7 +62,7 @@ This stays in your browser, and we cannot see it:
 - Your choices, such as theme and pen colour, the days you used the editor, and how many Pro tools you used today.
 - The website’s own files, so that it works offline.
 
-You can remove a recent file or a signature in the editor. To remove everything, clear this website’s data in your browser settings.
+You can remove a recent file or a signature in the editor, and clear recent files in **App settings**. To remove everything, clear this website’s data in your browser settings.
 
 ## What the phone app keeps on your phone
 

@@ -1,4 +1,3 @@
-import * as LocalAuthentication from 'expo-local-authentication';
 import {router} from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {useEffect, useState} from 'react';
@@ -6,6 +5,7 @@ import {View} from 'react-native';
 
 import {formatSize} from '@core/home-core.mjs';
 
+import {canLock, confirmOwner} from '@/components/lock';
 import {openSheet, say, working} from '@/components/overlay';
 import {TabPage} from '@/components/page';
 import {SheetTitle} from '@/components/sheets';
@@ -50,8 +50,8 @@ function SigningSheet() {
   const {signatures, lock} = useSettings();
   const theme = useTheme();
   const setLock = async (on: boolean) => {
-    if (on && !await LocalAuthentication.isEnrolledAsync()) return say('Set up Face ID, a fingerprint or a passcode in your phone settings first.');
-    if (!on || (await LocalAuthentication.authenticateAsync({promptMessage: 'Lock your PDFs'})).success) changeSettings({lock: on});
+    if (on && !await canLock()) return say('Set up Face ID, a fingerprint or a passcode in your phone settings first.');
+    if (await confirmOwner(on ? 'Lock your PDFs' : 'Turn off the app lock')) changeSettings({lock: on});
   };
   return (
     <>
@@ -63,7 +63,7 @@ function SigningSheet() {
         </View>
       ))}
       <Row icon="sign" title="Add a signature" meta="Kept on this phone only" onPress={() => openSheet(<SignatureSheet onDone={() => openSheet(<SigningSheet />)} />)} />
-      {process.env.EXPO_OS !== 'web' && <SwitchRow title={iphone ? 'Lock with Face ID' : 'Lock with fingerprint'} meta="Ask before showing your files" on={lock} onChange={setLock} />}
+      {process.env.EXPO_OS !== 'web' && <SwitchRow title="Lock the app" meta={iphone ? 'With Face ID or your passcode' : 'With your fingerprint or PIN. Also blocks screenshots'} on={lock} onChange={setLock} />}
     </>
   );
 }

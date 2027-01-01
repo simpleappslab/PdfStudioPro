@@ -15,6 +15,8 @@ mkdir -p "$(dirname "$approvals")"
 for scheme in pagebrisk file; do
   /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme string $bundle" "$approvals"
 done
+# The same for "Do you want to allow Face ID?".
+sqlite3 "$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Library/TCC/TCC.db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version) VALUES ('kTCCServiceFaceID', '$bundle', 0, 2, 2, 1)" || echo 'Face ID could not be allowed in advance.'
 xcrun simctl bootstatus "$device" -b
 # iOS opens PDFs in its own Preview, and the app politely ranks itself below that. No one can tap "Share" here,
 # so the copy under test ranks itself first. Everything after iOS has chosen the app is the same.
@@ -82,4 +84,54 @@ if ! grep -q '"name":"Lease agreement","pages":3' "$library"; then
   echo '::warning::iOS did not hand the file to this app, so opening a PDF from another app was not checked on iPhone.'
 fi
 cat "$library"
+
+# The app lock, with the simulator's Face ID. The words on screen are read from the screenshots.
+cat > "$out/read.swift" <<'SWIFT'
+import Vision
+let request = VNRecognizeTextRequest()
+try VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1])).perform([request])
+for line in request.results ?? [] { print(line.topCandidates(1).first?.string ?? "") }
+SWIFT
+xcrun swiftc -O "$out/read.swift" -o "$out/read"
+face() { xcrun simctl spawn "$device" notifyutil -p "com.apple.BiometricKit_Sim.pearl.$1"; }
+# Waits until the words are on screen, and keeps that picture.
+seen() {
+  for _ in $(seq 15); do
+    xcrun simctl io "$device" screenshot "$out/now.png" 2> /dev/null
+    words=$("$out/read" "$out/now.png")
+    grep -q "$1" <<< "$words" && return
+    sleep 1
+  done
+  return 1
+}
+lock_fail() { echo "On screen: $words"; shot lock-failed; fail "$1"; }
+xcrun simctl spawn "$device" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
+xcrun simctl spawn "$device" notifyutil -p com.apple.BiometricKit.enrollmentChanged
+xcrun simctl terminate "$device" "$bundle" || true
+echo '{"lock":true}' > "$files/settings.json"
+xcrun simctl launch "$device" "$bundle"
+sleep 5
+shot 5-locked
+face nomatch
+sleep 3
+seen 'locked\|Face ID' || lock_fail 'The app did not lock.'
+! grep -q 'Rent receipt' <<< "$words" || lock_fail 'The files can be read while the app is locked.'
+xcrun simctl terminate "$device" "$bundle"
+xcrun simctl launch "$device" "$bundle"
+sleep 5
+face match
+seen 'Rent receipt' || lock_fail 'Face ID did not open the app.'
+shot 6-unlocked
+
+# Coming back from another app asks again.
+xcrun simctl launch "$device" com.apple.Preferences
+sleep 3
+xcrun simctl launch "$device" "$bundle"
+sleep 4
+shot 7-locked-again
+seen 'locked\|Face ID' || lock_fail 'The app did not lock when it came back.'
+! grep -q 'Rent receipt' <<< "$words" || lock_fail 'The files can be read after coming back.'
+face match
+seen 'Rent receipt' || lock_fail 'Face ID did not open the app when it came back.'
+echo 'App lock checks passed.'
 echo 'iPhone app checks passed.'

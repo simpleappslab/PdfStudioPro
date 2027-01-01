@@ -16,7 +16,7 @@ export function convertHandler(env, {fetch: fetchImpl = fetch} = {}) {
   const config = settings(env);
   const db = database(config, fetchImpl);
   return serve(async request => {
-    if (!config.gotenbergUrl) throw new RequestError('Office conversion is not set up yet.', 503);
+    if (!config.gotenbergUrl || !config.officeOn) throw new RequestError('Office conversion is not set up yet.', 503);
     const user = await requireUser(request, config, fetchImpl);
     const form = await request.formData().catch(() => null);
     const file = form?.get('file');

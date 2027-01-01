@@ -46,7 +46,7 @@ for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
 }
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -69,8 +69,17 @@ if (supabaseUrl) {
   }
   cloudOrigin = url.origin;
 }
-await writeFile(path.join(output, 'cloud.json'), JSON.stringify(cloudOrigin ? {supabaseUrl, supabaseKey} : {}) + '\n');
-const allowCloud = html => cloudOrigin ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + cloudOrigin]]) : html;
+// These two send PDFs to a server, so each needs its own switch on top of the Supabase project.
+const requests = Boolean(cloudOrigin) && process.env.PDFSTUDIO_SIGN_REQUESTS === 'on';
+const office = Boolean(cloudOrigin) && process.env.PDFSTUDIO_OFFICE_TO_PDF === 'on';
+// The public id of a Google OAuth client. With it, people can save to their own Google Drive.
+const googleClientId = (process.env.PDFSTUDIO_GOOGLE_CLIENT_ID || '').trim();
+if (googleClientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) throw Error('PDFSTUDIO_GOOGLE_CLIENT_ID should end in .apps.googleusercontent.com. Never put the client secret here.');
+await writeFile(path.join(output, 'cloud.json'), JSON.stringify({
+  ...(cloudOrigin ? {supabaseUrl, supabaseKey, requests, office} : {}), ...(googleClientId ? {googleClientId} : {}),
+}) + '\n');
+const servers = [cloudOrigin, googleClientId && 'https://www.googleapis.com'].filter(Boolean).join(' ');
+const allowCloud = html => servers ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + servers]]) : html;
 
 // node-forge (BSD-3-Clause) powers digital ID signing; installed by the root package.json.
 const forgeDirectory = new URL('../node_modules/node-forge/', import.meta.url);
@@ -206,7 +215,9 @@ const words = {
   // Without a daily limit in plans.config.mjs, no page mentions one or marks a tool as Pro.
   PRO_MARK: limit ? ' <b>Pro</b>' : '', PRO_TOOLS: limit ? ` The ones marked Pro have a limit of ${limit} uses a day.` : '',
   PRO_ANSWER: limit ? ` The tools marked Pro share a limit of ${limit} uses a day.` : '', PRO_FREE: limit ? limit + ' free uses a day' : 'Free',
-  CLOUD_NOTE: cloudOrigin ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. ' : '',
+  CLOUD_NOTE: requests && office ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. '
+    : requests ? 'The one exception is asking others to sign, which needs our server and says so first. '
+    : office ? 'The one exception is turning Office files into PDFs, which needs our server and says so first. ' : '',
 };
 words.TASKS = taskList();
 // The privacy policy and the terms, once ui/legal.config.mjs says who stands behind them.

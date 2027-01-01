@@ -1,6 +1,6 @@
 import {describe, test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
-import {serve, launch, openApp, openBytes, sample, settled, objects, documentOf, at, tool, DESKTOP, PHONE} from './helpers.mjs';
+import {lib, serve, launch, openApp, openBytes, sample, settled, objects, documentOf, at, tool, DESKTOP, PHONE} from './helpers.mjs';
 
 describe('app', {concurrency: 4}, () => {
 let site, browser;
@@ -46,6 +46,98 @@ for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) test('or
   const text = await page.evaluate(async () => Promise.all([1, 2, 3].map(async index => (await (await PDFStudioBridge.viewer.getPage(index)).getTextContent()).items[0].str)));
   assert.deepEqual(text, ['Heading 1', 'Heading 1', 'Heading 3']);
   assert.deepEqual((await documentOf(page)).getPages().map(item => item.getRotation().angle), [0, 90, 0]);
+  clean(errors);
+  await context.close();
+});
+
+test('while nothing is for sale, Pro tools work without a limit and no price shows', async () => {
+  const {page, context, errors} = await openApp(browser, site.app, await sample());
+  assert.equal(await page.locator('#pro-upgrade, .pro-badge, #pro-dialog').count(), 0);
+  assert.doesNotMatch(await page.locator('#pro-tools').textContent(), /Pro\b/);
+  for (let use = 1; use <= 5; use++) {
+    await page.evaluate(() => [...document.querySelectorAll('#pro-pages button')].find(button => button.textContent === 'Insert blank').click());
+    await page.waitForFunction(count => !PDFStudioBridge.busy && PDFStudioBridge.viewer.numPages === count, 2 + use);
+  }
+  await page.keyboard.press('Control+k');
+  await page.fill('#command-palette input', 'pro plans');
+  assert.equal(await page.getByRole('option', {name: 'See Pro plans'}).count(), 0);
+  clean(errors);
+  await context.close();
+});
+
+test('a PDF is saved to the person\'s own Google Drive, and asks Google only once an hour', async () => {
+  const context = await browser.newContext(PHONE);
+  const sent = [];
+  let asked = 0, grant = 'https://www.googleapis.com/auth/drive.file';
+  // As the site is built with a Google client id.
+  await context.route('**/cloud.json*', route => route.fulfill({json: {googleClientId: 'test.apps.googleusercontent.com'}}));
+  await context.route('**/app.html', async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, body: (await response.text()).replace("connect-src 'self'", "connect-src 'self' https://www.googleapis.com")});
+  });
+  await context.route('https://accounts.google.com/**', route => {
+    asked++;
+    const query = new URL(route.request().url()).searchParams;
+    assert.equal(query.get('scope'), 'https://www.googleapis.com/auth/drive.file');
+    const back = new URLSearchParams({state: query.get('state'), access_token: 'pass', expires_in: '3600', scope: grant});
+    return route.fulfill({contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(query.get('redirect_uri') + '#' + back)})</script>`});
+  });
+  const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'location'};
+  await context.route('https://www.googleapis.com/**', route => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      assert.equal(request.headers().authorization, 'Bearer pass');
+      return route.fulfill({status: 200, headers: {...cors, location: 'https://www.googleapis.com/upload/place'}});
+    }
+    if (request.method() === 'PUT') sent.push(request.postDataBuffer());
+    return route.fulfill({status: 200, headers: cors, json: {id: '1'}});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.stack));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(site.app);
+  await page.waitForFunction(() => globalThis.PDFStudioEditor);
+  await openBytes(page, await sample());
+  const save = async () => { await page.click('#shell-more'); await page.getByRole('menuitem', {name: 'Save to Google Drive'}).click(); };
+  const says = text => page.waitForFunction(words => document.getElementById('status').textContent.includes(words), text);
+
+  grant = 'openid';
+  await save();
+  await says('tick the Drive box');
+  assert.equal(sent.length, 0);
+
+  grant = 'https://www.googleapis.com/auth/drive.file';
+  await save();
+  await says('Saved test.pdf to your Google Drive');
+  await save();
+  await page.waitForFunction(() => !PDFStudioBridge.busy);
+  await page.waitForTimeout(300);
+  assert.equal(sent.length, 2);
+  assert.equal(asked, 2);
+  assert.equal((await lib.PDFDocument.load(sent[0])).getPageCount(), 2);
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('pdfstudio.drive')).length), 0);
+  clean(errors);
+
+  // A made-up answer is ignored.
+  const other = await context.newPage();
+  await other.goto(site.url + 'drive.html#access_token=evil&state=x&scope=' + encodeURIComponent(grant));
+  await other.getByText('This link has already been used').waitFor();
+  assert.equal(await other.evaluate(() => localStorage.getItem('pdfstudio.drive-answer')), null);
+  await context.close();
+});
+
+test('without a Google client id or a server, nothing offers Google Drive, signing requests or Office files', async () => {
+  const {page, context, errors} = await openApp(browser, site.app);
+  // Accounts alone must not turn on what sends PDFs to a server.
+  assert.equal(await page.locator('.menu-drive:not([hidden])').count(), 0);
+  await page.route('**/cloud.json*', route => route.fulfill({json: {supabaseUrl: 'https://p.example', supabaseKey: 'public'}}));
+  await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioEditor);
+  await page.waitForTimeout(200);
+  assert.ok(await page.locator('[data-action="merge"]').count());
+  assert.equal(await page.locator('[data-action="request"], [data-action="office"], #home-requests-title').count(), 0);
   clean(errors);
   await context.close();
 });

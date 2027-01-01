@@ -51,6 +51,10 @@ jobs:
           # Optional: turn on signature requests and Office to PDF (see backend/README.md).
           PDFSTUDIO_SUPABASE_URL: ${{ vars.PDFSTUDIO_SUPABASE_URL }}
           PDFSTUDIO_SUPABASE_KEY: ${{ vars.PDFSTUDIO_SUPABASE_KEY }}
+          PDFSTUDIO_SIGN_REQUESTS: ${{ vars.PDFSTUDIO_SIGN_REQUESTS }}
+          PDFSTUDIO_OFFICE_TO_PDF: ${{ vars.PDFSTUDIO_OFFICE_TO_PDF }}
+          # Optional: turns on Save to Google Drive (see README).
+          PDFSTUDIO_GOOGLE_CLIENT_ID: ${{ vars.PDFSTUDIO_GOOGLE_CLIENT_ID }}
           # Optional: proves to Google Search Console who owns the site (see README).
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           GH_TOKEN: ${{ github.token }}

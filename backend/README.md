@@ -4,6 +4,14 @@ Two features need a server: **Request signatures** (send a PDF to other people t
 **Office to PDF** (Word, Excel, PowerPoint). Everything else in Pagebrisk PDF runs on the device.
 Until the steps below are done, those two features stay hidden and the app works as before.
 
+Both send the PDF to a server, so each also has its own switch, off by default. Setting up Supabase for
+sign-in does not turn them on. Add these GitHub variables with the value `on`, then run both workflows in step 4:
+
+| Variable | Turns on | What happens to the file |
+| --- | --- | --- |
+| `PDFSTUDIO_SIGN_REQUESTS` | Request signatures | Kept in the `envelopes` bucket until the sender deletes their account. Nothing deletes it sooner yet. |
+| `PDFSTUDIO_OFFICE_TO_PDF` | Office to PDF | Passed to Gotenberg and back. Only its size and the time are recorded. |
+
 All services run on free tiers for light use:
 
 | Service | Used for | Free tier (Dec 2026) |
@@ -95,7 +103,7 @@ Then:
 1. **Actions → Deploy cloud backend → Run workflow.** It creates the tables, stores the function
    secrets and deploys the functions. Run it again after any change under `backend/`.
 2. **Actions → Publish Pagebrisk → Run workflow** to rebuild the site with the cloud settings.
-   **Request signatures**, **Office to PDF** and **Waiting on others** now appear on Home.
+   With their switches on, **Request signatures**, **Office to PDF** and **Waiting on others** now appear on Home.
    Run **Build Pagebrisk mobile apps** too for the Android and iOS builds.
 
 To check: open the site, choose **Request signatures** on a PDF, sign in with the emailed code,

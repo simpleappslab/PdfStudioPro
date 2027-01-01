@@ -39,11 +39,14 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM: ${{ vars.RESEND_FROM }}
           GOTENBERG_URL: ${{ vars.GOTENBERG_URL }}
+          # These two send PDFs to a server. Anything but on keeps them off.
+          SIGN_REQUESTS: ${{ vars.PDFSTUDIO_SIGN_REQUESTS == 'on' && 'on' || 'off' }}
+          OFFICE_TO_PDF: ${{ vars.PDFSTUDIO_OFFICE_TO_PDF == 'on' && 'on' || 'off' }}
           GOTENBERG_USERNAME: ${{ vars.GOTENBERG_USERNAME }}
           GOTENBERG_PASSWORD: ${{ secrets.GOTENBERG_PASSWORD }}
         run: |
           : > /tmp/function-secrets.env
-          for name in SITE_URL RESEND_API_KEY RESEND_FROM GOTENBERG_URL GOTENBERG_USERNAME GOTENBERG_PASSWORD; do
+          for name in SIGN_REQUESTS OFFICE_TO_PDF SITE_URL RESEND_API_KEY RESEND_FROM GOTENBERG_URL GOTENBERG_USERNAME GOTENBERG_PASSWORD; do
             value="${!name}"
             if [ -n "$value" ]; then printf '%s=%s\n' "$name" "$value" >> /tmp/function-secrets.env; fi
           done

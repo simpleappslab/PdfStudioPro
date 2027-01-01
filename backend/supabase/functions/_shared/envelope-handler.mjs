@@ -22,6 +22,7 @@ export async function notify(context, envelope, recipients, {reminder = false} =
 
 async function create(context, request, user) {
   const {db, files, config, PDFLib} = context;
+  if (!config.requestsOn) throw new RequestError('Asking others to sign is turned off.', 503);
   const form = await request.formData().catch(() => null);
   const file = form?.get('pdf');
   if (!file || typeof file === 'string') throw new RequestError('Attach the PDF to send.');

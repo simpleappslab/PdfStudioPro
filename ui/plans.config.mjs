@@ -4,9 +4,11 @@
 //   key file it writes somewhere safe (never commit it), and paste the public key here.
 // checkout: paste a hosted checkout link per plan (Stripe Payment Links, Lemon Squeezy,
 //   Paddle or Razorpay Payment Pages). Empty links show "Coming soon".
-export default {
+// trialUsesPerDay: how often a day the Pro tools are free. 0 means nothing is for sale yet: every tool is
+//   free without a limit, and prices, Pro labels and the Go Pro button stay hidden. Set it once people can pay.
+const config = {
   licensePublicKey: '',
-  trialUsesPerDay: 3,
+  trialUsesPerDay: 0,
   supportEmail: 'support@briskscalar.com',
   plans: [
     {
@@ -44,3 +46,8 @@ export default {
     },
   ],
 };
+
+export default config;
+
+/** False while every tool is free. */
+export const selling = config.trialUsesPerDay > 0;

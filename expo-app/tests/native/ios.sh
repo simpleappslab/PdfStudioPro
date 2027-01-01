@@ -45,7 +45,7 @@ fail() {
   echo "$1"
   cat "$library" || true
   find "$data/Library/Caches/pdf-studio" "$data/Documents" -type f || true
-  xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "PagebriskPDF"' | grep -iE 'error|javascript|exception|linking' | tail -80 || true
+  soon xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "PagebriskPDF"' | grep -iE 'error|javascript|exception|linking' | tail -80 || true
   exit 1
 }
 
@@ -89,24 +89,28 @@ cat "$library"
 cat > "$out/read.swift" <<'SWIFT'
 import Vision
 let request = VNRecognizeTextRequest()
+request.recognitionLevel = .fast
+request.usesCPUOnly = true
 try VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1])).perform([request])
 for line in request.results ?? [] { print(line.topCandidates(1).first?.string ?? "") }
 SWIFT
 xcrun swiftc -O "$out/read.swift" -o "$out/read"
-face() { xcrun simctl spawn "$device" notifyutil -p "com.apple.BiometricKit_Sim.pearl.$1"; }
+# Nothing here may wait forever.
+soon() { perl -e 'alarm shift; exec @ARGV' 60 "$@"; }
+face() { soon xcrun simctl spawn "$device" notifyutil -p "com.apple.BiometricKit_Sim.pearl.$1"; }
 # Waits until the words are on screen, and keeps that picture.
 seen() {
   for _ in $(seq 15); do
     xcrun simctl io "$device" screenshot "$out/now.png" 2> /dev/null
-    words=$("$out/read" "$out/now.png")
+    words=$(soon "$out/read" "$out/now.png" || echo "(not read)")
     grep -q "$1" <<< "$words" && return
     sleep 1
   done
   return 1
 }
 lock_fail() { echo "On screen: $words"; shot lock-failed; fail "$1"; }
-xcrun simctl spawn "$device" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
-xcrun simctl spawn "$device" notifyutil -p com.apple.BiometricKit.enrollmentChanged
+soon xcrun simctl spawn "$device" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
+soon xcrun simctl spawn "$device" notifyutil -p com.apple.BiometricKit.enrollmentChanged
 xcrun simctl terminate "$device" "$bundle" || true
 echo '{"lock":true}' > "$files/settings.json"
 xcrun simctl launch "$device" "$bundle"

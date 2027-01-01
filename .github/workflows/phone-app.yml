@@ -98,6 +98,7 @@ jobs:
         run: xcodebuild -workspace PagebriskPDF.xcworkspace -scheme PagebriskPDF -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Test the app on an iPhone simulator
         if: matrix.platform == 'ios'
+        timeout-minutes: 25
         working-directory: .
         run: expo-app/tests/native/ios.sh expo-app/ios/build/Build/Products/Release-iphonesimulator/PagebriskPDF.app "$RUNNER_TEMP/Lease agreement.pdf" app-evidence
       # Signed for no one yet, which keeps its entitlements. The store job signs it again.

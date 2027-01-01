@@ -7,7 +7,7 @@
 export default {
   licensePublicKey: '',
   trialUsesPerDay: 3,
-  supportEmail: '',
+  supportEmail: 'support@briskscalar.com',
   plans: [
     {
       id: 'free',

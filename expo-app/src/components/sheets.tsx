@@ -5,7 +5,7 @@ import {View} from 'react-native';
 import {formatSize} from '@core/home-core.mjs';
 
 import {pdf} from '@/engine';
-import {accountsReady, useDriveConnected} from '@/lib/account';
+import {accountsReady, useDriveConnected, usePerson} from '@/lib/account';
 import {saveToFolder, share, toDrive, pdfParcel, wordParcel, type Parcel} from '@/lib/deliver';
 import {goToStep, stepsOf} from '@/lib/history';
 import {cleanName, create, edit, fileId, getDoc, newId, removeDoc, sharedId, unprotect, updateDoc, useDoc, useLibrary, type Doc} from '@/lib/library';
@@ -55,9 +55,16 @@ export function AddSheet() {
   );
 }
 
+/** Google Drive belongs to an account, so it starts with signing in. */
+export function signInFirst() {
+  closeSheet();
+  say('Sign in first, then use Google Drive');
+  router.push('/account');
+}
+
 /** Where a finished file can go. */
 export function SaveSheet({parcel, meta}: {parcel: Parcel; meta?: string}) {
-  const drive = useDriveConnected();
+  const drive = useDriveConnected(), person = usePerson();
   const send = (text: string, run: () => Promise<unknown>, done?: string) => async () => {
     closeSheet();
     const result = await working(text, async () => ({kept: await run()}));
@@ -67,7 +74,7 @@ export function SaveSheet({parcel, meta}: {parcel: Parcel; meta?: string}) {
   return (
     <>
       <SheetTitle meta={meta}>{`Save ${parcel.name}`}</SheetTitle>
-      {accountsReady && <Row icon="cloud" title="Google Drive" meta={drive ? 'Connected' : 'Sign in to Google the first time'} onPress={send('Saving to Google Drive', () => toDrive(parcel), 'Saved to Google Drive')} />}
+      {accountsReady && <Row icon="cloud" title="Google Drive" meta={drive ? 'Connected' : person ? 'Google asks you to allow it' : 'Sign in first'} onPress={!person ? signInFirst : send('Saving to Google Drive', () => toDrive(parcel), 'Saved to Google Drive')} />}
       {web ? <Row icon="download" title="Download" meta="Saved to your downloads" onPress={send('Preparing the file', others)} /> : (
         <>
           <Row icon="folder" title={process.env.EXPO_OS === 'ios' ? 'iCloud Drive or this iPhone' : 'A folder on this phone'} meta="You choose the folder" onPress={send('Saving the file', () => saveToFolder(parcel), 'Saved')} />

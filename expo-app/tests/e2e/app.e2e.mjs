@@ -76,6 +76,25 @@ test('marks up and signs a PDF', async () => {
   await page.getByText('Save Sample invoice, signed.pdf').waitFor();
 });
 
+test('asks for the camera again after a refusal', async () => {
+  const fresh = await browser.newContext({viewport: {width: 390, height: 844}});
+  const tab = await fresh.newPage();
+  await tab.addInitScript(() => {
+    window.asks = 0;
+    navigator.permissions.query = async () => ({state: 'prompt'});
+    navigator.mediaDevices.getUserMedia = async () => { window.asks++; throw new DOMException('Permission denied', 'NotAllowedError'); };
+  });
+  await tab.goto(site.url);
+  for (const asks of [1, 2]) {
+    await tab.getByRole('button', {name: /^Scan$/}).or(tab.getByRole('link', {name: /^Scan$/})).or(tab.getByRole('tab', {name: /^Scan$/})).first().click();
+    await tab.waitForFunction(asks => window.asks === asks, asks);
+    await tab.getByText('Scan paper with the camera').waitFor();
+    assert.equal(await tab.evaluate(() => window.asks), asks, 'it asks once for each visit');
+    await tab.getByRole('button', {name: 'Close scanner'}).click();
+  }
+  await fresh.close();
+});
+
 test('scans a photo, reads it and finds it by its words', {timeout: 120000}, async () => {
   await page.goto(site.url + '/scan');
   const chooser = page.waitForEvent('filechooser');
@@ -89,25 +108,28 @@ test('scans a photo, reads it and finds it by its words', {timeout: 120000}, asy
   await page.getByRole('button', {name: /^Scan \d/}).last().waitFor();
 });
 
+/** The Google account picked next, when it is not the first one. */
+let other = '';
 /** Stands in for the account server and for Google. */
-async function accounts() {
-  const people = {};
+async function accounts(external = {google: true, apple: false, email: true}) {
+  const people = {}, now = new Date().toISOString();
+  other = '';
   const session = email => {
     const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-    const user = {id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', email, user_metadata: {name: people[email]}, app_metadata: {}};
+    const user = {id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', email, user_metadata: {name: people[email]}, app_metadata: {}, created_at: now, last_sign_in_at: now};
     return {access_token: [{alg: 'HS256', typ: 'JWT'}, {sub: user.id, exp: 4e9, email}, {}].map(part).join('.'), token_type: 'bearer', expires_in: 3600, refresh_token: 'r', user};
   };
   await context.route('https://accounts.test/**', async route => {
     const request = route.request(), url = new URL(request.url());
     const reply = (json, status = 200) => route.fulfill({status, json, headers: open});
     if (request.method() === 'OPTIONS') return reply({});
-    if (url.pathname.endsWith('/settings')) return reply({external: {google: true, apple: false}});
+    if (url.pathname.endsWith('/settings')) return external ? reply({external}) : route.abort();
     if (url.pathname.endsWith('/authorize')) {
       const back = new URL(url.searchParams.get('redirect_to'));
       back.searchParams.set('code', 'abc');
       return route.fulfill({status: 302, headers: {location: back.href}});
     }
-    if (url.pathname.endsWith('/token')) return reply({...session('g@example.com'), provider_token: 'drive-pass'});
+    if (url.pathname.endsWith('/token')) return reply({...session(other || 'g@example.com'), provider_token: 'drive-pass'});
     const body = request.postDataJSON() ?? {};
     if (url.pathname.endsWith('/otp')) {
       if (body.create_user) people[body.email] = body.data.name;
@@ -117,6 +139,27 @@ async function accounts() {
     return reply({});
   });
 }
+
+test('shows only the ways to sign in that are on', async () => {
+  await accounts({google: true, apple: false, email: false});
+  await page.goto(site.url + '/account');
+  await button(/^Continue with Google$/).waitFor();
+  assert.equal(await button(/^Continue with Apple$/).count(), 0);
+  assert.equal(await page.getByLabel('Email', {exact: true}).count(), 0);
+  assert.equal(await button(/^Email me a code$/).count(), 0);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT});
+  await button(/^Continue with Google$/).click();
+  await page.getByText('You are signed in').waitFor();
+});
+
+test('says so when the account server cannot be reached', async () => {
+  await accounts(null);
+  await page.goto(site.url + '/account');
+  await page.getByText('You seem to be offline').waitFor();
+  await accounts();
+  await button(/^Try again$/).click();
+  await button(/^Email me a code$/).waitFor();
+});
 
 test('creates an account with an email code', async () => {
   await accounts();
@@ -134,6 +177,11 @@ test('creates an account with an email code', async () => {
   await page.getByText('Your account is ready').waitFor();
   await page.goto(site.url + '/account');
   await page.getByText('asha@example.com').waitFor();
+  const gone = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/rest/v1/rpc/delete_account'));
+  await button(/^Delete account/).click();
+  await button(/^Delete account/).last().click();
+  await gone;
+  await page.getByText('Your account was deleted').waitFor();
 });
 
 test('saves to Google Drive', async () => {
@@ -147,6 +195,17 @@ test('saves to Google Drive', async () => {
   await openSample();
   await button(/^(Save or share|Share)/).click();
   await button(/^Google Drive/).click();
+  // Without an account it leads to signing in, and nothing reaches Google or the account server.
+  await button(/^Continue with Google$/).click();
+  await page.getByText('You are signed in').waitFor();
+  assert.equal(sent.length, 0);
+  // Another Google account is picked for Drive. The sign in that leaves behind is removed, the first one stays.
+  other = 'drive@example.com';
+  const gone = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/rest/v1/rpc/delete_account'));
+  await button(/^(Save or share|Share)/).click();
+  await button(/^Google Drive/).click();
+  const pass = (await gone).headers().authorization.split('.')[1];
+  assert.equal(JSON.parse(Buffer.from(pass, 'base64url')).email, 'drive@example.com');
   await page.getByText('Saved to Google Drive').waitFor();
   assert.equal(sent[0][1], 'Bearer drive-pass');
   assert.equal(sent[1][2], '%PDF-');

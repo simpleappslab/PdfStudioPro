@@ -5,7 +5,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import {StatusBar} from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import {useEffect, useState} from 'react';
-import {View} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 
 import {Lock} from '@/components/lock';
@@ -38,7 +37,7 @@ export default function RootLayout() {
   if (!ready) return null;
   return (
     <GestureHandlerRootView style={{flex: 1, backgroundColor: theme.background}}>
-      <View style={{flex: 1}}>
+      <Lock>
         <EngineHosts />
         <Incoming />
         <Stack screenOptions={{headerShown: false, contentStyle: {backgroundColor: theme.background}}}>
@@ -46,8 +45,7 @@ export default function RootLayout() {
           <Stack.Screen name="account" options={{animation: 'slide_from_bottom'}} />
         </Stack>
         <Overlay />
-        <Lock />
-      </View>
+      </Lock>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </GestureHandlerRootView>
   );

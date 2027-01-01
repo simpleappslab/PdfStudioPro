@@ -37,6 +37,10 @@ Tesseract runs on the phone with the English and Hindi data inside the app, so i
 
 `metro.config.js` points at the core file inside that package, which it does not list, so its version is fixed. Run the tests after changing it.
 
+### App lock
+
+**Settings → Signing and lock → Lock the app** asks for Face ID, a fingerprint or the phone's passcode at start and each time the app comes back (`src/components/lock.tsx`). It also hides the pages in the list of open apps: with `expo-screen-capture` on iPhone, and on Android with the small module in `modules/recents`, because the package's Android half watches for screenshots. Android 12 and older can only do this by blocking screenshots while the lock is on. It covers the screen and does not encrypt the files: the phone's own storage encryption does that. Expo Go cannot use Face ID, so it asks for the passcode there.
+
 ### Blacking out text
 
 The copy is made only from pictures of the pages, with the boxes painted over before each picture is taken. Nothing is copied from the old file, so no words, attachments or earlier versions stay in it.
@@ -47,9 +51,9 @@ The copy is made only from pictures of the pages, with the boxes painted over be
 
 ## Accounts and Google Drive
 
-Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works.
+Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works. The sign in page shows only the ways that are turned on in Supabase, so Google can start alone. Google Drive needs an account first, because connecting it goes through Supabase and leaves a sign in there that the person must be able to delete.
 
-1. Set up Supabase as described there, and run **Deploy cloud backend** again. It adds the `account` function that deletes an account.
+1. Create a Supabase project, and run `backend/supabase/migrations/20270101000000_delete_account.sql` in its SQL editor. It adds the `delete_account` function, which lets people delete their own account.
 2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pagebrisk://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.
 3. **Google**
    1. In Google Cloud, create a project, turn on the **Google Drive API**, and fill in the consent screen with the scope `.../auth/drive.file`.
@@ -75,4 +79,4 @@ export EXPO_PUBLIC_SUPABASE_URL=https://accounts.test EXPO_PUBLIC_SUPABASE_KEY=p
 npm run export:web && npm run export:ios && npm run e2e
 ```
 
-The browser tests use the exported app at phone size, and run the iPhone web views behind a stand-in for the phone. Sign in and Drive are tested against stand-in servers. The camera, Face ID, the share list and Apple's own sign in window can only be tried on a phone. GitHub also builds the real apps and opens a PDF in them (`tests/native/`).
+The browser tests use the exported app at phone size, and run the iPhone web views behind a stand-in for the phone. Sign in and Drive are tested against stand-in servers. The camera, the share list and Apple's own sign in window can only be tried on a phone. GitHub also builds the real apps, opens a PDF in them, and tries the app lock with an emulator's PIN and a simulator's Face ID (`tests/native/`).

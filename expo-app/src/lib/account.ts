@@ -38,12 +38,28 @@ function check(error: {message: string; status?: number; code?: string} | null) 
   throw Error(error.message);
 }
 
-let providers: Promise<Record<string, boolean>> | null = null;
+export type Ways = {google: boolean; apple: boolean; email: boolean};
+const ways = createStore<Ways | 'offline' | null>(null);
+/** The ways to sign in that are turned on at the server. Null until it has answered. */
+export const useWays = ways.useValue;
+export async function findWays(): Promise<Ways> {
+  const known = ways.get();
+  if (known && known !== 'offline') return known;
+  ways.set(null);
+  try {
+    const answer = await fetch(`${URL_}/auth/v1/settings`, {headers: {apikey: KEY!}});
+    const {external} = await answer.json();
+    const found = {google: !!external.google, apple: !!external.apple, email: !!external.email};
+    ways.set(found);
+    return found;
+  } catch {
+    ways.set('offline');
+    throw Error('You seem to be offline. Check your connection, then try again.');
+  }
+}
 /** Asks the server first, so a provider that is off gives a clear message and not a broken page. */
 async function checkProvider(name: 'google' | 'apple') {
-  providers ??= fetch(`${URL_}/auth/v1/settings`, {headers: {apikey: KEY!}}).then(async answer => (await answer.json()).external);
-  const on = await providers.catch(() => { providers = null; throw Error('You seem to be offline. Check your connection, then try again.'); });
-  if (!on?.[name]) throw Error(`Signing in with ${name === 'google' ? 'Google' : 'Apple'} is not turned on yet. Use email for now.`);
+  if (!(await findWays())[name]) throw Error(`Signing in with ${name === 'google' ? 'Google' : 'Apple'} is not turned on yet.`);
 }
 
 /** Opens the provider's own page in a safe browser window. Returns false when the person closes it. */
@@ -95,7 +111,7 @@ export async function signOut() {
   await supabase?.auth.signOut({scope: 'local'});
 }
 export async function deleteAccount() {
-  const {error} = await need().functions.invoke('account', {body: {action: 'delete'}});
+  const {error} = await need().rpc('delete_account');
   if (error) throw Error('Your account could not be deleted. Check your connection, then try again.');
   await signOut();
 }
@@ -114,13 +130,22 @@ export async function disconnectDrive() {
 async function driveToken() {
   if (drivePass && drivePass.until > Date.now()) return drivePass.token;
   need();
+  // Going through Google leaves a sign in on the server, so only someone with an account, who can delete it, gets this far.
+  const person = store.get();
+  if (!person) throw Error('Sign in first, then save to Google Drive.');
   // A separate sign in, so choosing a Drive never changes who is signed in to the app.
   const memory = new Map<string, string>();
   const separate = client({storageKey: 'drive', persistSession: true, autoRefreshToken: false,
     storage: {getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); }, removeItem: (key: string) => { memory.delete(key); }}});
   // "drive.file" lets the app see only the files it saves itself.
-  const session = await throughBrowser(separate, 'google', {scopes: 'https://www.googleapis.com/auth/drive.file'});
+  const session = await throughBrowser(separate, 'google', {scopes: 'https://www.googleapis.com/auth/drive.file', queryParams: {login_hint: person.email}});
   if (!session) return null;
+  // Another Google account was picked and had no account here until this moment. Nobody asked for one, so it goes again.
+  const {email, created_at, last_sign_in_at} = session.user;
+  if (email !== person.email && Math.abs(Date.parse(last_sign_in_at ?? '') - Date.parse(created_at)) < 10_000) {
+    const {error} = await separate.rpc('delete_account');
+    if (error) throw Error('Google Drive did not connect. Check your connection, then try again.');
+  }
   if (!session.provider_token) throw Error('Google did not allow saving to Drive. Try again and tick the Drive box.');
   drivePass = {token: session.provider_token, until: Date.now() + 55 * 60_000};
   drive.set(true);

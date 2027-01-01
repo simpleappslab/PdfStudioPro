@@ -62,11 +62,14 @@ Description, for both:
 
 ## Questions the stores ask
 
-These answers fit a release **without** sign in, Google Drive, online storage or payments. Any of those changes the privacy answers, and both stores then also ask for a way to delete an account.
+These answers fit a release with sign in and Google Drive, and without online storage or payments. They follow the [privacy policy](https://pdf.briskscalar.com/privacy.html).
 
 | Question | Answer |
 | --- | --- |
-| Data collected or shared | None |
+| Data collected | Email address, name and user ID. Only from people who sign in, linked to them, used for app functionality and account management. Never for ads or tracking. |
+| Data shared with others | None. PDFs saved to Google Drive go from the phone to the person's own Drive. |
+| Is data encrypted on its way? | Yes |
+| Google Play: link to delete an account | <https://pdf.briskscalar.com/delete-account.html>. The app itself has it under Settings, on the account page. |
 | Tracking or ads | No |
 | Age rating | No to every kind of content, which gives the lowest age |
 | Target age on Google Play | 18 and over, so the rules for children's apps do not apply |
@@ -75,6 +78,6 @@ These answers fit a release **without** sign in, Google Drive, online storage or
 | Apple: licence agreement | Apple's standard one |
 | Apple: note for the reviewer | No account is needed. Tap "Try with a sample" on the first screen. |
 
-## Turning on sign in and Google Drive
+## Sign in and Google Drive
 
-Follow "Accounts and Google Drive" in `README.md`, then add the repository **variables** `PDFSTUDIO_SUPABASE_URL` and `PDFSTUDIO_SUPABASE_KEY` (the publishable key) in GitHub and build again. Until then the app hides both.
+Builds show both when the repository **variables** `PDFSTUDIO_SUPABASE_URL` and `PDFSTUDIO_SUPABASE_KEY` are set, and hide both otherwise. "Accounts and Google Drive" in `README.md` has the setup. Turn on Sign in with Apple before the iPhone app goes to the App Store with Google: Apple asks for it, or a similar private choice, next to other companies' sign in.

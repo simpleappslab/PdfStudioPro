@@ -2,8 +2,8 @@ import {CameraView, useCameraPermissions} from 'expo-camera';
 import {router} from 'expo-router';
 import * as Linking from 'expo-linking';
 import {StatusBar} from 'expo-status-bar';
-import {useRef, useState} from 'react';
-import {View} from 'react-native';
+import {useEffect, useRef, useState} from 'react';
+import {AppState, View} from 'react-native';
 import Animated, {FadeOut} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -34,7 +34,19 @@ function CameraOff({ask, canAsk}: {ask: () => void; canAsk: boolean}) {
 
 export function Scan() {
   const insets = useSafeAreaInsets();
-  const [permission, ask] = useCameraPermissions();
+  const [permission, ask, check] = useCameraPermissions();
+  // Without permission, or after it was taken back, opening Scan asks again. Once it is allowed, nobody is asked.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !permission || permission.granted || !permission.canAskAgain) return;
+    asked.current = true;
+    ask().catch(sayError);
+  }, [permission, ask]);
+  // The camera may have been turned on in the phone's settings in the meantime.
+  useEffect(() => {
+    const back = AppState.addEventListener('change', state => { if (state === 'active') check().catch(() => {}); });
+    return () => back.remove();
+  }, [check]);
   const camera = useRef<CameraView>(null);
   const pages = shots.useValue();
   const [torch, setTorch] = useState(false);

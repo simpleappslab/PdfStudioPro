@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {View} from 'react-native';
 import {Path, Svg} from 'react-native-svg';
 
@@ -8,7 +8,7 @@ import {FormPage, leave} from '@/components/page';
 import {Tap} from '@/components/tap';
 import {Txt} from '@/components/text';
 import {Button, Card, Field, Link, Row, Segments, Tile} from '@/components/ui';
-import {accountsReady, deleteAccount, sendCode, signInWithApple, signInWithGoogle, signOut, usePerson, verifyCode} from '@/lib/account';
+import {accountsReady, deleteAccount, findWays, sendCode, signInWithApple, signInWithGoogle, signOut, usePerson, useWays, verifyCode} from '@/lib/account';
 import {useTheme} from '@/lib/theme';
 
 const AppleMark = ({color}: {color: string}) => (
@@ -43,6 +43,9 @@ function SignIn() {
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState('');
   const address = email.trim().toLowerCase();
+  const ways = useWays();
+  const look = () => { if (accountsReady) findWays().catch(() => {}); };
+  useEffect(look, []);
 
   const attempt = async (text: string, run: () => Promise<boolean>) => {
     setProblem('');
@@ -69,21 +72,27 @@ function SignIn() {
       <Link onPress={send} style={{alignSelf: 'flex-start'}}>Send a new code</Link>
     </FormPage>
   );
+  const on = ways && ways !== 'offline' ? ways : {google: false, apple: false, email: false};
+  const none = !on.google && !on.apple && !on.email;
+  const waiting = accountsReady && !ways;
   const complete = looksLikeEmail(email) && (mode === 'in' || !!name.trim());
   return (
-    <FormPage title="" footer={<Button disabled={!complete} onPress={send}>Email me a code</Button>}>
+    <FormPage title="" footer={on.email && <Button disabled={!complete} onPress={send}>Email me a code</Button>}>
       <View style={{gap: 8}}>
-        <Txt kind="title">{mode === 'in' ? 'Welcome back' : 'Create your account'}</Txt>
+        <Txt kind="title">{!on.email ? 'Sign in' : mode === 'in' ? 'Welcome back' : 'Create your account'}</Txt>
         <Txt color={theme.muted}>You can use the whole app without an account, and your PDFs stay on this phone. It is the same account you use on the website.</Txt>
       </View>
-      <Segments label="Sign in or create an account" options={[{id: 'in', name: 'Sign in'}, {id: 'up', name: 'Create account'}]} value={mode} onChange={next => { setMode(next); setProblem(''); }} />
-      <View style={{gap: 8}}>
-        <Provider name="Apple" mark={<AppleMark color={theme.ink} />} onPress={() => through(signInWithApple)} />
-        <Provider name="Google" mark={<GoogleMark />} onPress={() => through(signInWithGoogle)} />
-      </View>
-      <Txt kind="meta" style={{textAlign: 'center'}}>or use your email</Txt>
-      {mode === 'up' && <Field icon="user" label="Your name" placeholder="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />}
-      <Field icon="mail" label="Email" placeholder="you@example.com" value={email} onChangeText={text => { setEmail(text); setProblem(''); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={() => { if (complete) send(); }} />
+      {on.email && <Segments label="Sign in or create an account" options={[{id: 'in', name: 'Sign in'}, {id: 'up', name: 'Create account'}]} value={mode} onChange={next => { setMode(next); setProblem(''); }} />}
+      {(on.apple || on.google) && <View style={{gap: 8}}>
+        {on.apple && <Provider name="Apple" mark={<AppleMark color={theme.ink} />} onPress={() => through(signInWithApple)} />}
+        {on.google && <Provider name="Google" mark={<GoogleMark />} onPress={() => through(signInWithGoogle)} />}
+      </View>}
+      {on.email && (on.apple || on.google) && <Txt kind="meta" style={{textAlign: 'center'}}>or use your email</Txt>}
+      {on.email && mode === 'up' && <Field icon="user" label="Your name" placeholder="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />}
+      {on.email && <Field icon="mail" label="Email" placeholder="you@example.com" value={email} onChangeText={text => { setEmail(text); setProblem(''); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={() => { if (complete) send(); }} />}
+      {waiting && <Txt kind="meta" accessibilityLiveRegion="polite">Looking for the ways to sign in…</Txt>}
+      {ways === 'offline' && <><Txt color={theme.danger} kind="strong" role="alert">You seem to be offline. Check your connection, then try again.</Txt><Link onPress={look} style={{alignSelf: 'flex-start'}}>Try again</Link></>}
+      {ways && ways !== 'offline' && none && <Txt kind="meta">Signing in is turned off for now. Everything else works without an account.</Txt>}
       {note}
       {!accountsReady && !problem && <Txt kind="meta">Accounts are not connected in this version of the app yet. Everything else works without one.</Txt>}
     </FormPage>
@@ -94,7 +103,7 @@ export function Account() {
   const person = usePerson();
   if (!person) return <SignIn />;
   const out = async () => { await working('Signing out', signOut); say('You are signed out. Your files are still here.'); };
-  const remove = () => openSheet(<ConfirmSheet title="Delete your account?" text="Your sign in and any signature requests you sent are removed for good. PDFs on this phone stay." action="Delete account"
+  const remove = () => openSheet(<ConfirmSheet title="Delete your account?" text="Your sign in is removed for good. PDFs on this phone stay." action="Delete account"
     run={async () => { if (await working('Deleting your account', async () => { await deleteAccount(); return true; })) say('Your account was deleted'); }} />);
   return (
     <FormPage title="Account">

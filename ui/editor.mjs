@@ -267,7 +267,8 @@ function scheduleCommit() {
   app.toggleAttribute('data-pending', true);
   clearTimeout(commitTimer);
   commitTimer = setTimeout(() => {
-    if (drag || pressed || bridge().busy) scheduleCommit();
+    // Saving ends typing, so an earlier change waits until the text is finished.
+    if (drag || pressed || editing || bridge().busy) scheduleCommit();
     else void bridge().run(async () => {}, true);
   }, 450);
 }

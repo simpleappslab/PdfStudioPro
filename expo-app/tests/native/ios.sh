@@ -89,8 +89,6 @@ cat "$library"
 cat > "$out/read.swift" <<'SWIFT'
 import Vision
 let request = VNRecognizeTextRequest()
-request.recognitionLevel = .fast
-request.usesCPUOnly = true
 try VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1])).perform([request])
 for line in request.results ?? [] { print(line.topCandidates(1).first?.string ?? "") }
 SWIFT

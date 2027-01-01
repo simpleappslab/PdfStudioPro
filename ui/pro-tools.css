@@ -27,7 +27,6 @@
   white-space: nowrap;
 }
 #pdf-app .pro-upgrade.active { background: var(--accent-soft); color: var(--accent-strong); }
-#pdf-app .pro-upgrade + #theme { margin-left: 0; }
 
 #pdf-app #pro-dialog { width: min(920px, calc(100vw - 32px)); }
 #pdf-app #pro-dialog .modal-head { gap: 12px; }

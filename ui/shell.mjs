@@ -2,7 +2,7 @@
 // It arranges the engine's own controls and never edits the PDF itself.
 import {el, icon} from './icons.mjs';
 import {canShare, shareDocument} from './touch.mjs';
-import {accounts, openAccount} from './account.mjs';
+import {openSettings} from './settings.mjs';
 import {drive, driveOpens, saveToDrive, openFromDrive} from './drive.mjs';
 import {selling} from './plans.config.mjs';
 
@@ -224,16 +224,14 @@ const moreItems = [
   ['merge', 'Merge PDFs', () => click('#merge')],
   ['compare', 'Compare with another PDF', () => click('[data-op="compare"]')],
   ['batch', 'Process many files', () => click('#open-batch')],
-  ['palette', 'Theme', () => app.dispatchEvent(new CustomEvent('open-theme-menu', {detail: moreButton}))],
-  ['person', 'Account', () => openAccount(), 'menu-account'],
+  ['person', 'App settings', () => openSettings()],
   ['keyboard', 'Keyboard shortcuts', () => globalThis.PDFStudioShortcuts?.(), 'menu-shortcuts'],
   ['save', 'Install app', () => void globalThis.PDFStudioInstall?.install(), 'menu-install'],
 ];
 const moreMenu = el('div', {id: 'shell-menu', class: 'shell-popover', role: 'menu', 'aria-label': 'More', hidden: true},
-  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: ['menu-install', 'menu-drive', 'menu-drive-open', 'menu-account'].includes(name), onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
+  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: ['menu-install', 'menu-drive', 'menu-drive-open'].includes(name), onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
 app.append(moreMenu);
 moreMenu.querySelector('.menu-share').hidden = !canShare();
-void accounts.then(on => { moreMenu.querySelector('.menu-account').hidden = !on; });
 void drive.then(on => { moreMenu.querySelector('.menu-drive').hidden = !on; moreMenu.querySelector('.menu-drive-open').hidden = !driveOpens(); });
 // In the phone app, Save already keeps the file on the phone and Share sends a copy anywhere.
 moreMenu.querySelector('.menu-copy').hidden = Boolean(globalThis.PDFStudioNative);

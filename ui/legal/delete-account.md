@@ -9,7 +9,8 @@ You can delete your Pagebrisk PDF account at any time, and it is free. Every too
 
 ## On the website
 
-- On the Home page, press the account button at the top right. If a PDF is open, open the menu with three dots and choose **Account**.
+- On the Home page, press the profile button at the top right. If a PDF is open, open the menu with three dots and choose **App settings**.
+- Choose your account at the top.
 - Choose **Delete account**, then confirm.
 
 ## By email

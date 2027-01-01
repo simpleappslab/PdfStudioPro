@@ -248,7 +248,10 @@ test('signing in with Google or an emailed code, signing out and deleting the ac
   await page.goto(site.app);
   const dialog = page.locator('#account-dialog'), opener = page.locator('#shell-account');
   const press = name => dialog.getByRole('button', {name, exact: true}).click();
-  const signIn = async () => { await opener.click(); await page.waitForTimeout(100); await press('Sign in with Google'); };
+  const settings = page.locator('#settings-dialog');
+  // The profile button opens App settings, and the account is its first row.
+  const openAccount = async () => { await opener.click(); await settings.locator('.settings-account button').click(); };
+  const signIn = async () => { await openAccount(); await page.waitForTimeout(100); await press('Sign in with Google'); };
 
   await signIn();
   await dialog.getByText('You are not signed in').waitFor();
@@ -256,23 +259,24 @@ test('signing in with Google or an emailed code, signing out and deleting the ac
   await page.waitForTimeout(100);
   await press('Sign in with Google');
   await dialog.waitFor({state: 'hidden'});
-  assert.equal(await opener.getAttribute('aria-label'), 'Account: asha@example.com');
+  assert.equal(await opener.getAttribute('aria-label'), 'App settings, signed in as asha@example.com');
 
   // The sign in outlives a reload, and is in the menu while a PDF is open.
   await page.reload();
   await page.waitForFunction(() => globalThis.PDFStudioEditor);
   await openBytes(page, await sample());
   await page.click('#shell-more');
-  await page.getByRole('menuitem', {name: 'Account'}).click();
+  await page.getByRole('menuitem', {name: 'App settings'}).click();
+  await settings.getByRole('button', {name: /Asha Rao/}).click();
   await dialog.getByText('Asha Rao').waitFor();
   await press('Sign out');
   await page.waitForFunction(() => !localStorage.getItem('pdfstudio.session'));
   await page.click('#workspace-home');
-  assert.equal(await opener.getAttribute('aria-label'), 'Sign in');
+  assert.equal(await opener.getAttribute('aria-label'), 'App settings');
 
   await signIn();
   await dialog.waitFor({state: 'hidden'});
-  await opener.click();
+  await openAccount();
   await press('Delete account');
   offline = true;
   await press('Delete account');
@@ -285,7 +289,7 @@ test('signing in with Google or an emailed code, signing out and deleting the ac
   assert.deepEqual(calls, ['/auth/v1/token?grant_type=pkce', '/auth/v1/logout?scope=local', '/auth/v1/token?grant_type=pkce', '/rest/v1/rpc/delete_account']);
 
   // The same account without Google, through a code sent by email.
-  await opener.click();
+  await openAccount();
   await dialog.getByLabel('Email address').fill('ravi@');
   await press('Email me a code');
   await dialog.getByText('Enter a valid email address').waitFor();
@@ -297,7 +301,7 @@ test('signing in with Google or an emailed code, signing out and deleting the ac
   await dialog.getByLabel('Code from the email').fill('123 456');
   await page.keyboard.press('Enter');
   await dialog.waitFor({state: 'hidden'});
-  assert.equal(await opener.getAttribute('aria-label'), 'Account: ravi@example.com');
+  assert.equal(await opener.getAttribute('aria-label'), 'App settings, signed in as ravi@example.com');
   clean(errors);
   await context.close();
 });
@@ -361,11 +365,42 @@ test('every button in the phone dock responds on Home with no PDF open', async (
   assert.ok(await page.evaluate(() => document.getElementById('home').scrollTop > 0));
   await press('Home');
   await page.waitForFunction(() => document.getElementById('home').scrollTop === 0);
-  // Themes are chosen from the top bar only.
-  await page.locator('#theme').tap();
-  await page.getByRole('menuitemradio', {name: /Ocean/}).tap();
+  // Themes are chosen in App settings only.
+  assert.equal(await page.locator('#theme').isVisible(), false);
+  await page.locator('#shell-account').tap();
+  await page.getByRole('radio', {name: 'Ocean'}).tap();
   assert.equal(await page.evaluate(() => document.body.dataset.theme), 'ocean');
-  assert.equal(await page.locator('#home [data-theme-choice]').count(), 0);
+  await context.close();
+});
+
+test('App settings open without a server, keep the theme and clear recent files but not the open PDF', async () => {
+  const {page, context, errors} = await openApp(browser, site.app);
+  await page.route('**/cloud.json*', route => route.fulfill({json: {}}));
+  await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioEditor);
+  await openBytes(page, await sample(), 'first.pdf');
+  await openBytes(page, await sample(), 'second.pdf');
+  const names = () => page.evaluate(() => JSON.parse(localStorage.getItem('pdfstudio.recent')).map(entry => entry.name));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('pdfstudio.recent') || '[]').length === 2);
+  await page.click('#shell-more');
+  await page.getByRole('menuitem', {name: 'App settings'}).click();
+  const settings = page.getByRole('dialog', {name: 'App settings'});
+  assert.equal(await settings.getByRole('button', {name: /Sign in/}).count(), 0);
+  await settings.getByRole('button', {name: 'Clear', exact: true}).click();
+  await settings.getByRole('button', {name: 'Keep'}).click();
+  assert.deepEqual(await names(), ['second.pdf', 'first.pdf']);
+  await settings.getByRole('button', {name: 'Clear', exact: true}).click();
+  await settings.getByRole('button', {name: 'Clear files'}).click();
+  await settings.getByText('Recent files cleared').waitFor();
+  assert.deepEqual(await names(), ['second.pdf']);
+  await settings.getByRole('radio', {name: 'Paper'}).click();
+  await settings.getByRole('button', {name: 'Close'}).click();
+  await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioEditor);
+  assert.equal(await page.evaluate(() => document.body.dataset.theme), 'paper');
+  await page.locator('#shell-account').click();
+  assert.ok(await settings.getByRole('radio', {name: 'Paper'}).isChecked());
+  clean(errors);
   await context.close();
 });
 

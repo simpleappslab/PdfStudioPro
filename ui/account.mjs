@@ -1,6 +1,6 @@
 // Pagebrisk PDF: the account dialog. Signing in is optional, and no PDF is ever part of an account.
 // Off unless the build knows a Supabase project (see cloud.mjs).
-import {el, icon} from './icons.mjs';
+import {el} from './icons.mjs';
 import {cloudConfig, currentPerson, signInWays, startSignIn, finishSignIn, sendCode, verifyCode, signOut, deleteAccount} from './cloud.mjs';
 import {EMAIL_PATTERN} from './request-core.mjs';
 
@@ -167,19 +167,3 @@ export function ensureSignedIn() {
   openAccount();
   return new Promise(resolve => { settle = resolve; });
 }
-
-// On Home the button sits beside the theme. With a PDF open, the same dialog is in the menu.
-const letter = el('span', {class: 'account-letter', 'aria-hidden': 'true'});
-const opener = el('button', {type: 'button', id: 'shell-account', hidden: true, onclick: openAccount});
-document.getElementById('theme').before(opener);
-function label() {
-  const person = currentPerson();
-  letter.textContent = person ? (person.name || person.email).slice(0, 1).toUpperCase() : '';
-  opener.replaceChildren(person ? letter : icon('person'));
-  opener.setAttribute('aria-label', person ? 'Account: ' + person.email : 'Sign in');
-  opener.title = opener.getAttribute('aria-label');
-}
-addEventListener('pdfstudio-account', label);
-addEventListener('storage', event => { if (event.key === 'pdfstudio.session') label(); });
-label();
-void accounts.then(on => { opener.hidden = !on; });

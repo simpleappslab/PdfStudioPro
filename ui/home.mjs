@@ -1,10 +1,10 @@
-// Pagebrisk PDF: themes, the Home screen, recent files and the ⌘K command bar.
+// Pagebrisk PDF: the Home screen, recent files and the ⌘K command bar.
 import {
-  THEMES, SYSTEM_THEME, resolveTheme, isDarkTheme, dayKey, recordActiveDay, visibleStreak,
-  nextMilestone, greeting, formatSize, relativeTime, mergeRecent, recentKey, filterCommands,
+  dayKey, recordActiveDay, visibleStreak, nextMilestone, greeting, formatSize, relativeTime, mergeRecent, recentKey, filterCommands,
 } from './home-core.mjs';
 import {el, icon} from './icons.mjs';
 import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
+import {openSettings, recentFiles, setTheme, themeChoices} from './settings.mjs';
 import {selling} from './plans.config.mjs';
 import {drive, driveReady, driveOpens, saveToDrive, openFromDrive} from './drive.mjs';
 import {openScanner} from './scanner.mjs';
@@ -18,92 +18,13 @@ const app = document.getElementById('pdf-app');
 const body = document.querySelector('.pdf-body');
 const emptyState = document.getElementById('empty');
 const compact = matchMedia('(max-width: 900px)');
-const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-const THEME_KEY = 'pdfstudio.theme';
 const STREAK_KEY = 'pdfstudio.streak';
 const RECENT_KEY = 'pdfstudio.recent';
-const ENGINE_THEME_KEY = 'allnote-pdf-theme';
 const MAX_STORED_BYTES = 30 * 1024 * 1024;
 
 const bridge = () => globalThis.PDFStudioBridge;
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
-
-// ---- Themes ---------------------------------------------------------------
-
-const themeButton = document.getElementById('theme');
-let themePreference = read(THEME_KEY) ?? SYSTEM_THEME;
-
-function applyTheme() {
-  const id = resolveTheme(themePreference, prefersDark.matches);
-  const dark = isDarkTheme(id);
-  document.body.dataset.theme = id;
-  document.body.toggleAttribute('data-dark', dark);
-  themeButton.setAttribute('aria-pressed', String(dark));
-  // The phone's status bar takes the colour of the top bar.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#4f46d6');
-  const name = THEMES.find(theme => theme.id === id).name;
-  themeButton.setAttribute('aria-label', 'Theme: ' + name);
-  themeButton.title = 'Theme: ' + name;
-  try { localStorage.setItem(ENGINE_THEME_KEY, dark ? 'dark' : 'light'); } catch { /* private mode */ }
-  for (const item of themeMenu.querySelectorAll('[data-theme-choice]')) {
-    item.setAttribute('aria-checked', String(item.dataset.themeChoice === themePreference));
-  }
-}
-
-function setTheme(preference) {
-  themePreference = preference;
-  write(THEME_KEY, preference);
-  applyTheme();
-}
-
-const themeChoices = [{id: SYSTEM_THEME, name: 'Match my device', note: 'Light or dark, as your device is set'}, ...THEMES];
-const themeMenu = el('div', {id: 'theme-menu', role: 'menu', 'aria-label': 'Theme', hidden: true},
-  ...themeChoices.map(theme => el('button', {
-    type: 'button', role: 'menuitemradio', 'data-theme-choice': theme.id, 'aria-checked': 'false',
-    onclick: () => { setTheme(theme.id); closeThemeMenu(true); },
-  }, el('span', {class: 'theme-chip', 'data-chip': theme.id}), el('span', {}, el('strong', {text: theme.name}), el('small', {text: theme.note})))));
-app.append(themeMenu);
-
-function openThemeMenu(anchor = themeButton) {
-  const box = anchor.getBoundingClientRect();
-  themeMenu.style.top = Math.round(box.bottom + 8) + 'px';
-  themeMenu.style.right = Math.max(8, Math.round(innerWidth - box.right)) + 'px';
-  themeMenu.hidden = false;
-  themeButton.setAttribute('aria-expanded', 'true');
-  (themeMenu.querySelector('[aria-checked="true"]') || themeMenu.querySelector('button')).focus();
-}
-function closeThemeMenu(restoreFocus) {
-  if (themeMenu.hidden) return;
-  themeMenu.hidden = true;
-  themeButton.setAttribute('aria-expanded', 'false');
-  if (restoreFocus) themeButton.focus();
-}
-// It opens a list of themes, so it shows a palette rather than a light/dark switch.
-themeButton.replaceChildren(icon('palette'));
-themeButton.setAttribute('aria-haspopup', 'menu');
-themeButton.setAttribute('aria-expanded', 'false');
-// The engine's own handler only toggles dark mode; the menu replaces it.
-document.addEventListener('click', event => {
-  if (event.target.closest('#theme')) {
-    event.stopImmediatePropagation();
-    event.preventDefault();
-    if (themeMenu.hidden) openThemeMenu(); else closeThemeMenu(false);
-  } else if (!event.target.closest('#theme-menu')) closeThemeMenu(false);
-}, true);
-themeMenu.addEventListener('keydown', event => {
-  const items = [...themeMenu.querySelectorAll('button')];
-  const index = items.indexOf(document.activeElement);
-  if (event.key === 'ArrowDown') items[(index + 1) % items.length].focus();
-  else if (event.key === 'ArrowUp') items[(index - 1 + items.length) % items.length].focus();
-  else if (event.key === 'Escape') closeThemeMenu(true);
-  else return;
-  event.preventDefault();
-  event.stopPropagation();
-});
-prefersDark.addEventListener('change', applyTheme);
-app.addEventListener('open-theme-menu', ({detail}) => openThemeMenu(detail));
-applyTheme();
 
 // ---- Streak ---------------------------------------------------------------
 
@@ -191,6 +112,15 @@ async function forgetFile(entry) {
 
 let openKey = '';
 const isOpen = entry => Boolean(bridge()?.ready) && recentKey(entry) === openKey;
+
+// The PDF on screen stays listed, because Home is the way back to it.
+recentFiles.count = () => (read(RECENT_KEY) || []).filter(entry => !isOpen(entry)).length;
+recentFiles.clear = async () => {
+  const gone = (read(RECENT_KEY) || []).filter(entry => !isOpen(entry));
+  write(RECENT_KEY, (read(RECENT_KEY) || []).filter(isOpen));
+  renderHome();
+  for (const entry of gone) try { await dropStored(recentKey(entry)); } catch { /* storage unavailable */ }
+};
 
 async function reopen(entry) {
   // Already on screen: go back to it instead of loading it again over unsaved changes.
@@ -293,6 +223,7 @@ function commands() {
     {label: 'Go to Home', icon: 'home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     {label: 'Try the sample PDF', icon: 'sample', keywords: 'demo example', run: () => click('#workspace-sample')},
     selling && {label: 'See Pro plans', icon: 'plus', keywords: 'upgrade pricing licence license', run: () => click('.pro-upgrade')},
+    {label: 'App settings', note: 'Theme, account and recent files', icon: 'person', keywords: 'preferences options appearance sign in clear', run: openSettings},
     ...themeChoices.map(theme => ({label: 'Theme: ' + theme.name, note: theme.note, icon: 'palette', keywords: 'appearance colour color mode', run: () => setTheme(theme.id)})),
   ].filter(Boolean);
 }

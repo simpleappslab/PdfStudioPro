@@ -11,6 +11,8 @@ export const app = fileURLToPath(new URL('../../', import.meta.url));
 // BROWSER runs the tests in another Chromium, such as the older one some phones have.
 export const launch = () => chromium.launch(process.env.BROWSER ? {executablePath: process.env.BROWSER, args: ['--no-sandbox', '--headless=new', '--disable-gpu']} : {});
 
+export const launchWith = (...args) => chromium.launch({args});
+
 /** Serves an exported app. Unknown addresses open the app itself, as they do on a real host. */
 export async function serve(folder) {
   const server = createServer(async (request, response) => {

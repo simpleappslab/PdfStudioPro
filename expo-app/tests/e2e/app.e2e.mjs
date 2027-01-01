@@ -40,12 +40,31 @@ async function drawOn(id) {
   await page.mouse.up();
 }
 
+/** How many dark dots the page's picture has where `drawOn` draws. Marks that can still be changed are not in it. */
+const inkInPicture = () => page.getByTestId('page-1').last().locator('img').first().evaluate(async image => {
+  await image.decode();
+  const scale = image.naturalWidth / image.getBoundingClientRect().width;
+  const canvas = Object.assign(document.createElement('canvas'), {width: 150, height: 64});
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 60 * scale, 78 * scale, 150 * scale, 64 * scale, 0, 0, 150, 64);
+  const {data} = context.getImageData(0, 0, 150, 64);
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] < 480) count++;
+  return count;
+});
+
 test('marks up and signs a PDF', async () => {
   await openSample();
   await button(/^Draw$/).click();
   await drawOn('page-1');
   await page.getByRole('button', {name: 'Undo', disabled: false}).last().waitFor();
+  const before = await inkInPicture();
   await button(/^Sign$/).click();
+  await button(/^Draw your signature$/).waitFor();
+  // The drawing stays in sight while signing.
+  let now = before;
+  for (let i = 0; i < 20 && now < before + 100; i++) { await page.waitForTimeout(250); now = await inkInPicture().catch(() => before); }
+  assert.ok(now >= before + 100, `The drawing is missing: ${before}, then ${now}`);
   await button(/^Draw your signature$/).click();
   await page.waitForTimeout(400);
   await drawOn('signature-pad');

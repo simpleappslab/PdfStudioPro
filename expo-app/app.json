@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "PDF Studio Pro",
+    "slug": "pdf-studio-pro",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "pdfstudiopro",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.simpleappslab.pdfstudiopro.app",
+      "supportsTablet": true,
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.simpleappslab.pdfstudiopro.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-front.png",
+        "backgroundColor": "#1b2a6b"
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#121b4d",
+          "image": "./assets/splash.png",
+          "imageWidth": 128
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera turns paper into PDFs. Photos stay on this phone.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pick photos to turn into a PDF. They stay on this phone.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Face ID keeps other people out of your PDFs."
+        }
+      ],
+      "expo-apple-authentication",
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-asset",
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

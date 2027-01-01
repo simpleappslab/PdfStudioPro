@@ -4,10 +4,10 @@ import GradientText from './bits/GradientText.jsx';
 import ShinyText from './bits/ShinyText.jsx';
 import SpotlightCard from './bits/SpotlightCard.jsx';
 
-// The app lives one folder up: this page is served at /landing/.
-const APP = '../';
-const SAMPLE = '../#sample';
-const PHONE_APPS = '../welcome.html#get';
+// This page is served at /landing/. The app is ../app.html and the front page ../
+const APP = '../app.html';
+const SAMPLE = '../app.html#sample';
+const PHONE_APPS = '../#get';
 
 function Mark({ size = 36 }) {
   return (

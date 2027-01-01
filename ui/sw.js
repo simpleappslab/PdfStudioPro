@@ -26,7 +26,9 @@ self.addEventListener('fetch', event => {
     const client = event.clientId && await self.clients.get(event.clientId);
     if (client && /\/sign\.html/.test(client.url)) return fetch(request);
     const app = await caches.open(CACHE);
-    const hit = await app.match(request.mode === 'navigate' && url.pathname.endsWith('/') ? 'index.html' : request, {ignoreSearch: true});
+    // The front page comes from the network, and without one the app opens in its place.
+    if (request.mode === 'navigate' && url.pathname.endsWith('/')) return fetch(request).catch(() => app.match('app.html'));
+    const hit = await app.match(request, {ignoreSearch: true});
     if (hit) return hit;
     // OCR models, character maps and other big files are kept once they have been used.
     const large = /\/vendor\//.test(url.pathname) ? await caches.open(LARGE) : null;

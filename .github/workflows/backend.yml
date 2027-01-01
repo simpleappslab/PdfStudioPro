@@ -1,6 +1,6 @@
 name: Deploy cloud backend
 # Run by hand from the Actions tab after the one-time setup in backend/README.md.
-# It creates the database tables, deploys the three edge functions and stores their secrets.
+# It creates the database tables, deploys the edge functions and stores their secrets.
 on:
   workflow_dispatch:
 permissions:

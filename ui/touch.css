@@ -15,7 +15,7 @@
 #pdf-app .install-card button { flex: none; min-height: 40px; border-radius: 999px; }
 #pdf-app .install-card .primary { padding: 0 18px; }
 #pdf-app .install-close { display: grid; place-items: center; width: 40px; min-width: 40px; padding: 0; border: 0; background: transparent; color: var(--muted); }
-#pdf-app :is(#shell-more, .home-file-more) svg { stroke-width: 3; }
+#pdf-app :is(#shell-more, .home-file-more, .hero-more) svg { stroke-width: 3; }
 .install-steps { display: grid; gap: 14px; margin: 6px 0; padding: 0; list-style: none; }
 .install-steps li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 14px; font-size: 16px; line-height: 1.4; }
 .install-steps svg { box-sizing: border-box; width: 44px; height: 44px; padding: 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); }

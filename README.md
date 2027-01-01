@@ -1,6 +1,6 @@
 # PdfStudioPro
 
-PDF Studio Pro is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit; this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
+PDF Studio Pro is a private, on-device PDF editor for the web, Android and iOS. The PDF engine is built from `simpleappslab/note-studio-pro` at a pinned commit (`engine-version.txt`; change it in a pull request to take a newer engine); this repository adds the workspace layer (`ui/`), the Pro tools and the app packaging.
 
 ## Editing on the page
 

@@ -104,7 +104,7 @@ export function welcomeData(html, email) {
   const plain = text => text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim();
   const questions = [...html.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(([, question, answer]) => [plain(question), plain(answer)]);
   if (!questions.length) throw Error('The landing page lost its questions.');
-  const publisher = {'@id': MAKER_SITE + '#organization'};
+  const publisher = {'@id': MAKER_SITE + '#org'};
   return graph([
     {'@type': 'Organization', ...publisher, name: MAKER, url: MAKER_SITE, ...(email ? {email} : {})},
     {'@type': 'WebSite', '@id': SITE + '#website', name: 'Pagebrisk PDF', alternateName: 'Pagebrisk PDF by ' + MAKER, url: SITE, publisher},

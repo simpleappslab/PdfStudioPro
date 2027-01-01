@@ -1,8 +1,8 @@
 import {authenticateAsync, cancelAuthenticate, getEnrolledLevelAsync, SecurityLevel} from 'expo-local-authentication';
-import {allowScreenCaptureAsync, disableAppSwitcherProtectionAsync, enableAppSwitcherProtectionAsync, preventScreenCaptureAsync} from 'expo-screen-capture';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {AppState, BackHandler, View} from 'react-native';
 
+import {hideInRecents} from '@/lib/recents';
 import {changeSettings, useSettings} from '@/lib/settings';
 
 import {say} from './overlay';
@@ -58,11 +58,10 @@ export function Lock({children}: {children: React.ReactNode}) {
     return () => watch.remove();
   }, [lock, ask]);
 
-  // Hides the pages in the list of open apps. Android does this only together with blocking screenshots.
   useEffect(() => {
-    if (!lock || process.env.EXPO_OS === 'web') return;
-    (android ? preventScreenCaptureAsync() : enableAppSwitcherProtectionAsync(1)).catch(() => {});
-    return () => { (android ? allowScreenCaptureAsync() : disableAppSwitcherProtectionAsync()).catch(() => {}); };
+    if (!lock) return;
+    hideInRecents(true).catch(() => {});
+    return () => { hideInRecents(false).catch(() => {}); };
   }, [lock]);
 
   useEffect(() => {

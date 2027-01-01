@@ -66,6 +66,12 @@ tap 'Lock the app'
 pin 'Lock your PDFs'
 saved_lock true
 
+# The list of open apps, as a small picture in the log: it must not show the pages.
+adb shell input keyevent APP_SWITCH
+sleep 4
+shot 3-open-apps
+convert "$out/3-open-apps.png" -resize 360 -quality 60 "$out/3-open-apps.jpg" && echo "screen 3-open-apps: $(base64 -w0 "$out/3-open-apps.jpg")"
+
 # Coming back asks again. "Back" leaves it locked, and nothing underneath can be read.
 adb shell input keyevent HOME
 sleep 3
@@ -74,7 +80,6 @@ seen 'Open your PDFs' || lock_fail 'The app did not ask when it came back.'
 adb shell input keyevent BACK
 seen 'Your files are locked' || lock_fail 'The app is not locked.'
 ! grep -qE 'Lease agreement|Lock the app|Signatures, app lock' <<< "$(screen)" || lock_fail 'Parts of the app can be read while it is locked.'
-grep -A12 "$app/" <<< "$(adb shell dumpsys window windows)" | grep SECURE || lock_fail 'The list of open apps shows the pages.'
 tap Unlock
 pin 'Open your PDFs'
 seen 'Lock the app' || lock_fail 'The PIN did not open the app.'

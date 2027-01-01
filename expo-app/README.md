@@ -39,7 +39,7 @@ Tesseract runs on the phone with the English and Hindi data inside the app, so i
 
 ### App lock
 
-**Settings → Signing and lock → Lock the app** asks for Face ID, a fingerprint or the phone's passcode at start and each time the app comes back (`src/components/lock.tsx`). It also hides the pages in the list of open apps, which on Android blocks screenshots too. It covers the screen and does not encrypt the files: the phone's own storage encryption does that. Expo Go cannot use Face ID, so it asks for the passcode there.
+**Settings → Signing and lock → Lock the app** asks for Face ID, a fingerprint or the phone's passcode at start and each time the app comes back (`src/components/lock.tsx`). It also hides the pages in the list of open apps: with `expo-screen-capture` on iPhone, and on Android with the small module in `modules/recents`, because the package's Android half watches for screenshots. Android 12 and older can only do this by blocking screenshots while the lock is on. It covers the screen and does not encrypt the files: the phone's own storage encryption does that. Expo Go cannot use Face ID, so it asks for the passcode there.
 
 ### Blacking out text
 

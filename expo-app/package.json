@@ -67,5 +67,14 @@
     "test": "node --test tests/*.test.mjs",
     "e2e": "node --test tests/e2e/app.e2e.mjs tests/e2e/webview.e2e.mjs"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-screen-capture"
+        ]
+      }
+    }
+  }
 }

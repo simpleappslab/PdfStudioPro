@@ -63,7 +63,7 @@ function SigningSheet() {
         </View>
       ))}
       <Row icon="sign" title="Add a signature" meta="Kept on this phone only" onPress={() => openSheet(<SignatureSheet onDone={() => openSheet(<SigningSheet />)} />)} />
-      {process.env.EXPO_OS !== 'web' && <SwitchRow title="Lock the app" meta={iphone ? 'With Face ID or your passcode' : 'With your fingerprint or PIN. Also blocks screenshots'} on={lock} onChange={setLock} />}
+      {process.env.EXPO_OS !== 'web' && <SwitchRow title="Lock the app" meta={iphone ? 'With Face ID or your passcode' : 'With your fingerprint or PIN'} on={lock} onChange={setLock} />}
     </>
   );
 }

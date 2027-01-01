@@ -79,7 +79,7 @@ export function Lock({children}: {children: React.ReactNode}) {
         <View style={{position: 'absolute', inset: 0}} accessibilityViewIsModal>
           <Backdrop>
             <View style={{flex: 1, justifyContent: 'center'}}>
-              <Notice art={<Tile icon="lock" />} title="Your files are locked" actions={<Button onPress={unlock}>Unlock</Button>}>Use Face ID, your fingerprint or your passcode to open them.</Notice>
+              <Notice art={<Tile icon="lock" />} title="Your files are locked" actions={<Button onPress={unlock}>Unlock</Button>}>{android ? 'Use your fingerprint, face or PIN to open them.' : 'Use Face ID or your passcode to open them.'}</Notice>
             </View>
           </Backdrop>
         </View>

@@ -44,7 +44,8 @@ grep -q '\.jpg' <<< "$files" || fail 'No page was drawn.'
 adb shell pidof "$app"
 
 # The app lock, with a PIN on the emulator.
-screen() { adb shell "rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; cat /sdcard/screen.xml 2>/dev/null" || true; }
+# What a screen reader finds on screen. Without "compressed", it would also list parts the app hides from it.
+screen() { adb shell "rm -f /sdcard/screen.xml; uiautomator dump --compressed /sdcard/screen.xml > /dev/null 2>&1; cat /sdcard/screen.xml 2>/dev/null" || true; }
 # A small picture of the screen, kept in the log.
 small=$(cd "$(dirname "$0")/../.." && pwd)/node_modules/jimp-compact
 picture() {

@@ -20,6 +20,7 @@ import {LOCKED, PROTECTED} from './problems';
 import {accessWith, decrypt, encrypt} from './qpdf';
 import {shapeByScript} from './shaping.mjs';
 import type {AssetName, Field, HostProps, Ops, PageObject, Quad, TextLine} from './types';
+import {whiten} from './whiten.mjs';
 
 // Running PDF.js on this thread avoids loading a worker from a file address, which web views refuse.
 (globalThis as any).pdfjsWorker = pdfjsWorker;
@@ -513,7 +514,8 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
       const source = await picture(fromBase64(await readFile(id)));
       const flat = warp(source.getContext('2d')!.getImageData(0, 0, source.width, source.height), corners, flatSize(corners, maxSide));
       source.width = source.height = 0;
-      applyFilter(flat, filter);
+      if (filter === 'auto') whiten(flat);
+      else applyFilter(flat, filter);
       const canvas = canvasOf(flat.width, flat.height);
       canvas.getContext('2d')!.putImageData(new ImageData(flat.data as any, flat.width, flat.height), 0, 0);
       const {bytes, ...size} = await jpeg(canvas, .85);

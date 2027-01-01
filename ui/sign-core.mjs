@@ -1,4 +1,4 @@
-// PDF Studio Pro: certificate-based (digital ID) signing.
+// Pagebrisk PDF: certificate-based (digital ID) signing.
 // Works with node-forge and pdf-lib passed in, so the same code runs in the
 // browser and in Node tests. Produces a detached PKCS#7 signature
 // (SubFilter adbe.pkcs7.detached, SHA-256) that Acrobat and other readers verify.

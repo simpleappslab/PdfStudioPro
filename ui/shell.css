@@ -1,4 +1,4 @@
-/* PDF Studio Pro shell: top bar, dock, tool menu, messages, Home and command bar.
+/* Pagebrisk PDF shell: top bar, dock, tool menu, messages, Home and command bar.
    Loaded last. Colours come from the theme tokens in workspace.css. */
 #pdf-app {
   --dock: 64px;

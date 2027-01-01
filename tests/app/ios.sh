@@ -32,7 +32,7 @@ done
 xcrun simctl io "$device" screenshot "$out/2-document.png"
 ls -l "$documents"
 if ! grep -q '"ok":true' "$documents/test-result.json"; then
-  xcrun simctl spawn "$device" log show --last 3m --style compact --predicate 'process == "App"' | grep -iE 'PDF Studio|Capacitor|JS Eval|\[error\]|\[log\]|⚡|exception' | tail -60 || true
+  xcrun simctl spawn "$device" log show --last 3m --style compact --predicate 'process == "App"' | grep -iE 'Pagebrisk|Capacitor|JS Eval|\[error\]|\[log\]|⚡|exception' | tail -60 || true
 fi
 cat "$documents/test-result.json"
 test -f "$documents/Lease agreement.pdf"

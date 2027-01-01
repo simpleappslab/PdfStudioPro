@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "PDF Studio Pro",
-  "short_name": "PDF Studio",
+  "name": "Pagebrisk PDF",
+  "short_name": "Pagebrisk",
   "description": "Edit, sign, fill, scan and organize PDFs on your device.",
   "start_url": "app.html",
   "scope": "./",

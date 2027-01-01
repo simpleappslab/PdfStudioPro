@@ -1,4 +1,4 @@
-// Monetisation settings for PDF Studio Pro. Edit these values, then redeploy.
+// Monetisation settings for Pagebrisk PDF. Edit these values, then redeploy.
 //
 // licensePublicKey: run `node scripts/license-keys.mjs init` once, keep the private
 //   key file it writes somewhere safe (never commit it), and paste the public key here.

@@ -1,4 +1,4 @@
-name: Publish PDF Studio
+name: Publish Pagebrisk
 on:
   push:
     branches: [main]
@@ -43,7 +43,7 @@ jobs:
           npm test
       - uses: actions/configure-pages@v5
         id: pages
-      - name: Build standalone PDF Studio
+      - name: Build standalone Pagebrisk
         working-directory: source
         env:
           # The address set under Settings > Pages, a custom domain included.

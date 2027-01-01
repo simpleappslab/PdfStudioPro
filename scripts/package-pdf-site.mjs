@@ -128,18 +128,18 @@ const replacements = [
   ['<span id="document-state"></span>', '<span id="document-state"></span>\n    ' + fileActions],
   ['    <a href="index.html">← Notes</a>', '    <img class="pdf-mark" src="assets/pdf-studio-mark.svg" alt="" width="40" height="40">'],
   ['<link rel="icon" href="assets/icon48.png">', '<link rel="icon" type="image/svg+xml" href="assets/pdf-studio-mark.svg">'],
-  ['<h1>PDF Studio</h1>', '<h1>PDF Studio Pro</h1>'],
-  ['  <title>AllNote PDF Studio</title>', `  <title>PDF Studio Pro: free PDF editor that works on your device</title>
+  ['<h1>PDF Studio</h1>', '<h1>Pagebrisk PDF</h1>'],
+  ['  <title>AllNote PDF Studio</title>', `  <title>Pagebrisk PDF: free PDF editor that works on your device</title>
   <meta name="description" content="Edit text, sign, fill forms, scan, merge, compress and convert PDFs in your browser. Your files stay on your device.">
   <link rel="canonical" href="${SITE}app.html">
   <meta name="theme-color" content="#4f46d6">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PDF Studio Pro">
+  <meta property="og:title" content="Pagebrisk PDF">
   <meta property="og:description" content="Edit, sign, fill and organize PDFs. Everything happens on your device.">
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="PDF Studio">`],
+  <meta name="apple-mobile-web-app-title" content="Pagebrisk">`],
   // The on-page toolbar replaces the engine's single-page drawing buttons.
   ['<div class="tool-grid" role="group" aria-label="Place on page">', '<div class="tool-grid" role="group" aria-label="Place on page" hidden>'],
   ['      <details open>\n        <summary>Markup</summary>', '      <details>\n        <summary>Watermark and exact placement</summary>'],
@@ -173,7 +173,7 @@ const replacements = [
 
 function replaceChecked(source, changes) {
   for (const [before, after] of changes) {
-    if (!source.includes(before)) throw Error('PDF Studio markup changed: ' + before.trim());
+    if (!source.includes(before)) throw Error('Pagebrisk markup changed: ' + before.trim());
     source = source.replace(before, after);
   }
   return source;
@@ -187,9 +187,9 @@ await writeFile(path.join(output, 'app.html'), allowCloud(replaceChecked(page, [
 await writeFile(path.join(output, 'sign.html'), allowCloud(await readFile(new URL('sign.html', uiDirectory), 'utf8')));
 
 // The landing page offers the phone apps only once there is a release to download. The publish workflow passes
-// its files in APP_FILES, for example {"PDF-Studio-Pro.apk": {"url": "https://github.com/…", "size": 16000000}}.
+// its files in APP_FILES, for example {"Pagebrisk-PDF.apk": {"url": "https://github.com/…", "size": 16000000}}.
 const appFiles = JSON.parse(process.env.APP_FILES || '{}');
-const [android, iphone] = ['PDF-Studio-Pro.apk', 'PDF-Studio-Pro-unsigned.ipa'].map(name => appFiles[name]);
+const [android, iphone] = ['Pagebrisk-PDF.apk', 'Pagebrisk-PDF-unsigned.ipa'].map(name => appFiles[name]);
 for (const file of [android, iphone]) if (file && !(/^https:\/\/github\.com\/[\w./-]+$/.test(file.url) && file.size > 0)) throw Error('APP_FILES needs github.com addresses and sizes.');
 const megabytes = file => file && Math.round(file.size / 1e6);
 const limit = plans.trialUsesPerDay;
@@ -226,9 +226,9 @@ await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
   <meta charset="utf-8">
   <meta http-equiv="refresh" content="0; url=./">
   <link rel="canonical" href="${SITE}">
-  <title>PDF Studio Pro</title>
+  <title>Pagebrisk PDF</title>
 </head>
-<body><p><a href="./">Go to PDF Studio Pro</a></p></body>
+<body><p><a href="./">Go to Pagebrisk PDF</a></p></body>
 </html>
 `);
 for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));

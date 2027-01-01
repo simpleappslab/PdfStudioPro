@@ -1,4 +1,4 @@
-// PDF Studio Pro: editing directly on the page. Objects (text, drawings, shapes, images,
+// Pagebrisk PDF: editing directly on the page. Objects (text, drawings, shapes, images,
 // highlights, notes), the document's own text and images, and form fields.
 import {el, svg, icon, bridge, readStore, writeStore, isTyping} from './dom.mjs';
 import {pages, hooks, locate, rectToPage, sameContent, getScale, makeCurrent, isPinching} from './viewer.mjs';

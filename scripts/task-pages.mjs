@@ -79,7 +79,7 @@ export const tasks = [
 
 export const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const breadcrumbs = task => JSON.stringify({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-  {'@type': 'ListItem', position: 1, name: 'PDF Studio Pro', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
+  {'@type': 'ListItem', position: 1, name: 'Pagebrisk PDF', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
 
 export const taskList = (except = null) => tasks.filter(task => task !== except)
   .map(task => `<li><a href="${task.file}"><strong>${escape(task.link)}</strong><span>${escape(task.short)}</span></a></li>`).join('\n');
@@ -90,7 +90,7 @@ export const taskPage = task => `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>${escape(task.title)} | PDF Studio Pro</title>
+  <title>${escape(task.title)} | Pagebrisk PDF</title>
   <meta name="description" content="${escape(task.description)}">
   <link rel="canonical" href="${SITE + task.file}">
   <meta name="theme-color" content="#4338c9">
@@ -112,7 +112,7 @@ export const taskPage = task => `<!doctype html>
   <a class="skip" href="#main">Skip to the page</a>
   <div class="hero">
     <header class="wrap top">
-      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">PDF Studio Pro</a>
+      <a class="brand" href="./"><img src="assets/pdf-studio-mark.svg" alt="" width="36" height="36">Pagebrisk PDF</a>
       <nav aria-label="Page"><a href="./#get">Get the app</a></nav>
     </header>
     <div class="wrap hero-body task-body">

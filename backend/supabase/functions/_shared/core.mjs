@@ -257,7 +257,7 @@ export async function buildCompletedPdf(PDFLib, originalBytes, {envelope, recipi
   };
 
   line('Certificate of completion', {size: 20, face: bold, gap: 10});
-  line('Every signer below completed this document through PDF Studio Pro.', {color: muted, gap: 14});
+  line('Every signer below completed this document through Pagebrisk PDF.', {color: muted, gap: 14});
   line('Document', {size: 11, face: bold});
   line(envelope.title, {gap: 6});
   line('Envelope ID: ' + envelope.id, {size: 9, color: muted});
@@ -293,7 +293,7 @@ export async function buildCompletedPdf(PDFLib, originalBytes, {envelope, recipi
   }
 
   pdf.setTitle(envelope.title + ' (completed)');
-  pdf.setProducer('PDF Studio Pro');
+  pdf.setProducer('Pagebrisk PDF');
   pdf.setModificationDate(new Date(envelope.completed_at || Date.now()));
   return pdf.save();
 }
@@ -311,7 +311,7 @@ function layout(heading, paragraphs, button) {
     : '';
   return '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px">'
     + '<h1 style="font-size:20px;color:#14162b;margin:0 0 16px">' + escapeHtml(heading) + '</h1>' + body + cta
-    + '<p style="color:#8a8ea3;font-size:12px;margin-top:28px">Sent with PDF Studio Pro. If you were not expecting this, you can ignore it.</p></div>';
+    + '<p style="color:#8a8ea3;font-size:12px;margin-top:28px">Sent with Pagebrisk PDF. If you were not expecting this, you can ignore it.</p></div>';
 }
 
 const senderLabel = envelope => envelope.sender_name || envelope.owner_email;
@@ -343,7 +343,7 @@ export function declinedEmail(envelope, recipient, reason) {
   const subject = recipient.name + ' declined to sign “' + envelope.title + '”';
   const paragraphs = [escapeHtml(recipient.name) + ' (' + escapeHtml(recipient.email) + ') declined to sign <strong>' + escapeHtml(envelope.title) + '</strong>.'];
   if (reason) paragraphs.push('Their reason: “' + escapeHtml(reason) + '”');
-  paragraphs.push('Nobody else will be asked to sign this copy. You can send a new request from PDF Studio Pro.');
+  paragraphs.push('Nobody else will be asked to sign this copy. You can send a new request from Pagebrisk PDF.');
   return {subject, html: layout('Signature declined', paragraphs), text: `${recipient.name} declined to sign "${envelope.title}".` + (reason ? `\nReason: ${reason}` : '')};
 }
 

@@ -130,7 +130,7 @@ site.close();
 
 const banner = await plain.newPage({viewport: {width: 1024, height: 500}});
 await banner.setContent(`<style>${css} body { height: 500px; background: #1b2a6b; color: #fff; display: flex; align-items: center; gap: 48px; padding: 0 96px } img { width: 192px; border-radius: 40px } h1 { margin: 0; font-size: 64px; line-height: 1.1; letter-spacing: -.02em } p { margin: 16px 0 0; font-size: 28px; line-height: 1.5; color: #c9d4e5 }</style>
-  <img src="data:image/png;base64,${icon}"><div><h1>PDF Studio Pro</h1><p>Scan, sign and mark up PDFs on your phone</p></div>`);
+  <img src="data:image/png;base64,${icon}"><div><h1>Pagebrisk PDF</h1><p>Scan, sign and mark up PDFs on your phone</p></div>`);
 await banner.screenshot({path: path.join(out, 'google-play-banner.jpg'), type: 'jpeg', quality: 94});
 const square = await plain.newPage({viewport: {width: 512, height: 512}});
 await square.setContent(`<style>${css} img { display: block; width: 512px }</style><img src="data:image/png;base64,${icon}">`);

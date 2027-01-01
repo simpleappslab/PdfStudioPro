@@ -1,4 +1,4 @@
-// PDF Studio Pro: calculations for the continuous page view that need no browser.
+// Pagebrisk PDF: calculations for the continuous page view that need no browser.
 
 export const POINT = 4 / 3; // CSS pixels in a point at 100%
 

@@ -1,4 +1,4 @@
-// PDF Studio Pro: document scanner. Camera capture with automatic page detection,
+// Pagebrisk PDF: document scanner. Camera capture with automatic page detection,
 // perspective correction, clean-up filters and multi-page PDF output, all on the device.
 import {toGray, findDocument, scaleQuad, quadDrift, warp, applyFilter, FILTERS, pageSize, scanName} from './scan-core.mjs';
 import {buzz} from './touch.mjs';
@@ -384,7 +384,7 @@ async function savePdf() {
   try {
     const pdf = await studio.lib.PDFDocument.create();
     pdf.setTitle(scanName(new Date()).replace(/\.pdf$/, ''));
-    pdf.setProducer('PDF Studio Pro scanner');
+    pdf.setProducer('Pagebrisk PDF scanner');
     for (const page of pages) {
       const canvas = render(page);
       const image = await pdf.embedJpg(await (await toBlob(canvas)).arrayBuffer());

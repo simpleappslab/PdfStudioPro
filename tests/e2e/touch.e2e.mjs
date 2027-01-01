@@ -211,14 +211,14 @@ test('Save keeps one file up to date and never replaces another', async () => {
   await save(page);
   await type(page, 'Two');
   await save(page);
-  assert.deepEqual(await saved(page), ['DOCUMENTS/PDF Studio Pro/test.pdf']);
-  const doc = await lib.PDFDocument.load(Buffer.from(await page.evaluate(() => files['DOCUMENTS/PDF Studio Pro/test.pdf']), 'base64'));
+  assert.deepEqual(await saved(page), ['DOCUMENTS/Pagebrisk PDF/test.pdf']);
+  const doc = await lib.PDFDocument.load(Buffer.from(await page.evaluate(() => files['DOCUMENTS/Pagebrisk PDF/test.pdf']), 'base64'));
   assert.equal(doc.getPageCount(), 2);
   // A different PDF with the same name gets a name of its own, on screen too.
   await openBytes(page, await sample({pages: 3}), 'test.pdf');
   await type(page, 'Three');
   await save(page);
-  assert.deepEqual(await saved(page), ['DOCUMENTS/PDF Studio Pro/test.pdf', 'DOCUMENTS/PDF Studio Pro/test (2).pdf']);
+  assert.deepEqual(await saved(page), ['DOCUMENTS/Pagebrisk PDF/test.pdf', 'DOCUMENTS/Pagebrisk PDF/test (2).pdf']);
   assert.equal(await page.textContent('#shell-title'), 'test (2)');
   // Reopened from Home, the first one still saves over itself.
   await home(page);

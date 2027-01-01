@@ -1,4 +1,4 @@
-# PDF Studio Pro phone app
+# Pagebrisk PDF phone app
 
 A phone app for reading, marking up, signing, scanning and arranging PDFs, made with React Native and Expo. It is separate from the website: it has its own screens, and shares only the PDF logic in `../ui/*-core.mjs`.
 
@@ -50,14 +50,14 @@ The copy is made only from pictures of the pages, with the boxes painted over be
 Sign in uses the same Supabase project as the website (`../backend/README.md`). Until these steps are done, the app hides sign in and Google Drive, and the rest works.
 
 1. Set up Supabase as described there, and run **Deploy cloud backend** again. It adds the `account` function that deletes an account.
-2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pdfstudiopro://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.
+2. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `pagebrisk://**`, and `exp://**` while testing in Expo Go. Remove the second one before the app is released.
 3. **Google**
    1. In Google Cloud, create a project, turn on the **Google Drive API**, and fill in the consent screen with the scope `.../auth/drive.file`.
    2. Create an OAuth client of type **Web application** with the redirect URL `https://<project ref>.supabase.co/auth/v1/callback`.
    3. Put its id and secret in Supabase → **Authentication → Sign In / Providers → Google**.
 4. **Apple** (needs the paid Apple Developer Program)
-   1. Register the app id `com.simpleappslab.pdfstudiopro.app` with **Sign in with Apple**.
-   2. In Supabase → **Providers → Apple**, add `com.simpleappslab.pdfstudiopro.app` to the client ids, and `host.exp.Exponent` while testing in Expo Go. Remove the second one before release.
+   1. Register the app id `com.simpleappslab.pagebrisk` with **Sign in with Apple**.
+   2. In Supabase → **Providers → Apple**, add `com.simpleappslab.pagebrisk` to the client ids, and `host.exp.Exponent` while testing in Expo Go. Remove the second one before release.
    3. Android also needs a Services ID and a key from Apple in the same place.
 5. Copy `.env.example` to `.env.local`, fill in the project URL and the **publishable** key, and start the app again.
 

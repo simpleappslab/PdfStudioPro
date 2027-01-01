@@ -1,4 +1,4 @@
-// PDF Studio Pro: reads a page's content stream well enough to find each piece of text and each
+// Pagebrisk PDF: reads a page's content stream well enough to find each piece of text and each
 // image, and rewrites only the operators that draw them. Everything else on the page is untouched.
 
 const MAX_CONTENT = 6_000_000;

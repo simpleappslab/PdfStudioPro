@@ -3,7 +3,7 @@
 # Usage: ios.sh <App.app> <file.pdf> <folder for screenshots>
 set -euo pipefail
 app=$1 pdf=$2 out=$3
-bundle=com.simpleappslab.pdfstudiopro.app
+bundle=com.simpleappslab.pagebrisk
 mkdir -p "$out"
 device=$(xcrun simctl list devices available -j | node -e '
   const {devices} = JSON.parse(require("fs").readFileSync(0));
@@ -12,7 +12,7 @@ device=$(xcrun simctl list devices available -j | node -e '
 # iOS asks before a link opens an app. This is the answer it would keep after the first "Open".
 approvals=$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Library/Preferences/com.apple.launchservices.schemeapproval.plist
 mkdir -p "$(dirname "$approvals")"
-for scheme in pdfstudiopro file; do
+for scheme in pagebrisk file; do
   /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme string $bundle" "$approvals"
 done
 xcrun simctl bootstatus "$device" -b
@@ -43,7 +43,7 @@ fail() {
   echo "$1"
   cat "$library" || true
   find "$data/Library/Caches/pdf-studio" "$data/Documents" -type f || true
-  xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "PDFStudioPro"' | grep -iE 'error|javascript|exception|linking' | tail -80 || true
+  xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "PagebriskPDF"' | grep -iE 'error|javascript|exception|linking' | tail -80 || true
   exit 1
 }
 
@@ -64,7 +64,7 @@ shot 2-recent
 drawn '0-0-0-*.jpg' || fail 'No page was drawn.'
 
 # A link into the app opens that PDF, with its pages at full size.
-open_url 'pdfstudiopro:///doc/receipt' || fail 'The app did not open its own link.'
+open_url 'pagebrisk:///doc/receipt' || fail 'The app did not open its own link.'
 for _ in $(seq 60); do drawn '0-base-0-*.jpg' && break; sleep 1; done
 sleep 3
 shot 3-document

@@ -91,12 +91,12 @@ export function Sign() {
         <IconButton icon={selected ? 'trash' : 'undo'} label={selected ? 'Delete this signature' : 'Undo'} disabled={!placed.length} color={selected ? theme.danger : undefined} onPress={remove} />
       </Header>
       {error ? <PagesProblem error={error} /> : !pages || !places ? <PagesLoading /> : (
-        <PageStack key={places.length ? 'found' : 'none'} doc={doc} pages={pages} objects={pages.map((_, page) => placed.filter(item => item.page === page).map(item => item.object))} places={open} start={places[0]?.page ?? doc.page} bottom={280}
+        <PageStack key={places.length ? 'found' : 'none'} flat doc={doc} pages={pages} objects={pages.map((_, page) => placed.filter(item => item.page === page).map(item => item.object))} places={open} start={places[0]?.page ?? doc.page} bottom={280}
           mode="look" ink={{color: PEN, width: 2}} selected={selected} onTap={tap} onLine={() => {}} onBox={() => {}} onObject={(page, object) => setPlaced(now => now.map(item => item.object.id === object.id ? {...item, page, object} : item))} />
       )}
       <Glass style={{position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderBottomWidth: 0, padding: 16, paddingBottom: insets.bottom + 16, gap: 16}}>
         {signatures.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal: -16}} contentContainerStyle={{gap: 8, paddingHorizontal: 16, paddingTop: 4}}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal: -16}} contentContainerStyle={{gap: 8, paddingHorizontal: 16, paddingTop: 4, flexGrow: 1, justifyContent: 'center'}}>
             {signatures.map((item, i) => {
               const on = item === signature;
               return (
@@ -109,8 +109,10 @@ export function Sign() {
             <Tap label="New signature" onPress={() => add()} style={{width: 72, height: 72, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.tint, borderWidth: theme.line, borderColor: theme.hair}}><Icon name="plus" color={theme.action} /></Tap>
           </ScrollView>
         )}
-        {main}
-        {signature && open.length > 0 && placed.length > 0 && <Button kind="quiet" onPress={save}>Save without the rest</Button>}
+        <View style={{width: '100%', maxWidth: 560, alignSelf: 'center', gap: 16}}>
+          {main}
+          {signature && open.length > 0 && placed.length > 0 && <Button kind="quiet" onPress={save}>Save without the rest</Button>}
+        </View>
         {!signature && <Txt kind="meta" style={{textAlign: 'center'}}>It is kept on this phone only.</Txt>}
       </Glass>
     </Backdrop>

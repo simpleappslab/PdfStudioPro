@@ -59,6 +59,7 @@ export async function loadLibrary() {
   let docs: Doc[] = [];
   try { docs = JSON.parse(await disk.readText(FILE) || '[]'); } catch { /* start with an empty list */ }
   store.set({ready: true, docs});
+  return docs;
 }
 
 export const cleanName = (name: string) => name.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 120) || 'PDF';
@@ -133,7 +134,7 @@ export async function unprotect(doc: Doc) {
 }
 export async function removeDoc(id: string) {
   change(store.get().docs.filter(doc => doc.id !== id));
-  await Promise.all([disk.remove(fileId(id)), disk.remove(sealedId(id)), forget(id), disk.remove(textId(id)), disk.removeFolder(`cache/${id}`)]);
+  await Promise.all([disk.remove(fileId(id)), disk.remove(sealedId(id)), forget(id), disk.remove(textId(id)), disk.removeFolder(`cache/${id}`), disk.removeFolder('cache/share')]);
 }
 export const textId = (id: string) => `text/${id}.json`;
 

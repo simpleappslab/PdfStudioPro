@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "fflate": "0.8.3",
-    "node-forge": "1.4.5",
+    "node-forge": "1.7.0",
     "pdf-lib": "1.17.1",
     "regenerator-runtime": "0.14.1"
   }

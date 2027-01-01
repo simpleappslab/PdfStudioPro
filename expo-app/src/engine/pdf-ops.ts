@@ -12,15 +12,13 @@ import {applyPlan} from '@core/organizer-core.mjs';
 import {anchor, buildDocx, displaySize, paragraphsFromItems, toPagePoint} from '@core/pro-core.mjs';
 import {makeSamplePdf} from '@core/sample-document.mjs';
 import {applyFilter, findDocument, flatSize, pageSize, scaleQuad, toGray, warp} from '@core/scan-core.mjs';
-import {textWriter} from '@core/text-font.mjs';
+import {shapeByScript, textWriter} from '@core/text-font.mjs';
 
 import {fromBase64, toBase64} from './bytes';
 import {addInvisibleFont, invisibleWord} from './invisible-font';
 import {LOCKED, PROTECTED} from './problems';
 import {accessWith, decrypt, encrypt} from './qpdf';
-import {shapeByScript} from './shaping.mjs';
 import type {AssetName, Field, HostProps, Ops, PageObject, Quad, TextLine} from './types';
-import {whiten} from './whiten.mjs';
 
 // Running PDF.js on this thread avoids loading a worker from a file address, which web views refuse.
 (globalThis as any).pdfjsWorker = pdfjsWorker;
@@ -46,6 +44,7 @@ const emptyFont = (file: Uint8Array) => new Promise<Uint8Array>((resolve, reject
 
 export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
   const bytesOf = new Map<string, Promise<Uint8Array>>();
+  const sizes = new Map<string, number>();
   const views = new Map<string, Promise<any>>();
   const assets = new Map<AssetName, Promise<Uint8Array>>();
 
@@ -54,6 +53,15 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
     if (!entry) assets.set(name, entry = readAsset(name).then(fromBase64));
     return entry;
   };
+  /** Keeps the files used last, as many as fit. One large file is always allowed. */
+  const fit = (count = 4, room = 80e6) => {
+    const ids = [...bytesOf.keys()].reverse();
+    let used = 0;
+    ids.forEach((id, i) => {
+      used += sizes.get(id) ?? 0;
+      if (i && (i >= count || used > room)) { bytesOf.delete(id); sizes.delete(id); }
+    });
+  };
   const load = (id: string) => {
     let entry = bytesOf.get(id);
     if (!entry) {
@@ -61,7 +69,9 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
       entry.catch(() => bytesOf.delete(id));
     } else bytesOf.delete(id);
     bytesOf.set(id, entry);
-    if (bytesOf.size > 4) bytesOf.delete(bytesOf.keys().next().value!);
+    sizes.set(id, 0);
+    entry.then(bytes => { sizes.set(id, bytes.length); fit(); }, () => {});
+    fit();
     return entry;
   };
   const drop = (key: string) => {
@@ -73,6 +83,8 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
   const save = async (id: string, bytes: Uint8Array, marksOnly = false) => {
     await writeFile(id, toBase64(bytes));
     bytesOf.set(id, Promise.resolve(bytes));
+    sizes.set(id, bytes.length);
+    fit();
     drop(id);
     if (!marksOnly) drop(id + '#base');
     return bytes.length;
@@ -189,7 +201,7 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
   };
 
   const writer = (doc: pdfLib.PDFDocument, texts: string[], fontName = 'Helvetica') =>
-    textWriter(pdfLib, doc, texts, {fontName, loadFont: async () => ({fontkit, bytes: await asset('hindi-font') as any})});
+    textWriter(pdfLib, doc, texts, {fontName, loadFont: async () => ({fontkit: plainFontkit, bytes: await asset('hindi-font') as any})});
 
   /** One font per line of a text object: the standard one, or the Hindi one when it is needed. */
   const fontPicker = (doc: pdfLib.PDFDocument) => {
@@ -263,6 +275,11 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
     },
 
     async copy({id, out}) { return save(out, await load(id)); },
+    async rest() {
+      fit(1);
+      [...views.keys()].slice(0, -1).forEach(drop);
+      return bytesOf.size;
+    },
 
     async unlock({id, password, out}) {
       const wasm = await asset('qpdf.wasm'), bytes = await load(id);
@@ -514,8 +531,7 @@ export function createOps({readFile, writeFile, readAsset}: Files): AsyncOps {
       const source = await picture(fromBase64(await readFile(id)));
       const flat = warp(source.getContext('2d')!.getImageData(0, 0, source.width, source.height), corners, flatSize(corners, maxSide));
       source.width = source.height = 0;
-      if (filter === 'auto') whiten(flat);
-      else applyFilter(flat, filter);
+      applyFilter(flat, filter);
       const canvas = canvasOf(flat.width, flat.height);
       canvas.getContext('2d')!.putImageData(new ImageData(flat.data as any, flat.width, flat.height), 0, 0);
       const {bytes, ...size} = await jpeg(canvas, .85);

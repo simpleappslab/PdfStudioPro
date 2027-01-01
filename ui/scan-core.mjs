@@ -187,13 +187,32 @@ export function applyFilter(image, filter) {
     }
     return image;
   }
-  // auto: per-channel stretch between the 2nd and 98th percentile of brightness.
+  return whiten(image, gray);
+}
+
+/**
+ * The Auto look: paper becomes white and ink gets darker. Each colour is measured against the
+ * paper's own, so cream paper or warm light does not turn yellow.
+ */
+function whiten(image, gray) {
+  const {data} = image;
   const sorted = Uint8Array.from(gray).sort();
-  const low = sorted[Math.floor(sorted.length * 0.02)];
-  const high = Math.max(sorted[Math.floor(sorted.length * 0.9)], low + 1);
-  const scale = 255 / (high - low);
+  const bright = Math.max(sorted[Math.floor(sorted.length * 0.8)], 1);
+  const paper = [0, 0, 0];
+  let pixels = 0;
+  for (let p = 0, i = 0; p < gray.length; p++, i += 4) {
+    if (gray[p] < bright) continue;
+    for (let k = 0; k < 3; k++) paper[k] += data[i + k];
+    pixels++;
+  }
+  // A page that is truly coloured, such as a poster, keeps its colour.
+  const strongest = Math.max(...paper) / pixels;
+  const white = paper.map(sum => Math.max(sum / pixels, strongest * 0.75, 1) * 0.97);
+  // A page with little writing has almost no dark part, so its paper must not be taken for ink.
+  const dark = sorted[Math.floor(sorted.length * 0.02)] / bright;
+  const black = dark < 0.7 ? dark : 0.4;
   for (let i = 0; i < data.length; i += 4) {
-    for (let k = 0; k < 3; k++) data[i + k] = (data[i + k] - low) * scale;
+    for (let k = 0; k < 3; k++) data[i + k] = (data[i + k] / white[k] - black) / (1 - black) * 255;
   }
   return image;
 }

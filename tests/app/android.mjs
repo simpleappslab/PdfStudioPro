@@ -59,14 +59,15 @@ async function connect() {
   const [page] = await (await fetch('http://127.0.0.1:9222/json')).json();
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-  socket.onmessage = ({data}) => { const message = JSON.parse(data); answers.get(message.id)?.(message); answers.delete(message.id); };
+  socket.onmessage = ({data}) => { const message = JSON.parse(data); answers.get(message.id)?.resolve(message); answers.delete(message.id); };
+  // Without this, a web view that goes away leaves the check waiting for an answer, and it ends without saying why.
+  socket.onclose = () => { for (const {reject} of answers.values()) reject(Error('The web view closed the connection')); answers.clear(); };
   return true;
 }
 async function run(expression) {
   const {result} = await new Promise((resolve, reject) => {
-    if (socket.readyState !== WebSocket.OPEN) return reject(Error('The app closed.'));
-    socket.addEventListener('close', () => reject(Error('The app closed.')), {once: true});
-    answers.set(next, resolve);
+    if (socket.readyState !== WebSocket.OPEN) return reject(Error('The web view closed the connection'));
+    answers.set(next, {resolve, reject});
     socket.send(JSON.stringify({id: next++, method: 'Runtime.evaluate', params: {expression, awaitPromise: true, returnByValue: true, userGesture: true}}));
   });
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);

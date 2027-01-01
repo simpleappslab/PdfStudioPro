@@ -36,6 +36,8 @@ export type Ops = {
   objects(a: {id: string}): PageObject[][];
   setObjects(a: {id: string; page: number; objects: PageObject[]}): PageObject[];
   copy(a: {id: string; out: string}): number;
+  /** Lets go of every open file but the last, to give memory back. */
+  rest(a: {}): number;
   /** Writes the file without its password, and says what that password allows. */
   unlock(a: {id: string; password: string; out: string}): 'all' | 'read' | 'none';
   lock(a: {id: string; password: string; out: string}): number;

@@ -9,7 +9,7 @@ import * as pdfLib from 'pdf-lib';
 import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import {addInvisibleFont, invisibleWord} from '../src/engine/invisible-font.ts';
-import {shapeByScript} from '../src/engine/shaping.mjs';
+import {shapeByScript} from '../../ui/text-font.mjs';
 import {textFromWords, wordsFromTsv} from '../src/engine/words.ts';
 
 const font = await readFile(new URL('../node_modules/@expo-google-fonts/noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf', import.meta.url));

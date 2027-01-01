@@ -77,7 +77,7 @@ export const tasks = [
   },
 ];
 
-const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+export const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const breadcrumbs = task => JSON.stringify({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   {'@type': 'ListItem', position: 1, name: 'PDF Studio Pro', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
 
@@ -155,12 +155,12 @@ ${taskList(task)}
   <footer>
     <div class="wrap">
       <p>Works on Android, iPhone and computers</p>
-      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a></nav>
+      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a>{{LEGAL_LINKS}}</nav>
     </div>
   </footer>
 </body>
 </html>
 `;
 
-export const sitemap = () => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-  + ['', 'app.html', ...tasks.map(task => task.file)].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';
+export const sitemap = (more = []) => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  + ['', 'app.html', ...tasks.map(task => task.file), ...more].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';

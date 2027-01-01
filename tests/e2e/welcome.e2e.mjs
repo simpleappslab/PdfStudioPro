@@ -1,9 +1,13 @@
 // The landing page: every link leads somewhere, it fits every screen and it follows the app's theme.
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
+import {readdir} from 'node:fs/promises';
 import {serve, launch, sample} from './helpers.mjs';
 import {tasks, SITE} from '../../scripts/task-pages.mjs';
 
+// The privacy policy and the terms are there once there is a support address.
+const legal = (await readdir(process.env.SITE || '../note-studio-pro/pdf-site')).filter(name => ['privacy.html', 'terms.html'].includes(name));
+const paths = ['', ...tasks.map(task => task.file), ...legal];
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser.close(); await site.close(); });
@@ -18,7 +22,7 @@ async function open({theme, ...options} = {}, path = '') {
 }
 
 test('fits phones, tablets and computers, and all its pictures load', async () => {
-  for (const width of [320, 390, 768, 1440]) for (const path of ['', ...tasks.map(task => task.file)]) {
+  for (const width of [320, 390, 768, 1440]) for (const path of paths) {
     const {page, context, errors} = await open({viewport: {width, height: 800}}, path);
     const state = await page.evaluate(async () => {
       for (const image of document.images) { image.loading = 'eager'; await image.decode(); }
@@ -32,7 +36,7 @@ test('fits phones, tablets and computers, and all its pictures load', async () =
 });
 
 test('every link inside the site leads somewhere', async () => {
-  for (const path of ['', ...tasks.map(task => task.file)]) {
+  for (const path of paths) {
   const {page, context} = await open({}, path);
   const links = await page.evaluate(() => [...document.links].map(link => link.href));
   for (const link of new Set(links.filter(link => link.startsWith(site.url)))) {
@@ -40,7 +44,7 @@ test('every link inside the site leads somewhere', async () => {
     assert.equal((await page.request.get(link)).status(), 200, link);
     if (url.pathname === new URL(path, site.url).pathname && url.hash) assert.equal(await page.locator(url.hash).count(), 1, link);
   }
-  for (const link of links.filter(link => !link.startsWith(site.url))) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
+  for (const link of links.filter(link => !link.startsWith(site.url) && !legal.includes(path))) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
   await context.close();
   }
 });

@@ -77,6 +77,12 @@ The logo is `ui/assets/pdf-studio-mark.svg`. After changing it, run `node script
 
 To build locally, package the site first, then in `mobile/`: `npm ci && npm run stage && npx cap add android && node configure.mjs android && npx cap open android` (or `ios` on a Mac).
 
+## Privacy policy and terms
+
+The words are in `ui/legal/privacy.md` and `ui/legal/terms.md`, and `scripts/legal-pages.mjs` turns them into `/privacy.html` and `/terms.html`. They use `ui/legal.config.mjs` and `supportEmail` in `ui/plans.config.mjs`. Without a support address or a date, the build leaves out both pages and the links to them. The name, address and courts are optional while it is free.
+
+Update the text, and its date, before changing what the website or the phone app keeps, sends or asks for.
+
 ## Digital ID signing
 
 `ui/signing.mjs` (logic in `ui/sign-core.mjs`) signs the open PDF with a certificate from a `.p12`/`.pfx` digital ID, or with a self-made test ID it can create. It adds a visible stamp and a detached PKCS#7 SHA-256 signature (`adbe.pkcs7.detached`) covering the whole file, checks it, then saves a signed copy. The ID and its password never leave the device. Trusted timestamps (TSA) and long-term validation need a network service and are not included yet. node-forge is copied from the root `node_modules` into `vendor/` when packaging.

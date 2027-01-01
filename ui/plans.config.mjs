@@ -9,7 +9,7 @@
 const config = {
   licensePublicKey: '',
   trialUsesPerDay: 0,
-  supportEmail: '',
+  supportEmail: 'support@briskscalar.com',
   plans: [
     {
       id: 'free',

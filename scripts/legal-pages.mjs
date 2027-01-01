@@ -78,7 +78,7 @@ ${body}
   </main>
   <footer>
     <div class="wrap">
-      <nav aria-label="Footer"><a href="./">About</a>${legalLinks(pages)}</nav>
+      <nav aria-label="Footer"><a href="./">Home</a>${legalLinks(pages)}</nav>
     </div>
   </footer>
 </body>

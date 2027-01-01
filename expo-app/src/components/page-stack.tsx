@@ -18,6 +18,8 @@ import {Txt} from './text';
 export type Mode = 'look' | 'tap' | 'draw' | 'box';
 type Shared = {
   doc: Doc;
+  /** Shows the file's own marks as part of the page, where they cannot be changed. */
+  flat?: boolean;
   /** What a finger does: look (tap selects), tap, draw a line, or drag a box. */
   mode: Mode;
   ink: {color: string; width: number};
@@ -101,7 +103,7 @@ const pointOf = ({nativeEvent}: GestureResponderEvent): Point => {
   return [locationX ?? offsetX, locationY ?? offsetY];
 };
 
-const PageView = memo(function PageView({index, info, objects, width, places, zoom, doc, mode, ink, selected, onTap, onLine, onBox, onObject, onHold}: Shared & {
+const PageView = memo(function PageView({index, info, objects, width, places, zoom, doc, flat = doc.locked, mode, ink, selected, onTap, onLine, onBox, onObject, onHold}: Shared & {
   index: number; info: PageInfo; objects: PageObject[]; width: number; places?: Place[]; zoom: React.RefObject<number>; onHold: (holding: boolean) => void;
 }) {
   const [line, setLine] = useState<Point[]>([]);
@@ -122,11 +124,11 @@ const PageView = memo(function PageView({index, info, objects, width, places, zo
     if (mode === 'draw' && done.length) onLine(index, done.map(([x, y]) => [x / scale, y / scale]));
     if (mode === 'box' && box && box[2] > 8 && box[3] > 4) onBox(index, box.map(n => n / scale) as Quad);
   };
-  const picture = usePicture(doc, index, width, !doc.locked);
+  const picture = usePicture(doc, index, width, !flat);
   // The page is drawn a second time inside the magnifier.
   const paper = (still: boolean) => (
     <>
-      <PageImage {...picture} width={width} height={height} base={!doc.locked} radius={8} still={still} />
+      <PageImage {...picture} width={width} height={height} base radius={8} still={still} />
       {shown.filter(object => object.kind === 'highlight').flatMap(object => object.quads!.map((quad, i) => {
         const [x, y, w, h] = shownBox(info, quad).map(n => n * scale);
         return <View key={object.id + i} pointerEvents="none" style={{position: 'absolute', left: x, top: y, width: w, height: h, backgroundColor: object.color, mixBlendMode: 'multiply', opacity: 0.85}} />;

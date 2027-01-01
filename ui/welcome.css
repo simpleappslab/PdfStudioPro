@@ -182,7 +182,7 @@ footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28
 footer p { font-size: clamp(24px, 3vw, 34px); font-weight: 760; }
 footer nav { flex-wrap: wrap; margin-left: auto; }
 footer .maker { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 0 12px; color: var(--hero-soft); font: inherit; font-size: 15px; letter-spacing: 0; }
-.maker a { display: inline-flex; align-items: center; min-height: 44px; color: var(--hero-text); }
+.maker a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; color: var(--hero-text); }
 
 @media (max-width: 1000px) {
   .hero-body { grid-template-columns: minmax(0, 1fr); gap: 44px; padding: 32px 0 0; }

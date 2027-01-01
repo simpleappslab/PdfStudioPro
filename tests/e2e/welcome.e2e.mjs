@@ -3,7 +3,7 @@ import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdir} from 'node:fs/promises';
 import {serve, launch, sample} from './helpers.mjs';
-import {pathOf, tasks, SITE} from '../../scripts/task-pages.mjs';
+import {MAKER_SITE, pathOf, tasks, SITE} from '../../scripts/task-pages.mjs';
 
 // The privacy policy and the terms are there once there is a support address.
 const legal = (await readdir(process.env.SITE || '../note-studio-pro/pdf-site')).filter(name => ['privacy.html', 'terms.html', 'delete-account.html'].includes(name));
@@ -44,7 +44,7 @@ test('every link inside the site leads somewhere', async () => {
     assert.equal((await page.request.get(link)).status(), 200, link);
     if (url.pathname === new URL(path, site.url).pathname && url.hash) assert.equal(await page.locator(url.hash).count(), 1, link);
   }
-  for (const link of links.filter(link => !link.startsWith(site.url) && !legal.includes(path) && !link.startsWith('mailto:'))) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
+  for (const link of links.filter(link => !link.startsWith(site.url) && !legal.includes(path) && !link.startsWith('mailto:') && link !== MAKER_SITE)) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
   await context.close();
   }
 });
@@ -163,6 +163,10 @@ test('search engines may read everything and learn who makes the app', async () 
   assert.deepEqual(find('FAQPage').mainEntity.map(item => [item.name, item.acceptedAnswer.text]), questions);
   assert.equal(find('SoftwareApplication').publisher['@id'], find('Organization')['@id']);
   assert.equal(find('Organization').name, 'BriskScalar');
+  assert.equal(find('Organization').url, MAKER_SITE);
+  const map = await (await page.request.get(site.url + 'sitemap.xml')).text();
+  const listed = ['', ...tasks.map(pathOf), ...legal.filter(name => name !== 'delete-account.html').sort()];
+  assert.deepEqual([...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, address]) => address), listed.map(path => SITE + path));
   await context.close();
 });
 

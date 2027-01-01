@@ -10,6 +10,7 @@ export const siteAddress = given => given?.trim() ? new URL(given.trim().replace
 export const SITE = siteAddress(process.env.PDFSTUDIO_SITE_URL);
 /** Who publishes the app, as search engines and the footers name it. */
 export const MAKER = 'BriskScalar';
+export const MAKER_SITE = 'https://briskscalar.com/';
 // The day the words on these pages last changed, for the sitemap. Change it together with them.
 const UPDATED = '2027-01-01';
 const APPLE = 'On an iPhone, choose Photo Library or Files when it asks where to look.';
@@ -103,9 +104,9 @@ export function welcomeData(html, email) {
   const plain = text => text.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim();
   const questions = [...html.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(([, question, answer]) => [plain(question), plain(answer)]);
   if (!questions.length) throw Error('The landing page lost its questions.');
-  const publisher = {'@id': SITE + '#publisher'};
+  const publisher = {'@id': MAKER_SITE + '#organization'};
   return graph([
-    {'@type': 'Organization', ...publisher, name: MAKER, url: SITE, logo: SITE + 'assets/icon-512.png', ...(email ? {email} : {})},
+    {'@type': 'Organization', ...publisher, name: MAKER, url: MAKER_SITE, ...(email ? {email} : {})},
     {'@type': 'WebSite', '@id': SITE + '#website', name: 'Pagebrisk PDF', alternateName: 'Pagebrisk PDF by ' + MAKER, url: SITE, publisher},
     {'@type': 'SoftwareApplication', '@id': SITE + '#app', name: 'Pagebrisk PDF', url: SITE, image: SITE + 'assets/welcome/share.jpg',
       description: plain(/<meta name="description" content="([^"]*)"/.exec(html)[1]),
@@ -204,8 +205,9 @@ ${taskList(task)}
 </html>
 `;
 
-/** Every public page. `more` is the legal pages. The front page comes first and is the most important one. */
+/** The pages people search for, and `more`: the policies. The editor itself and the page about deleting an account
+ * stay out. They are for people who are already here, and links lead to them. */
 export const sitemap = (more = []) => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-  + [['', '1.0'], ...tasks.map(task => [pathOf(task), '0.8']), ['app.html', '0.5'], ...more.map(file => [file, '0.3'])]
+  + [['', '1.0'], ...tasks.map(task => [pathOf(task), '0.8']), ...more.map(file => [file, '0.3'])]
     .map(([address, priority]) => `  <url><loc>${SITE + address}</loc><lastmod>${UPDATED}</lastmod><priority>${priority}</priority></url>\n`).join('') + '</urlset>\n';
 export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;

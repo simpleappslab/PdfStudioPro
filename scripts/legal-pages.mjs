@@ -1,15 +1,13 @@
 // Turns ui/legal/*.md into the privacy policy and terms pages. The text uses only headings, paragraphs,
 // lists, **bold** and [links](…), so this needs no Markdown library.
-import {readFile, writeFile} from 'node:fs/promises';
-import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {readFile} from 'node:fs/promises';
 import {SITE, escape} from './task-pages.mjs';
 
 const pages = [
   {file: 'privacy.html', source: 'privacy.md', link: 'Privacy policy', description: 'What PDF Studio Pro keeps on your device, what reaches anyone else, and how to contact us.'},
   {file: 'terms.html', source: 'terms.md', link: 'Terms', description: 'The agreement for using the PDF Studio Pro website and phone app.'},
 ];
-const NEEDED = ['name', 'address', 'country', 'courts', 'effective', 'email'];
+const NEEDED = ['effective', 'email'];
 
 const inline = text => escape(text)
   .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -28,10 +26,12 @@ export function render(markdown) {
   return {title: first.replace(/^# /, ''), body};
 }
 
-/** Both pages, or none while a detail about the owner is missing. */
+/** Both pages, or none while the support address or the date is missing. The name and address are optional. */
 export async function legalPages(details, words = {}) {
   if (NEEDED.some(key => !details[key]?.trim())) return [];
-  const values = {...words, ...Object.fromEntries(NEEDED.map(key => [key.toUpperCase(), details[key].trim()]))};
+  const [name, address, effective, email] = ['name', 'address', 'effective', 'email'].map(key => details[key]?.trim());
+  const values = {...words, EFFECTIVE: effective, EMAIL: email, NAME: name || 'the developer of PDF Studio Pro',
+    CONTACT: [name || 'PDF Studio Pro', address, `[${email}](mailto:${email})`].filter(Boolean).join('\n')};
   return Promise.all(pages.map(async page => {
     const source = await readFile(new URL('../ui/legal/' + page.source, import.meta.url), 'utf8');
     const {title, body} = render(source.replace(/\{\{(\w+)\}\}/g, (_, name) => {
@@ -83,11 +83,3 @@ ${body}
 </body>
 </html>
 `;
-
-// A look at the pages with made-up details: node scripts/legal-pages.mjs <folder of a packaged site>
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const folder = process.argv[2];
-  if (!folder) throw Error('Usage: node scripts/legal-pages.mjs <folder of a packaged site>');
-  const list = await legalPages({name: 'Example Name', address: '1 Example Street, Example City', country: 'Example Country', courts: 'Example City', effective: '1 January 2030', email: 'support@example.com'}, {PRO_LIMIT: ''});
-  for (const page of list) await writeFile(path.join(folder, page.file), page.html);
-}

@@ -1,14 +1,11 @@
-// Who stands behind PDF Studio Pro, as shown in the privacy policy and the terms (ui/legal/*.md).
-// The website leaves both pages out until every value here and supportEmail in plans.config.mjs is filled in.
+// What the privacy policy and the terms (ui/legal/*.md) say about who runs PDF Studio Pro.
+// The support address is supportEmail in plans.config.mjs. Without it or the date, the website leaves both pages out.
 export default {
-  // The person's or company's full legal name.
+  // A person's or company's legal name. While it is empty, the pages say “the developer of PDF Studio Pro”.
+  // Fill it in before charging money: an agreement about payment needs to say who it is with.
   name: '',
-  // A postal address on one line.
+  // A postal address on one line. Left out while it is empty.
   address: '',
-  // The country whose law applies, for example 'India'.
-  country: '',
-  // The city whose courts decide a dispute.
-  courts: '',
-  // The day this text takes effect, for example '15 January 2027'. Change it whenever the text changes.
-  effective: '',
+  // The day this text takes effect. Change it whenever the text changes.
+  effective: '1 January 2027',
 };

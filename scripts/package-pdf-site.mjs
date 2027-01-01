@@ -213,7 +213,7 @@ words.TASKS = taskList();
 const legal = await legalPages({...(await import(new URL('legal.config.mjs', uiDirectory))).default, email: plans.supportEmail}, {PRO_LIMIT: limit ? ` On the website, the tools marked Pro share a limit of ${limit} uses a day.` : ''});
 if (legal.length && cloudOrigin) throw Error('The privacy policy says that files never leave the device and that there are no accounts. Update ui/legal/ for the cloud features, then remove this check.');
 words.LEGAL_LINKS = legalLinks(legal);
-if (!legal.length) console.warn('The privacy policy and terms are left out: fill in ui/legal.config.mjs and supportEmail in ui/plans.config.mjs.');
+if (!legal.length) console.warn('The privacy policy and terms are left out: fill in the date in ui/legal.config.mjs and supportEmail in ui/plans.config.mjs.');
 const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
   return words[name];

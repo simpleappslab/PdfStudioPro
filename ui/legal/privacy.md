@@ -1,6 +1,6 @@
 # Privacy policy
 
-This policy covers the PDF Studio Pro website and the PDF Studio Pro phone app. {{NAME}} runs both, and is “we” below.
+This policy covers the PDF Studio Pro website and the PDF Studio Pro phone app. Both are run by {{NAME}}, called “we” below.
 
 ## In short
 
@@ -80,6 +80,4 @@ If PDF Studio Pro starts to handle your data differently, for example by offerin
 
 ## Contact
 
-{{NAME}}
-{{ADDRESS}}
-[{{EMAIL}}](mailto:{{EMAIL}})
+{{CONTACT}}

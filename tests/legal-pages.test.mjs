@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {legalLinks, legalPages, render} from '../scripts/legal-pages.mjs';
 
-const details = {name: 'A & B', address: '1 Street', country: 'Country', courts: 'City', effective: '1 January 2030', email: 'help@example.com'};
+const details = {name: 'A & B', address: '1 Street', effective: '1 January 2030', email: 'help@example.com'};
 
-test('the pages are left out until every detail is filled in', async () => {
-  for (const key of Object.keys(details)) assert.deepEqual(await legalPages({...details, [key]: ' '}, {PRO_LIMIT: ''}), [], key);
+test('the pages are left out without a support address or a date', async () => {
+  for (const key of ['effective', 'email']) assert.deepEqual(await legalPages({...details, [key]: ' '}, {PRO_LIMIT: ''}), [], key);
   assert.equal(legalLinks([]), '');
 });
 
@@ -18,6 +18,13 @@ test('both pages name the owner, leave no gaps and have a contact part', async (
     assert.match(html, /<h2 id="contact">Contact<\/h2>\n<p>A &amp; B<br>1 Street<br><a href="mailto:help@example.com">/);
   }
   assert.match(pages[0].html, /<title>Privacy policy/);
+});
+
+test('without a name or address the pages still read well', async () => {
+  for (const {html} of await legalPages({...details, name: '', address: ''}, {PRO_LIMIT: ''})) {
+    assert.match(html, /the developer of PDF Studio Pro/);
+    assert.match(html, /Contact<\/h2>\n<p>PDF Studio Pro<br><a href="mailto:/);
+  }
 });
 
 test('headings, lists, bold words and links', () => {

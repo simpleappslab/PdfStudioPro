@@ -70,9 +70,9 @@ Nothing in these terms limits responsibility that the law does not let us limit,
 
 You can stop at any time by no longer using the website and deleting the app. If you seriously break these terms, your right to use PDF Studio Pro ends.
 
-## Law and disputes
+## If there is a problem
 
-The law of {{COUNTRY}} applies, and the courts of {{COURTS}} decide disputes. If you are a consumer, you keep the protection of the law where you live and may be able to go to court there. Please write to us first, because most problems can be solved that way.
+Please write to us first, because most problems can be solved that way. These terms do not take away the protection of the law where you live, or your right to go to court there.
 
 ## Changes to these terms
 
@@ -80,6 +80,4 @@ We may update these terms. The date at the top shows the current version, and we
 
 ## Contact
 
-{{NAME}}
-{{ADDRESS}}
-[{{EMAIL}}](mailto:{{EMAIL}})
+{{CONTACT}}

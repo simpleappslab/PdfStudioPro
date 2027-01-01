@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toGray, otsuThreshold, findDocument, quadArea, quadDrift, flatSize, rectToQuad, warp,
-  applyFilter, pageSize, scanName, scaleQuad,
+  applyFilter, pageSize, scanName, scaleQuad, asksAgain, cameraSteps,
 } from '../ui/scan-core.mjs';
 
 function canvas(width, height, paint) {
@@ -141,4 +141,19 @@ test('a coloured page keeps its colour', () => {
   applyFilter(image, 'auto');
   const [red, , blue] = pixel(image, 9999);
   assert.ok(blue - red > 100);
+});
+
+test('a blocked camera gets steps for the browser or phone in use', () => {
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+  const android = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+  const steps = options => cameraSteps(options).join(' ');
+  assert.match(steps({userAgent: iphone}), /Website Settings/);
+  assert.match(steps({userAgent: iphone, installed: true}), /Settings, then Apps, then Safari/);
+  assert.match(steps({userAgent: iphone.replace('Version/26.0', 'CriOS/143.0')}), /Choose Chrome/);
+  assert.match(steps({userAgent: mac, touch: true}), /Website Settings/, 'an iPad says it is a Mac');
+  assert.match(steps({userAgent: mac}), /menu bar/);
+  assert.match(steps({userAgent: android}), /Site controls/);
+  assert.match(steps({userAgent: android, platform: 'android'}), /Pagebrisk PDF, then Permissions/);
+  assert.deepEqual([iphone, mac, android].map(asksAgain), [true, true, false]);
 });

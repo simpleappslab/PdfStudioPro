@@ -254,3 +254,24 @@ export function scanName(date) {
   return 'Scan ' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
     ' ' + pad(date.getHours()) + '.' + pad(date.getMinutes()) + '.pdf';
 }
+
+/** Safari and every other browser on iPhone. They ask again after a refusal, as long as the person tapped something. */
+export const asksAgain = userAgent => /AppleWebKit/.test(userAgent) && !/Chrome|Android/.test(userAgent);
+
+/** How to turn the camera back on when the browser or phone will no longer ask. */
+export function cameraSteps({userAgent, touch = false, installed = false, platform = ''}) {
+  if (platform === 'android') return ['Open your phone’s Settings, then Apps.', 'Choose Pagebrisk PDF, then Permissions.', 'Set Camera to allow.'];
+  if (platform === 'ios') return ['Open your phone’s Settings, then Apps.', 'Choose Pagebrisk PDF.', 'Turn on Camera.'];
+  const other = ['Open this site’s settings from the address bar or the browser menu.', 'Set Camera to Allow.'];
+  if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touch)) {
+    if (/CriOS/.test(userAgent)) return ['Open your phone’s Settings, then Apps.', 'Choose Chrome.', 'Turn on Camera.'];
+    if (/FxiOS|EdgiOS|OPiOS|OPT\//.test(userAgent)) return ['Open your phone’s Settings, then Apps.', 'Choose this browser.', 'Turn on Camera.'];
+    if (installed) return ['Open your phone’s Settings, then Apps, then Safari.', 'Choose Camera.', 'Choose Ask or Allow.'];
+    return ['Tap the button at the left of the address bar.', 'Choose Website Settings, then Camera.', 'Choose Ask or Allow.'];
+  }
+  if (/Firefox|SamsungBrowser|OPR\//.test(userAgent)) return other;
+  if (/Android/.test(userAgent)) return ['Tap the three dots, then Site controls.', 'Choose Permissions, then Camera.', 'Choose Allow while visiting the site.'];
+  if (/Chrome/.test(userAgent)) return ['Click the icon at the left of the address bar.', 'Turn on Camera.'];
+  if (/Macintosh/.test(userAgent)) return ['In the menu bar, choose Safari, then Settings, then Websites.', 'Choose Camera.', 'Set this site to Ask or Allow.'];
+  return other;
+}

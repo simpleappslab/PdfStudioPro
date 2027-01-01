@@ -112,6 +112,18 @@ h1 { font-size: clamp(42px, 5.6vw, 74px); font-weight: 820; line-height: .99; le
 .task-questions p + h3 { margin-top: 30px; }
 .tasks + .jobs { padding-top: 0; }
 
+/* ---- Privacy policy and terms ---- */
+.legal-head { padding: 32px 0 56px; }
+.legal-head p { margin-top: 16px; color: var(--hero-soft); }
+.legal { max-width: 720px; padding: 24px 0 88px; font-size: 18px; line-height: 1.6; }
+.legal h2 { margin-top: 48px; font-size: 26px; line-height: 1.2; }
+.legal p, .legal ul { margin: 16px 0 0; }
+.legal ul { padding-left: 1.2em; }
+.legal li { padding-left: 4px; }
+.legal li + li { margin-top: 8px; }
+.legal li::marker, .legal a { color: var(--brand); }
+.legal a { text-underline-offset: 3px; overflow-wrap: anywhere; }
+
 /* ---- Three jobs ---- */
 .jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 72px 0; }
 .job { display: flex; flex-direction: column; gap: 36px; overflow: hidden; padding: 44px 44px 0; border-radius: 24px; background: var(--tint); }
@@ -156,7 +168,7 @@ footer { padding: 56px 0 calc(40px + env(safe-area-inset-bottom)); background: v
 [data-theme="contrast"] footer { border-top: 2px solid var(--line); }
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
 footer p { font-size: clamp(24px, 3vw, 34px); font-weight: 760; }
-footer nav { margin-left: auto; }
+footer nav { flex-wrap: wrap; margin-left: auto; }
 
 @media (max-width: 1000px) {
   .hero-body { grid-template-columns: minmax(0, 1fr); gap: 44px; padding: 32px 0 0; }

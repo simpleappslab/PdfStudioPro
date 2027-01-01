@@ -16,7 +16,13 @@ for scheme in pdfstudiopro file; do
   /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme string $bundle" "$approvals"
 done
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" "$app"
+# iOS opens PDFs in its own Preview, and the app politely ranks itself below that. No one can tap "Share" here,
+# so the copy under test ranks itself first. Everything after iOS has chosen the app is the same.
+owned=$(mktemp -d)/$(basename "$app")
+cp -R "$app" "$owned"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleDocumentTypes:0:LSHandlerRank Owner' "$owned/Info.plist"
+codesign --force --sign - --preserve-metadata=entitlements "$owned"
+xcrun simctl install "$device" "$owned"
 data=$(xcrun simctl get_app_container "$device" "$bundle" data)
 files=$data/Documents/pdf-studio library=$data/Documents/pdf-studio/library.json
 # A small copy in the log shows the screen without downloading anything.
@@ -64,9 +70,7 @@ sleep 3
 shot 3-document
 drawn '0-base-0-*.jpg' || fail 'The link did not show the PDF.'
 
-# A PDF from another app. iOS picks the app for it, and prefers its own Preview, so that one goes first.
-# If iOS still picks another app or none, this says nothing about ours, so it is only a warning.
-xcrun simctl uninstall "$device" com.apple.Preview || true
+# A PDF from another app. If iOS still picks its own Preview, this says nothing about ours, so it is only a warning.
 mkdir -p "$data/Documents/Inbox"
 cp "$pdf" "$data/Documents/Inbox/Lease agreement.pdf"
 if open_url "file://$data/Documents/Inbox/Lease%20agreement.pdf"; then
@@ -75,7 +79,6 @@ if open_url "file://$data/Documents/Inbox/Lease%20agreement.pdf"; then
   shot 4-from-another-app
 fi
 if ! grep -q '"name":"Lease agreement","pages":3' "$library"; then
-  xcrun simctl listapps "$device" | grep -i 'CFBundleIdentifier.*preview' || true
   echo '::warning::iOS did not hand the file to this app, so opening a PDF from another app was not checked on iPhone.'
 fi
 cat "$library"

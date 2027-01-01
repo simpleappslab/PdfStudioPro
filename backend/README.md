@@ -16,9 +16,29 @@ All services run on free tiers for light use:
 
 | Service | Used for | Free tier (Dec 2026) |
 | --- | --- | --- |
-| Supabase | Sign-in by email code, database, file storage, the functions | 500 MB database, 1 GB files, 500k function calls a month. Pauses after a week with no use. |
-| Resend | Emails to signers and sign-in codes | 3,000 emails a month, 100 a day |
+| Supabase | Sign-in, database, file storage, the functions | 500 MB database, 1 GB files, 500k function calls a month. Pauses after a week with no use. |
+| Resend | Emails to signers, and sign-in codes | 3,000 emails a month, 100 a day |
 | Google Cloud Run | Gotenberg, which turns Office files into PDFs | 180,000 vCPU-seconds and 2 million requests a month. Needs a card on file. |
+
+## Sign in only (what the free version uses)
+
+People can sign in with Google, or with a code sent by email, on the website and in the phone app. This needs Supabase,
+Google and Resend: no tables, functions or GitHub secrets. Supabase keeps the name, email address and sign-in times, and never a PDF.
+
+1. In Google Cloud, create an OAuth client of type **Web application** with the redirect address
+   `https://<ref>.supabase.co/auth/v1/callback`. Paste its id and secret into Supabase under
+   **Authentication → Sign In / Providers → Google**. Nothing else may hold the secret.
+2. On the same page keep **Allow new users to sign up** and, under **Email**, **Confirm email** on. Without the second,
+   anyone could make an account for an address that is not theirs.
+3. Codes reach people only through your own mail service: do steps 1, 2.4 and 2.5 below. Both apps hide the email choice while Email is off in Supabase.
+4. **Authentication → URL Configuration**: Site URL is the published site. Add `<site>/signin.html` and `pagebrisk://**`
+   as redirect URLs, plus `exp://**` only while testing in Expo Go.
+5. **SQL Editor**: run `supabase/migrations/20270101000000_delete_account.sql`, which lets people delete their own account.
+6. Keep **Authentication → Audit Logs → Write audit logs to the database** off, as the privacy policy promises.
+7. Set the GitHub variables `PDFSTUDIO_SUPABASE_URL` and `PDFSTUDIO_SUPABASE_KEY` (the **publishable** key), then run
+   **Publish Pagebrisk**. The privacy policy has to cover accounts first.
+
+The rest of this page is for the two features above.
 
 ## What is here
 
@@ -106,7 +126,7 @@ Then:
    With their switches on, **Request signatures**, **Office to PDF** and **Waiting on others** now appear on Home.
    Run **Build Pagebrisk mobile apps** too for the Android and iOS builds.
 
-To check: open the site, choose **Request signatures** on a PDF, sign in with the emailed code,
+To check: open the site, choose **Request signatures** on a PDF, sign in,
 add yourself as the signer and send. The email links to `sign.html` on your site.
 
 ## Develop locally

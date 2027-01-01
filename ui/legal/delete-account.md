@@ -7,7 +7,12 @@ You can delete your Pagebrisk PDF account at any time, and it is free. Every too
 - Open **Settings** and tap your account.
 - Tap **Delete account**, then confirm.
 
-## Without the app
+## On the website
+
+- On the Home page, press the account button at the top right. If a PDF is open, open the menu with three dots and choose **Account**.
+- Choose **Delete account**, then confirm.
+
+## By email
 
 Write to [{{EMAIL}}](mailto:{{EMAIL}}?subject=Delete%20my%20account) from the email address of the account and ask us to delete it. We may ask a question to make sure that the account is yours. We delete it within 30 days and tell you when it is done.
 
@@ -15,7 +20,7 @@ Do the same if you connected Google Drive in the phone app but never signed in, 
 
 ## What is deleted
 
-Your email address, name, profile picture address, account number and sign-in records. When you delete the account in the app, this happens straight away.
+Your email address, name, profile picture address, account number and sign-in records. When you delete the account in the app or on the website, this happens straight away.
 
 ## What is not deleted
 

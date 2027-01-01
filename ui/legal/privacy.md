@@ -46,7 +46,7 @@ Every tool works without an account. If you sign in with Google, Google shares s
 
 We use this only to sign you in, show you which account you are using and keep accounts safe. We do not receive your Google password. Your PDFs, signatures and settings are not part of the account and stay on your device. Your device also keeps a pass so that you stay signed in, until you sign out.
 
-We keep the account until you delete it. You can do that in the app or by writing to us, as [Delete your account](delete-account.html) explains.
+We keep the account until you delete it. You can do that in the app, on the website or by writing to us, as [Delete your account](delete-account.html) explains.
 {{/accounts}}
 
 ## What the website keeps in your browser

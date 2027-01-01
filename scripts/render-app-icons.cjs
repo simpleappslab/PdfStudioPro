@@ -30,6 +30,10 @@ const jobs = [
   ['mobile/resources/ios/AppIcon.appiconset/AppIcon-512@2x.png', full, 1024, true],
   ...['', '-1', '-2'].map(suffix => [`mobile/resources/ios/Splash.imageset/splash-2732x2732${suffix}.png`, start, 2732, true]),
   ['mobile/resources/android/drawable/splash.png', front, 1152],
+  ['expo-app/assets/icon.png', full, 1024, true],
+  ['expo-app/assets/icon-front.png', front, 1024],
+  ['expo-app/assets/splash.png', draw(1.2), 512],
+  ['expo-app/assets/favicon.png', svg, 48],
   ...[['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]].flatMap(([density, scale]) => [
     [`mobile/resources/android/mipmap-${density}/ic_launcher.png`, svg, 48 * scale],
     [`mobile/resources/android/mipmap-${density}/ic_launcher_round.png`, round, 48 * scale],

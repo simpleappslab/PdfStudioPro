@@ -123,6 +123,12 @@ export function storage(config, bucket, fetchImpl = fetch) {
       if (!response.ok) throw new Error('Download failed: ' + response.status);
       return new Uint8Array(await response.arrayBuffer());
     },
+    async remove(paths) {
+      const response = await fetchImpl(base + '/object/' + bucket, {
+        method: 'DELETE', body: JSON.stringify({prefixes: paths}), headers: {...headers, 'Content-Type': 'application/json'},
+      });
+      if (!response.ok) throw new Error('Deleting files failed: ' + response.status + ' ' + await response.text());
+    },
     async signedUrl(path, seconds = 600, downloadName) {
       const response = await fetchImpl(base + '/object/sign/' + bucket + '/' + path, {
         method: 'POST', body: JSON.stringify({expiresIn: seconds}), headers: {...headers, 'Content-Type': 'application/json'},

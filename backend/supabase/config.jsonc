@@ -461,7 +461,8 @@
   "functions": {
     "envelope": { "verify_jwt": false },
     "signer": { "verify_jwt": false },
-    "convert": { "verify_jwt": false }
+    "convert": { "verify_jwt": false },
+    "account": { "verify_jwt": false }
   },
 
   "edge_runtime": {

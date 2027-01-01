@@ -8,7 +8,7 @@ All services run on free tiers for light use:
 
 | Service | Used for | Free tier (Dec 2026) |
 | --- | --- | --- |
-| Supabase | Sign-in by email code, database, file storage, the three functions | 500 MB database, 1 GB files, 500k function calls a month. Pauses after a week with no use. |
+| Supabase | Sign-in by email code, database, file storage, the functions | 500 MB database, 1 GB files, 500k function calls a month. Pauses after a week with no use. |
 | Resend | Emails to signers and sign-in codes | 3,000 emails a month, 100 a day |
 | Google Cloud Run | Gotenberg, which turns Office files into PDFs | 180,000 vCPU-seconds and 2 million requests a month. Needs a card on file. |
 
@@ -23,6 +23,7 @@ All services run on free tiers for light use:
   the PDF, adds a certificate of completion page (signers, times, IP addresses, the original file's
   SHA-256) and emails the signed PDF to everyone.
 - `supabase/functions/convert` passes an Office file to Gotenberg with its password and returns the PDF.
+- `supabase/functions/account` deletes a signed-in person's account with their requests and stored files.
 - Limits per user: 10 requests and 30 conversions a day (`ENVELOPES_PER_DAY`, `CONVERSIONS_PER_DAY`).
 
 ## Set it up (about 30 minutes, once)
@@ -51,10 +52,13 @@ You will collect a few values and paste them into GitHub. Keep a note open as yo
    sender email the address from `RESEND_FROM`.
 5. **Authentication → Emails → Templates → Magic link**: set the subject to
    `Your PDF Studio Pro sign-in code` and paste the body of `supabase/templates/sign-in-code.html`.
-   It must contain `{{ .Token }}`, which is the 6-digit code people type into the app.
-6. **Authentication → URL Configuration**: set Site URL to your published site, for example
+   Do the same for the **Confirm sign up** template, which new people get.
+   Both must contain `{{ .Token }}`, which is the 6-digit code people type into the app.
+6. For **Continue with Google** and **Continue with Apple** in the phone app, and for saving to Google Drive,
+   follow [Accounts](../expo-app/README.md#accounts-and-google-drive).
+7. **Authentication → URL Configuration**: set Site URL to your published site, for example
    `https://simpleappslab.github.io/PdfStudioPro/`.
-7. Create an access token at supabase.com/dashboard/account/tokens. Note it as `SUPABASE_ACCESS_TOKEN`.
+8. Create an access token at supabase.com/dashboard/account/tokens. Note it as `SUPABASE_ACCESS_TOKEN`.
 
 ### 3. Gotenberg on Google Cloud Run (Office to PDF)
 

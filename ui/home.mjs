@@ -6,11 +6,12 @@ import {
 import {el, icon} from './icons.mjs';
 import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
 import {selling} from './plans.config.mjs';
+import {driveReady, saveToDrive} from './drive.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
 import {openSheet, touchRow, shareFiles, canShare, installCard} from './touch.mjs';
 import {
-  cloudReady, cloudEnabled, openRequest, openOfficeConvert, convertDroppedOffice, trackerSection, onTrackerChange, hasWaiting, OFFICE_ACCEPT,
+  cloudReady, cloud, openRequest, openOfficeConvert, convertDroppedOffice, trackerSection, onTrackerChange, hasWaiting, OFFICE_ACCEPT,
 } from './requests.mjs';
 
 const app = document.getElementById('pdf-app');
@@ -248,13 +249,13 @@ const ACTIONS = [
     run: withDocument(() => openGroup('sign'))},
   {id: 'certify', label: 'Digital ID',  note: 'Seal with a certificate', icon: 'certify', keywords: 'sign with certificate p12 pfx digital id pades seal',
     run: withDocument(() => openSigning())},
-  {id: 'request', label: 'Get signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'request esign e-signature send others envelope docusign', cloud: true,
+  {id: 'request', label: 'Get signatures', note: 'Send to others, track who signed', icon: 'send', keywords: 'request esign e-signature send others envelope docusign', cloud: 'requests',
     run: withDocument(() => openRequest())},
   {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
     run: () => openScanner()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
     run: withDocument(() => openTool('convert'))},
-  {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: true,
+  {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: 'office',
     run: () => { showHome(false); void openOfficeConvert(); }},
   {id: 'compress', label: 'Compress', note: 'Smaller for email', icon: 'compress', keywords: 'reduce size optimise optimize',
     run: withDocument(() => openTool('compress'))},
@@ -269,7 +270,7 @@ const joinToolMenu = ids => addTools(ACTIONS.filter(action => ids.includes(actio
   ({id, group: 'sign', label: id === 'certify' ? 'Sign with a digital ID' : 'Get signatures from others', note, icon: glyph, keywords, run})));
 joinToolMenu(['certify']);
 
-const availableActions = () => ACTIONS.filter(action => !action.cloud || cloudEnabled);
+const availableActions = () => ACTIONS.filter(action => !action.cloud || cloud[action.cloud]);
 
 function commands() {
   const ready = Boolean(bridge()?.ready);
@@ -285,6 +286,7 @@ function commands() {
     {label: 'Process many files', note: 'The same change on up to 30 PDFs', icon: 'batch', keywords: 'bulk batch same change', run: () => { showHome(false); click('#open-batch'); }},
     {label: 'Photos to PDF', note: 'JPG or PNG', icon: 'image', keywords: 'images jpg png pictures', run: () => { showHome(false); click('#images'); }},
     ready && {label: 'Save a copy', note: 'Choose a name or place', icon: 'save', keywords: 'download export save as', run: () => click('[data-op="save-as"]')},
+    ready && driveReady() && {label: 'Save to Google Drive', note: 'In your own Drive', icon: 'upload', keywords: 'cloud backup online google', run: () => void saveToDrive()},
     ready && {label: 'Print', note: 'Paper or PDF printer', icon: 'print', keywords: 'printer paper', run: () => { showHome(false); globalThis.PDFStudioPrint?.(); }},
     {label: 'Go to Home', icon: 'home', keywords: 'start today dashboard recent', run: () => showHome(true)},
     {label: 'Try the sample PDF', icon: 'sample', keywords: 'demo example', run: () => click('#workspace-sample')},
@@ -436,17 +438,16 @@ home.addEventListener('drop', event => {
   const files = [...event.dataTransfer.files];
   const file = files.find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
   const officeTypes = new RegExp('(' + OFFICE_ACCEPT.replace(/\./g, '\\.').replace(/,/g, '|') + ')$', 'i');
-  const office = cloudEnabled && files.find(item => officeTypes.test(item.name));
+  const office = cloud.office && files.find(item => officeTypes.test(item.name));
   if (!file && !office) return;
   event.preventDefault();
   if (file) bridge()?.open(file);
   else void convertDroppedOffice(office);
 });
 onTrackerChange(() => renderHome());
-cloudReady.then(enabled => {
-  if (!enabled) return;
-  joinToolMenu(['request']);
-  renderHome();
+cloudReady.then(() => {
+  if (cloud.requests) joinToolMenu(['request']);
+  if (cloud.requests || cloud.office) renderHome();
 });
 
 app.addEventListener('pdf-opened', ({detail}) => {

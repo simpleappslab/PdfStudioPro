@@ -4,11 +4,11 @@
 const SESSION_KEY = 'pdfstudio.session';
 let configPromise;
 
+/** Everything the build wrote, whether or not accounts are set up. */
+export const siteConfig = fetch(new URL('cloud.json', import.meta.url)).then(response => response.ok ? response.json() : {}).catch(() => ({}));
+
 export function cloudConfig() {
-  configPromise ??= fetch(new URL('cloud.json', import.meta.url))
-    .then(response => response.ok ? response.json() : null)
-    .then(config => config?.supabaseUrl && config?.supabaseKey ? {...config, supabaseUrl: config.supabaseUrl.replace(/\/+$/, '')} : null)
-    .catch(() => null);
+  configPromise ??= siteConfig.then(config => config?.supabaseUrl && config?.supabaseKey ? {...config, supabaseUrl: config.supabaseUrl.replace(/\/+$/, '')} : null);
   return configPromise;
 }
 

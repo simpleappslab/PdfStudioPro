@@ -2,6 +2,7 @@
 // It arranges the engine's own controls and never edits the PDF itself.
 import {el, icon} from './icons.mjs';
 import {canShare, shareDocument} from './touch.mjs';
+import {drive, saveToDrive} from './drive.mjs';
 import {selling} from './plans.config.mjs';
 
 const app = document.getElementById('pdf-app');
@@ -215,6 +216,7 @@ const moreItems = [
   ['open', 'Open another PDF', () => click('#open')],
   ['share', 'Share', () => void shareDocument(), 'menu-share'],
   ['save', 'Save a copy', () => click('[data-op="save-as"]'), 'menu-copy'],
+  ['upload', 'Save to Google Drive', () => void saveToDrive(), 'menu-drive'],
   ['print', 'Print', () => globalThis.PDFStudioPrint?.()],
   ['pages', 'Organize pages', () => globalThis.PDFStudioOrganizer?.open()],
   ['merge', 'Merge PDFs', () => click('#merge')],
@@ -225,9 +227,10 @@ const moreItems = [
   ['save', 'Install app', () => void globalThis.PDFStudioInstall?.install(), 'menu-install'],
 ];
 const moreMenu = el('div', {id: 'shell-menu', class: 'shell-popover', role: 'menu', 'aria-label': 'More', hidden: true},
-  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: name === 'menu-install', onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
+  ...moreItems.map(([glyph, label, run, name]) => el('button', {type: 'button', role: 'menuitem', class: name, hidden: name === 'menu-install' || name === 'menu-drive', onclick: () => { toggleMore(false); run(); }}, icon(glyph), label)));
 app.append(moreMenu);
 moreMenu.querySelector('.menu-share').hidden = !canShare();
+void drive.then(on => { moreMenu.querySelector('.menu-drive').hidden = !on; });
 // In the phone app, Save already keeps the file on the phone and Share sends a copy anywhere.
 moreMenu.querySelector('.menu-copy').hidden = Boolean(globalThis.PDFStudioNative);
 app.addEventListener('pdf-installable', () => { moreMenu.querySelector('.menu-install').hidden = false; });

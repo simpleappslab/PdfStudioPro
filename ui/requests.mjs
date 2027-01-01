@@ -23,10 +23,11 @@ function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-export let cloudEnabled = false;
+/** What the build switched on. Each sends a PDF to a server, so accounts alone never turn them on. */
+export const cloud = {requests: false, office: false};
 export const cloudReady = cloudConfig().then(config => {
-  cloudEnabled = Boolean(config);
-  return cloudEnabled;
+  cloud.requests = Boolean(config?.requests);
+  cloud.office = Boolean(config?.office);
 });
 
 // ---- Sign in with an emailed code ---------------------------------------
@@ -511,7 +512,7 @@ export function onTrackerChange(listener) {
 }
 
 export function refreshTracker(force = false) {
-  if (!cloudEnabled || !signedInEmail()) { envelopes = null; return; }
+  if (!cloud.requests || !signedInEmail()) { envelopes = null; return; }
   if (!force && (loading || Date.now() - loadedAt < 30_000)) return;
   loading = callFunction('envelope', {action: 'list'})
     .then(data => { envelopes = data.envelopes; loadedAt = Date.now(); })
@@ -550,7 +551,7 @@ export function hasWaiting() {
 
 /** The “Waiting on others” section for Home, or null when cloud features are off. */
 export function trackerSection(relativeTime) {
-  if (!cloudEnabled) return null;
+  if (!cloud.requests) return null;
   const email = signedInEmail();
   const head = el('div', {class: 'home-section-head'},
     el('h3', {id: 'home-requests-title', text: 'Waiting on others'}),

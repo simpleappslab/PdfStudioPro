@@ -1,5 +1,6 @@
 import {describe, test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {lib, serve, launch, openApp, openBytes, sample, settled, objects, documentOf, at, tool, DESKTOP, PHONE} from './helpers.mjs';
 
 describe('app', {concurrency: 4}, () => {
@@ -128,15 +129,190 @@ test('a PDF is saved to the person\'s own Google Drive, and asks Google only onc
   await context.close();
 });
 
+test('a PDF is opened from the person\'s own Google Drive, through Google\'s chooser', async () => {
+  const context = await browser.newContext(PHONE);
+  let choice = {action: 'cancel'}, asked = 0, status = 200;
+  const built = [], lease = await sample({pages: 3});
+  await context.route('**/cloud.json*', route => route.fulfill({json: {googleClientId: '12345-test.apps.googleusercontent.com', googleApiKey: 'the-key'}}));
+  await context.route('**/app.html', async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, body: (await response.text()).replace("connect-src 'self'", "connect-src 'self' https://www.googleapis.com")});
+  });
+  await context.route('https://accounts.google.com/**', route => {
+    asked++;
+    const query = new URL(route.request().url()).searchParams;
+    const back = new URLSearchParams({state: query.get('state'), access_token: 'pass', expires_in: '3600', scope: query.get('scope')});
+    return route.fulfill({contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(query.get('redirect_uri') + '#' + back)})</script>`});
+  });
+  // Stands in for Google's chooser: it notes how it was set up, then answers as the person would.
+  await context.exposeFunction('chosen', setup => { built.push(setup); return choice; });
+  await context.route('https://apis.google.com/js/api.js', route => route.fulfill({contentType: 'text/javascript', body: `
+    const setup = {}, chain = type => new Proxy(class {}, {construct: () => new Proxy({}, {get: (_, name, self) => (...values) => {
+      if (name === 'setVisible') { window.chosen(setup).then(answer => setup.callback(answer)); return self; }
+      if (name === 'setCallback') setup.callback = values[0]; else if (name !== 'addView') setup[name] = values[0];
+      return self;
+    }})});
+    window.google = {picker: {DocsView: chain(), PickerBuilder: chain(), ViewId: {DOCS: 'all'}, DocsViewMode: {LIST: 'list'}, Action: {PICKED: 'picked', CANCEL: 'cancel'}}};
+    window.gapi = {load: (name, {callback}) => callback()};
+  `}));
+  await context.route('https://www.googleapis.com/**', route => {
+    const request = route.request(), cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'};
+    if (request.method() === 'OPTIONS') return route.fulfill({status: 200, headers: cors});
+    assert.equal(request.headers().authorization, 'Bearer pass');
+    assert.match(request.url(), /\/drive\/v3\/files\/file%201\?alt=media/);
+    return route.fulfill({status, headers: cors, contentType: 'application/pdf', body: Buffer.from(lease)});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  context.on('weberror', error => errors.push(error.error().stack));
+  page.on('console', message => { if (message.type() === 'error' && !/status of 404/.test(message.text())) errors.push(message.text()); });
+  await page.goto(site.app);
+  const says = text => page.waitForFunction(words => document.getElementById('status').textContent.includes(words), text);
+
+  await page.click('[data-action="drive"]');
+  await says('No PDF was opened');
+  assert.equal(asked, 1);
+  assert.deepEqual(Object.fromEntries(['setOAuthToken', 'setDeveloperKey', 'setAppId', 'setMimeTypes'].map(name => [name, built[0][name]])),
+    {setOAuthToken: 'pass', setDeveloperKey: 'the-key', setAppId: '12345', setMimeTypes: 'application/pdf'});
+
+  // The pass is still good, so the chooser opens without asking Google again.
+  choice = {action: 'picked', docs: [{id: 'file 1', name: 'Lease agreement'}]};
+  status = 404;
+  await page.click('[data-action="drive"]');
+  await says('did not allow opening that file');
+  status = 200;
+  await page.click('[data-action="drive"]');
+  await page.waitForFunction(() => PDFStudioBridge.ready && PDFStudioBridge.filename === 'Lease agreement.pdf');
+  assert.equal(await page.evaluate(() => PDFStudioBridge.viewer.numPages), 3);
+  await page.click('#shell-more');
+  assert.ok(await page.getByRole('menuitem', {name: 'Open from Google Drive'}).isVisible());
+  assert.equal(asked, 1);
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('pdfstudio.drive')).length), 0);
+  clean(errors);
+
+  const other = await context.newPage();
+  await other.goto(site.url + 'drive-pick.html');
+  await other.getByText('This page has already been used').waitFor();
+  await context.close();
+});
+
+test('signing in with Google or an emailed code, signing out and deleting the account', async () => {
+  const server = 'https://p.example', cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'};
+  const context = await browser.newContext(DESKTOP);
+  const calls = [];
+  let refuse = true, challenge = '', offline = false;
+  await context.route('**/cloud.json*', route => route.fulfill({json: {supabaseUrl: server, supabaseKey: 'public'}}));
+  await context.route('**/app.html', async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, body: (await response.text()).replace("connect-src 'self'", "connect-src 'self' " + server)});
+  });
+  await context.route(server + '/**', async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (request.method() === 'OPTIONS') return route.fulfill({status: 200, headers: cors});
+    if (url.pathname === '/auth/v1/authorize') {
+      assert.equal(url.searchParams.get('provider'), 'google');
+      assert.equal(url.searchParams.get('code_challenge_method'), 's256');
+      challenge = url.searchParams.get('code_challenge');
+      const back = url.searchParams.get('redirect_to') + (refuse ? '?error=access_denied' : '?code=the-code');
+      return route.fulfill({contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(back)})</script>`});
+    }
+    if (offline) return route.abort();
+    if (url.pathname === '/auth/v1/settings') return route.fulfill({headers: cors, json: {external: {google: true, email: true}}});
+    calls.push(url.pathname + url.search);
+    assert.equal(request.headers().apikey, 'public');
+    if (url.pathname === '/auth/v1/token') {
+      const {auth_code: code, code_verifier: secret} = request.postDataJSON();
+      assert.equal(code, 'the-code');
+      assert.equal(createHash('sha256').update(secret).digest('base64url'), challenge);
+      return route.fulfill({headers: cors, json: {access_token: 'pass', refresh_token: 'later', expires_in: 3600, user: {email: 'asha@example.com', user_metadata: {full_name: 'Asha Rao'}}}});
+    }
+    if (url.pathname === '/auth/v1/otp') {
+      assert.deepEqual(request.postDataJSON(), {email: 'ravi@example.com', create_user: true});
+      return route.fulfill({headers: cors, json: {}});
+    }
+    if (url.pathname === '/auth/v1/verify') {
+      const {type, email, token} = request.postDataJSON();
+      assert.deepEqual([type, email], ['email', 'ravi@example.com']);
+      if (token !== '123456') return route.fulfill({status: 403, headers: cors, json: {error_code: 'otp_expired', msg: 'Token has expired or is invalid'}});
+      return route.fulfill({headers: cors, json: {access_token: 'pass', refresh_token: 'later', expires_in: 3600, user: {email, user_metadata: {}}}});
+    }
+    assert.equal(request.headers().authorization, 'Bearer pass');
+    return route.fulfill({status: 204, headers: cors});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  context.on('weberror', error => errors.push(error.error().stack));
+  page.on('console', message => { if (message.type() === 'error' && !/ERR_FAILED|status of 403/.test(message.text())) errors.push(message.text()); });
+  await page.goto(site.app);
+  const dialog = page.locator('#account-dialog'), opener = page.locator('#shell-account');
+  const press = name => dialog.getByRole('button', {name, exact: true}).click();
+  const signIn = async () => { await opener.click(); await page.waitForTimeout(100); await press('Sign in with Google'); };
+
+  await signIn();
+  await dialog.getByText('You are not signed in').waitFor();
+  refuse = false;
+  await page.waitForTimeout(100);
+  await press('Sign in with Google');
+  await dialog.waitFor({state: 'hidden'});
+  assert.equal(await opener.getAttribute('aria-label'), 'Account: asha@example.com');
+
+  // The sign in outlives a reload, and is in the menu while a PDF is open.
+  await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioEditor);
+  await openBytes(page, await sample());
+  await page.click('#shell-more');
+  await page.getByRole('menuitem', {name: 'Account'}).click();
+  await dialog.getByText('Asha Rao').waitFor();
+  await press('Sign out');
+  await page.waitForFunction(() => !localStorage.getItem('pdfstudio.session'));
+  await page.click('#workspace-home');
+  assert.equal(await opener.getAttribute('aria-label'), 'Sign in');
+
+  await signIn();
+  await dialog.waitFor({state: 'hidden'});
+  await opener.click();
+  await press('Delete account');
+  offline = true;
+  await press('Delete account');
+  await dialog.getByText('You seem to be offline').waitFor();
+  assert.ok(await page.evaluate(() => localStorage.getItem('pdfstudio.session')));
+  offline = false;
+  await press('Delete account');
+  await dialog.waitFor({state: 'hidden'});
+  assert.equal(await page.evaluate(() => localStorage.getItem('pdfstudio.session')), null);
+  assert.deepEqual(calls, ['/auth/v1/token?grant_type=pkce', '/auth/v1/logout?scope=local', '/auth/v1/token?grant_type=pkce', '/rest/v1/rpc/delete_account']);
+
+  // The same account without Google, through a code sent by email.
+  await opener.click();
+  await dialog.getByLabel('Email address').fill('ravi@');
+  await press('Email me a code');
+  await dialog.getByText('Enter a valid email address').waitFor();
+  await dialog.getByLabel('Email address').fill('Ravi@example.com');
+  await press('Email me a code');
+  await dialog.getByLabel('Code from the email').fill('000000');
+  await press('Sign in');
+  await dialog.getByText('wrong or has expired').waitFor();
+  await dialog.getByLabel('Code from the email').fill('123 456');
+  await page.keyboard.press('Enter');
+  await dialog.waitFor({state: 'hidden'});
+  assert.equal(await opener.getAttribute('aria-label'), 'Account: ravi@example.com');
+  clean(errors);
+  await context.close();
+});
+
 test('without a Google client id or a server, nothing offers Google Drive, signing requests or Office files', async () => {
   const {page, context, errors} = await openApp(browser, site.app);
   // Accounts alone must not turn on what sends PDFs to a server.
-  assert.equal(await page.locator('.menu-drive:not([hidden])').count(), 0);
+  // The published site may have a Google client id, so this test brings its own settings.
   await page.route('**/cloud.json*', route => route.fulfill({json: {supabaseUrl: 'https://p.example', supabaseKey: 'public'}}));
   await page.reload();
   await page.waitForFunction(() => globalThis.PDFStudioEditor);
   await page.waitForTimeout(200);
   assert.ok(await page.locator('[data-action="merge"]').count());
+  assert.equal(await page.locator('.menu-drive:not([hidden]), .menu-drive-open:not([hidden]), [data-action="drive"]').count(), 0);
+  assert.ok(await page.locator('#shell-account').isVisible());
   assert.equal(await page.locator('[data-action="request"], [data-action="office"], #home-requests-title').count(), 0);
   clean(errors);
   await context.close();

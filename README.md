@@ -25,13 +25,18 @@ The engine from note-studio-pro still owns the document, undo and file operation
 
 `trialUsesPerDay` in `ui/plans.config.mjs` is 0 for now: nothing is for sale, so these tools are free without a limit and the **Go Pro** button, prices and Pro labels stay hidden. Set it above 0, with a checkout link for each plan, to give free users that many Pro uses a day. A licence key unlocks Pro permanently on that device.
 
-## Save to Google Drive
+## Google Drive
 
-`ui/drive.mjs` saves the open PDF to the person's own Google Drive. The file goes straight from their device to Google, and the app can reach only the files it saved itself (`drive.file`). The menu entry stays hidden until this is done once:
+`ui/drive.mjs` saves the open PDF to the person's own Google Drive, and opens one from it. Files go straight between their device and Google, and the app can reach only files it saved itself or that the person picked in Google's file chooser (`drive.file`). The chooser runs in its own window (`ui/drive-pick.html`), so Google's scripts never load next to an open PDF. Saving stays hidden until this is done once:
 
 1. In Google Cloud, create a project, turn on the **Google Drive API** and fill in the consent screen with the scope `.../auth/drive.file`.
 2. Create an OAuth client of type **Web application** with the redirect URL `https://<your site>/drive.html`.
 3. In this repository, add its client id as the variable `PDFSTUDIO_GOOGLE_CLIENT_ID` (**Settings → Secrets and variables → Actions → Variables**) and run **Publish Pagebrisk**. The client secret is not needed, and must not go there.
+
+Opening from Drive needs two more things:
+
+1. In the same Google Cloud project, turn on the **Google Picker API** and create an **API key**. Limit it to the Google Picker API, and to the websites `https://<your site>/*` and `https://docs.google.com/*`.
+2. Add the key as the variable `PDFSTUDIO_GOOGLE_API_KEY` and run **Publish Pagebrisk**. The key is public: every visitor's browser sees it.
 
 The phone app has its own way to do this, in `expo-app/README.md`.
 
@@ -80,6 +85,8 @@ To build locally, package the site first, then in `mobile/`: `npm ci && npm run 
 ## Privacy policy and terms
 
 The words are in `ui/legal/privacy.md` and `ui/legal/terms.md`, and `scripts/legal-pages.mjs` turns them into `/privacy.html` and `/terms.html`. They use `ui/legal.config.mjs` and `supportEmail` in `ui/plans.config.mjs`. Without a support address or a date, the build leaves out both pages and the links to them. The name, address and courts are optional while it is free.
+
+Parts between `{{#accounts}}` and `{{/accounts}}` appear only when `PDFSTUDIO_SUPABASE_URL` is set, together with `/delete-account.html`, the page Google Play asks for. On the day you turn accounts on, set that day as `effective` in `ui/legal.config.mjs`. The text names Google and email sign-in, Resend for the codes and a server in Ireland, so check it before choosing another region or email service, or adding Apple sign-in. The build stops if signing requests or Office files are switched on, because the text says that we never receive a PDF.
 
 Update the text, and its date, before changing what the website or the phone app keeps, sends or asks for.
 

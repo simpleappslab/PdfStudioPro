@@ -9,6 +9,6 @@ export default {
   // The country whose law applies and the city whose courts decide a dispute. The terms name them only when both are here.
   country: 'India',
   courts: 'Bengaluru',
-  // The day this text takes effect. Change it whenever the text changes.
-  effective: '1 January 2027',
+  // The day this text takes effect. Change it whenever the text changes, and on the day accounts are turned on.
+  effective: '2 January 2027',
 };

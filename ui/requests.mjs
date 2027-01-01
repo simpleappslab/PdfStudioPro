@@ -1,9 +1,10 @@
 // Pagebrisk PDF: ask other people to sign, track who has signed, and convert Office files to PDF.
 // These need the free cloud backend (backend/README.md); without cloud.json they stay hidden.
-import {cloudConfig, signedInEmail, sendCode, verifyCode, signOut, callFunction} from './cloud.mjs';
+import {cloudConfig, signedInEmail, signOut, callFunction} from './cloud.mjs';
+import {ensureSignedIn} from './account.mjs';
 import {
   SIGNER_COLORS, FIELD_TYPES, fieldType, defaultFields, clampField, removeSignerFields, swapSignerFields,
-  missingSignatures, signerProblem, envelopeSummary, EMAIL_PATTERN,
+  missingSignatures, signerProblem, envelopeSummary,
 } from './request-core.mjs';
 
 const app = document.getElementById('pdf-app');
@@ -29,78 +30,6 @@ export const cloudReady = cloudConfig().then(config => {
   cloud.requests = Boolean(config?.requests);
   cloud.office = Boolean(config?.office);
 });
-
-// ---- Sign in with an emailed code ---------------------------------------
-
-const accountEmail = el('input', {id: 'account-email', type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: '254', required: true});
-const accountCode = el('input', {id: 'account-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', pattern: '[0-9 ]*'});
-const accountError = el('p', {class: 'sign-error', role: 'alert'});
-const accountNote = el('p', {class: 'sign-note'});
-const codeRow = el('div', {class: 'account-code', hidden: true}, el('label', {for: 'account-code'}, '6-digit code'), accountCode);
-const accountButton = el('button', {type: 'submit', class: 'primary'}, 'Email me a code');
-const accountForm = el('form', {class: 'sign-step', method: 'dialog'},
-  el('label', {for: 'account-email'}, 'Your email'), accountEmail, codeRow, accountNote, accountError);
-const accountDialog = el('dialog', {id: 'account-dialog', 'aria-labelledby': 'account-title'},
-  el('div', {class: 'sign-head'},
-    el('h2', {id: 'account-title', text: 'Sign in to continue'}),
-    el('p', {text: 'Sending documents for signature and converting Office files use our secure cloud. We email you a code: no password needed.'})),
-  accountForm,
-  el('div', {class: 'sign-actions'},
-    el('button', {type: 'button', onclick: () => accountDialog.close('cancel')}, 'Cancel'),
-    accountButton));
-accountButton.setAttribute('form', 'account-form');
-accountForm.id = 'account-form';
-app.append(accountDialog);
-
-let accountResolve = null;
-accountForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  accountError.textContent = '';
-  const email = accountEmail.value.trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(email)) { accountError.textContent = 'Enter a valid email address.'; return; }
-  accountButton.disabled = true;
-  try {
-    if (codeRow.hidden) {
-      accountButton.textContent = 'Sending…';
-      await sendCode(email);
-      codeRow.hidden = false;
-      accountEmail.readOnly = true;
-      accountNote.textContent = 'We sent a code to ' + email + '. It can take a minute to arrive; check spam too.';
-      accountButton.textContent = 'Sign in';
-      accountCode.focus();
-    } else {
-      accountButton.textContent = 'Checking…';
-      await verifyCode(email, accountCode.value);
-      accountDialog.close('ok');
-    }
-  } catch (error) {
-    accountError.textContent = error.message;
-    accountButton.textContent = codeRow.hidden ? 'Email me a code' : 'Sign in';
-  } finally {
-    accountButton.disabled = false;
-  }
-});
-accountDialog.addEventListener('close', () => {
-  accountResolve?.(accountDialog.returnValue === 'ok');
-  accountResolve = null;
-});
-
-/** Resolves true once someone is signed in, or false if they close the dialog. */
-export function ensureSignedIn() {
-  if (signedInEmail()) return Promise.resolve(true);
-  accountError.textContent = '';
-  accountNote.textContent = '';
-  accountCode.value = '';
-  codeRow.hidden = true;
-  accountEmail.readOnly = false;
-  accountButton.textContent = 'Email me a code';
-  accountDialog.returnValue = '';
-  accountDialog.showModal();
-  accountEmail.focus();
-  return new Promise(resolve => { accountResolve = resolve; });
-}
-
-// ---- Request signatures --------------------------------------------------
 
 const state = {step: 0, signers: [], fields: [], ordered: true, active: 0, tool: 'signature', pages: [], scale: 1, pdf: null};
 
@@ -556,7 +485,7 @@ export function trackerSection(relativeTime) {
   const head = el('div', {class: 'home-section-head'},
     el('h3', {id: 'home-requests-title', text: 'Waiting on others'}),
     email
-      ? el('span', {}, email + ' · ', el('button', {type: 'button', class: 'sign-link', onclick: () => { signOut(); listeners.forEach(listener => listener()); }}, 'Sign out'))
+      ? el('span', {}, email + ' · ', el('button', {type: 'button', class: 'sign-link', onclick: () => { void signOut(); listeners.forEach(listener => listener()); }}, 'Sign out'))
       : null);
   const section = el('section', {class: 'home-section', 'aria-labelledby': 'home-requests-title'}, head);
   if (!email) {

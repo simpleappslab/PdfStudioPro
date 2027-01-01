@@ -6,7 +6,7 @@ import {serve, launch, sample} from './helpers.mjs';
 import {tasks, SITE} from '../../scripts/task-pages.mjs';
 
 // The privacy policy and the terms are there once there is a support address.
-const legal = (await readdir(process.env.SITE || '../note-studio-pro/pdf-site')).filter(name => ['privacy.html', 'terms.html'].includes(name));
+const legal = (await readdir(process.env.SITE || '../note-studio-pro/pdf-site')).filter(name => ['privacy.html', 'terms.html', 'delete-account.html'].includes(name));
 const paths = ['', ...tasks.map(task => task.file), ...legal];
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });

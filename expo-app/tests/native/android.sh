@@ -112,4 +112,22 @@ adb shell am start -W -n "$app/.MainActivity"
 saved_lock false
 seen 'Lease agreement' || lock_fail 'The files are out of reach without a PIN.'
 echo 'App lock checks passed.'
+
+# The camera: after "Don't allow", Scan asks again. Once Android lets no app ask any more, it leads to the settings.
+adb shell pm clear-permission-flags "$app" android.permission.CAMERA user-set user-fixed || true
+tap 'Scan"'
+tap 'Don.t allow"'
+seen 'Use the camera' || lock_fail 'Scan does not explain why it needs the camera.'
+tap 'Close scanner'
+tap 'Scan"'
+tap 'Don.t allow'
+seen 'Open phone settings' || lock_fail 'Scan does not lead to the settings when it may not ask.'
+tap 'Open phone settings'
+sleep 3
+adb shell pm grant "$app" android.permission.CAMERA
+adb shell am start -W -n "$app/.MainActivity"
+for _ in $(seq 20); do now=$(screen); grep -q "package=\"$app\"" <<< "$now" && ! grep -q 'Open phone settings' <<< "$now" && break; now=; sleep 1; done
+[ "$now" ] || lock_fail 'Scan did not notice that the camera was turned on.'
+picture 4-scan
+echo 'Camera checks passed.'
 echo 'Android app checks passed.'

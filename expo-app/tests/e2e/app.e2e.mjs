@@ -76,6 +76,25 @@ test('marks up and signs a PDF', async () => {
   await page.getByText('Save Sample invoice, signed.pdf').waitFor();
 });
 
+test('asks for the camera again after a refusal', async () => {
+  const fresh = await browser.newContext({viewport: {width: 390, height: 844}});
+  const tab = await fresh.newPage();
+  await tab.addInitScript(() => {
+    window.asks = 0;
+    navigator.permissions.query = async () => ({state: 'prompt'});
+    navigator.mediaDevices.getUserMedia = async () => { window.asks++; throw new DOMException('Permission denied', 'NotAllowedError'); };
+  });
+  await tab.goto(site.url);
+  for (const asks of [1, 2]) {
+    await tab.getByRole('button', {name: /^Scan$/}).or(tab.getByRole('link', {name: /^Scan$/})).or(tab.getByRole('tab', {name: /^Scan$/})).first().click();
+    await tab.waitForFunction(asks => window.asks === asks, asks);
+    await tab.getByText('Scan paper with the camera').waitFor();
+    assert.equal(await tab.evaluate(() => window.asks), asks, 'it asks once for each visit');
+    await tab.getByRole('button', {name: 'Close scanner'}).click();
+  }
+  await fresh.close();
+});
+
 test('scans a photo, reads it and finds it by its words', {timeout: 120000}, async () => {
   await page.goto(site.url + '/scan');
   const chooser = page.waitForEvent('filechooser');

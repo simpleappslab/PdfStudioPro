@@ -1,4 +1,4 @@
-# PDF Studio Pro phone app
+# Pagebrisk PDF phone app
 
 An Expo SDK 58 app. Read `README.md` first. The website in `../ui` is a separate product and stays as it is.
 

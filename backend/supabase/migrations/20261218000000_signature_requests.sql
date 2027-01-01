@@ -1,4 +1,4 @@
--- Signature requests ("envelopes") and Office conversion quotas for PDF Studio Pro.
+-- Signature requests ("envelopes") and Office conversion quotas for Pagebrisk PDF.
 -- Only the edge functions touch these tables, with the service role key. Row level security is on
 -- with no policies, so the public anon and authenticated roles can read or change nothing directly.
 

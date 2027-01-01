@@ -22,8 +22,8 @@ test('both pages name the owner, leave no gaps and have a contact part', async (
 
 test('without a name or address the pages still read well', async () => {
   for (const {html} of await legalPages({...details, name: '', address: ''}, {PRO_LIMIT: ''})) {
-    assert.match(html, /the developer of PDF Studio Pro/);
-    assert.match(html, /Contact<\/h2>\n<p>PDF Studio Pro<br><a href="mailto:/);
+    assert.match(html, /the developer of Pagebrisk PDF/);
+    assert.match(html, /Contact<\/h2>\n<p>Pagebrisk PDF<br><a href="mailto:/);
   }
 });
 

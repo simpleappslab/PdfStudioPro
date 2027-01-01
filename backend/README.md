@@ -1,7 +1,7 @@
-# PDF Studio Pro cloud backend
+# Pagebrisk PDF cloud backend
 
 Two features need a server: **Request signatures** (send a PDF to other people to sign) and
-**Office to PDF** (Word, Excel, PowerPoint). Everything else in PDF Studio Pro runs on the device.
+**Office to PDF** (Word, Excel, PowerPoint). Everything else in Pagebrisk PDF runs on the device.
 Until the steps below are done, those two features stay hidden and the app works as before.
 
 All services run on free tiers for light use:
@@ -37,7 +37,7 @@ You will collect a few values and paste them into GitHub. Keep a note open as yo
    DNS records it shows at your domain registrar. Wait until it says Verified.
    Without a verified domain, Resend only delivers to your own address, which is enough to try it.
 3. **API Keys → Create API key** with sending access. Note it as `RESEND_API_KEY`.
-4. Decide the sender, for example `PDF Studio Pro <sign@mail.yourdomain.com>`. Note it as `RESEND_FROM`.
+4. Decide the sender, for example `Pagebrisk PDF <sign@mail.yourdomain.com>`. Note it as `RESEND_FROM`.
 
 ### 2. Supabase (sign-in, database, functions)
 
@@ -51,7 +51,7 @@ You will collect a few values and paste them into GitHub. Keep a note open as yo
    host `smtp.resend.com`, port `465`, username `resend`, password your Resend API key,
    sender email the address from `RESEND_FROM`.
 5. **Authentication → Emails → Templates → Magic link**: set the subject to
-   `Your PDF Studio Pro sign-in code` and paste the body of `supabase/templates/sign-in-code.html`.
+   `Your Pagebrisk PDF sign-in code` and paste the body of `supabase/templates/sign-in-code.html`.
    Do the same for the **Confirm sign up** template, which new people get.
    Both must contain `{{ .Token }}`, which is the 6-digit code people type into the app.
 6. For **Continue with Google** and **Continue with Apple** in the phone app, and for saving to Google Drive,
@@ -94,9 +94,9 @@ Then:
 
 1. **Actions → Deploy cloud backend → Run workflow.** It creates the tables, stores the function
    secrets and deploys the functions. Run it again after any change under `backend/`.
-2. **Actions → Publish PDF Studio → Run workflow** to rebuild the site with the cloud settings.
+2. **Actions → Publish Pagebrisk → Run workflow** to rebuild the site with the cloud settings.
    **Request signatures**, **Office to PDF** and **Waiting on others** now appear on Home.
-   Run **Build PDF Studio mobile apps** too for the Android and iOS builds.
+   Run **Build Pagebrisk mobile apps** too for the Android and iOS builds.
 
 To check: open the site, choose **Request signatures** on a PDF, sign in with the emailed code,
 add yourself as the signer and send. The email links to `sign.html` on your site.

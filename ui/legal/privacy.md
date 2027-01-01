@@ -1,6 +1,6 @@
 # Privacy policy
 
-This policy covers the PDF Studio Pro website and the PDF Studio Pro phone app. Both are run by {{NAME}}, called “we” below.
+This policy covers the Pagebrisk PDF website and the Pagebrisk PDF phone app. Both are run by {{NAME}}, called “we” below.
 
 ## In short
 
@@ -15,7 +15,7 @@ Opening, editing, signing, scanning, converting, reading text in scans, blacking
 
 A file leaves your device only when you send it somewhere yourself, for example by sharing it or saving it to a cloud folder. The app or service you choose then handles it under its own privacy policy.
 
-Where PDF Studio Pro offers **Save to Google Drive**, the file you choose goes straight from your device to your own Google Drive, and we do not receive it. Google asks for your permission first. The permission covers only files that PDF Studio Pro saves or that you open with it, and the pass Google gives your device lasts about an hour. We use it only to save your file.
+Where Pagebrisk PDF offers **Save to Google Drive**, the file you choose goes straight from your device to your own Google Drive, and we do not receive it. Google asks for your permission first. The permission covers only files that Pagebrisk PDF saves or that you open with it, and the pass Google gives your device lasts about an hour. We use it only to save your file.
 
 ## What the website keeps in your browser
 
@@ -72,11 +72,11 @@ The website uses an encrypted connection. Your files are as safe as the device t
 
 ## Children
 
-PDF Studio Pro is not aimed at children, and we do not knowingly collect their details. If a child has written to us, a parent or guardian can ask us to delete the message.
+Pagebrisk PDF is not aimed at children, and we do not knowingly collect their details. If a child has written to us, a parent or guardian can ask us to delete the message.
 
 ## Changes
 
-If PDF Studio Pro starts to handle your data differently, for example by offering accounts or online storage, we will change this policy before that starts and show the new date at the top. If the change affects details we already hold, we will ask you first where the law requires it.
+If Pagebrisk PDF starts to handle your data differently, for example by offering accounts or online storage, we will change this policy before that starts and show the new date at the top. If the change affects details we already hold, we will ask you first where the law requires it.
 
 ## Contact
 

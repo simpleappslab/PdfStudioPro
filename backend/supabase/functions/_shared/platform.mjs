@@ -56,7 +56,7 @@ export function settings(env) {
     url, serviceKey, anonKey,
     siteUrl: env.SITE_URL || '',
     resendKey: env.RESEND_API_KEY || '',
-    resendFrom: env.RESEND_FROM || 'PDF Studio Pro <onboarding@resend.dev>',
+    resendFrom: env.RESEND_FROM || 'Pagebrisk PDF <onboarding@resend.dev>',
     resendUrl: env.RESEND_API_URL || 'https://api.resend.com/emails',
     envelopesPerDay: Number(env.ENVELOPES_PER_DAY || 10),
     conversionsPerDay: Number(env.CONVERSIONS_PER_DAY || 30),

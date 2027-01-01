@@ -1,17 +1,18 @@
 {
   "expo": {
-    "name": "PDF Studio Pro",
-    "slug": "pdf-studio-pro",
+    "name": "Pagebrisk PDF",
+    "slug": "pagebrisk",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "pdfstudiopro",
+    "scheme": "pagebrisk",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.simpleappslab.pdfstudiopro.app",
+      "bundleIdentifier": "com.simpleappslab.pagebrisk",
       "supportsTablet": true,
       "usesAppleSignIn": true,
       "infoPlist": {
+        "CFBundleDisplayName": "Pagebrisk",
         "CFBundleDocumentTypes": [
           {
             "CFBundleTypeName": "PDF",
@@ -58,7 +59,7 @@
       }
     },
     "android": {
-      "package": "com.simpleappslab.pdfstudiopro.app",
+      "package": "com.simpleappslab.pagebrisk",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-front.png",
         "backgroundColor": "#1b2a6b"

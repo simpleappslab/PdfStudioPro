@@ -1,4 +1,4 @@
-// PDF Studio Pro: pure helpers for themes, the daily streak, recent files and the command bar.
+// Pagebrisk PDF: pure helpers for themes, the daily streak, recent files and the command bar.
 // Nothing here touches the DOM, so it can be unit tested in Node.
 
 export const THEMES = Object.freeze([

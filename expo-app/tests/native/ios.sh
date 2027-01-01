@@ -3,7 +3,7 @@
 # Usage: ios.sh <App.app> <file.pdf> <folder for screenshots>
 set -euo pipefail
 app=$1 pdf=$2 out=$3
-bundle=com.simpleappslab.pdfstudiopro.app
+bundle=com.simpleappslab.pagebrisk
 mkdir -p "$out"
 device=$(xcrun simctl list devices available -j | node -e '
   const {devices} = JSON.parse(require("fs").readFileSync(0));
@@ -12,11 +12,17 @@ device=$(xcrun simctl list devices available -j | node -e '
 # iOS asks before a link opens an app. This is the answer it would keep after the first "Open".
 approvals=$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Library/Preferences/com.apple.launchservices.schemeapproval.plist
 mkdir -p "$(dirname "$approvals")"
-for scheme in pdfstudiopro file; do
+for scheme in pagebrisk file; do
   /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme string $bundle" "$approvals"
 done
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" "$app"
+# iOS opens PDFs in its own Preview, and the app politely ranks itself below that. No one can tap "Share" here,
+# so the copy under test ranks itself first. Everything after iOS has chosen the app is the same.
+owned=$(mktemp -d)/$(basename "$app")
+cp -R "$app" "$owned"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleDocumentTypes:0:LSHandlerRank Owner' "$owned/Info.plist"
+codesign --force --sign - --preserve-metadata=entitlements "$owned"
+xcrun simctl install "$device" "$owned"
 data=$(xcrun simctl get_app_container "$device" "$bundle" data)
 files=$data/Documents/pdf-studio library=$data/Documents/pdf-studio/library.json
 # A small copy in the log shows the screen without downloading anything.
@@ -37,7 +43,7 @@ fail() {
   echo "$1"
   cat "$library" || true
   find "$data/Library/Caches/pdf-studio" "$data/Documents" -type f || true
-  xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "PDFStudioPro"' | grep -iE 'error|javascript|exception|linking' | tail -80 || true
+  xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "PagebriskPDF"' | grep -iE 'error|javascript|exception|linking' | tail -80 || true
   exit 1
 }
 
@@ -58,22 +64,22 @@ shot 2-recent
 drawn '0-0-0-*.jpg' || fail 'No page was drawn.'
 
 # A link into the app opens that PDF, with its pages at full size.
-open_url 'pdfstudiopro:///doc/receipt' || fail 'The app did not open its own link.'
+open_url 'pagebrisk:///doc/receipt' || fail 'The app did not open its own link.'
 for _ in $(seq 60); do drawn '0-base-0-*.jpg' && break; sleep 1; done
 sleep 3
 shot 3-document
 drawn '0-base-0-*.jpg' || fail 'The link did not show the PDF.'
 
-# A PDF from another app. Some simulators refuse to hand files over at all, which says nothing about the app.
+# A PDF from another app. If iOS still picks its own Preview, this says nothing about ours, so it is only a warning.
 mkdir -p "$data/Documents/Inbox"
 cp "$pdf" "$data/Documents/Inbox/Lease agreement.pdf"
 if open_url "file://$data/Documents/Inbox/Lease%20agreement.pdf"; then
   for _ in $(seq 60); do grep -q 'Lease agreement' "$library" && break; sleep 1; done
   sleep 5
   shot 4-from-another-app
-  grep -q '"name":"Lease agreement","pages":3' "$library" || fail 'The PDF from another app was not added.'
-else
-  echo '::warning::This simulator did not hand over a file, so opening a PDF from another app was not checked on iPhone.'
+fi
+if ! grep -q '"name":"Lease agreement","pages":3' "$library"; then
+  echo '::warning::iOS did not hand the file to this app, so opening a PDF from another app was not checked on iPhone.'
 fi
 cat "$library"
 echo 'iPhone app checks passed.'

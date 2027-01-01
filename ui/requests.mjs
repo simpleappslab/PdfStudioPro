@@ -1,4 +1,4 @@
-// PDF Studio Pro: ask other people to sign, track who has signed, and convert Office files to PDF.
+// Pagebrisk PDF: ask other people to sign, track who has signed, and convert Office files to PDF.
 // These need the free cloud backend (backend/README.md); without cloud.json they stay hidden.
 import {cloudConfig, signedInEmail, sendCode, verifyCode, signOut, callFunction} from './cloud.mjs';
 import {

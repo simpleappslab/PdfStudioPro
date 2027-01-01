@@ -1,4 +1,4 @@
-// PDF Studio Pro: how the app behaves in the hand. Back, haptics, swipe rows, action sheets and
+// Pagebrisk PDF: how the app behaves in the hand. Back, haptics, swipe rows, action sheets and
 // sharing. Works in the browser, from the Home Screen and inside the Android and iPhone apps, where
 // mobile/native.js supplies globalThis.PDFStudioNative.
 import {el, icon} from './icons.mjs';
@@ -214,8 +214,8 @@ export function installCard() {
 }
 
 function showInstallSteps() {
-  openSheet('Add PDF Studio to your Home Screen', [], el('ol', {class: 'install-steps'},
+  openSheet('Add Pagebrisk to your Home Screen', [], el('ol', {class: 'install-steps'},
     el('li', {}, icon('share'), el('span', {}, 'Tap ', el('strong', {text: 'Share'}), ' in your browser. If you do not see it, tap the ••• button first.')),
     el('li', {}, icon('plus'), el('span', {}, 'Scroll down and tap ', el('strong', {text: 'Add to Home Screen'}), '.')),
-    el('li', {}, icon('home'), el('span', {}, 'Tap ', el('strong', {text: 'Add'}), ', then open PDF Studio from your Home Screen.'))));
+    el('li', {}, icon('home'), el('span', {}, 'Tap ', el('strong', {text: 'Add'}), ', then open Pagebrisk from your Home Screen.'))));
 }

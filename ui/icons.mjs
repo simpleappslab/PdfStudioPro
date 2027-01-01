@@ -1,4 +1,4 @@
-// PDF Studio Pro: shared line icons and a small element builder.
+// Pagebrisk PDF: shared line icons and a small element builder.
 export function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attributes)) {

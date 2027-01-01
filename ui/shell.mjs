@@ -1,4 +1,4 @@
-// PDF Studio Pro: the frame around the document. Top bar, dock, tool menu and messages.
+// Pagebrisk PDF: the frame around the document. Top bar, dock, tool menu and messages.
 // It arranges the engine's own controls and never edits the PDF itself.
 import {el, icon} from './icons.mjs';
 import {canShare, shareDocument} from './touch.mjs';

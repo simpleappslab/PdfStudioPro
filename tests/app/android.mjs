@@ -89,7 +89,7 @@ try {
   assert.equal(result.frame.overflow, 0);
   await pause(500);
   await screenshot('2-document');
-  assert.match(shell("ls -l '/sdcard/Documents/PDF Studio Pro/'"), /Lease agreement\.pdf/);
+  assert.match(shell("ls -l '/sdcard/Documents/Pagebrisk PDF/'"), /Lease agreement\.pdf/);
 
   await run("document.querySelector('.menu-share').click()");
   await until('the share sheet', () => !front().startsWith(APP));

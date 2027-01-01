@@ -1,4 +1,4 @@
-// PDF Studio Pro: the continuous page view. It draws every page of the open document at screen
+// Pagebrisk PDF: the continuous page view. It draws every page of the open document at screen
 // sharpness, with selectable text, links and search highlights, and gives the editor its layers.
 import {el, bridge, icon} from './dom.mjs';
 import {POINT, zoomScale, nextZoom, renderScale, currentPage, indexText, findMatches, mergeRects} from './viewer-core.mjs';

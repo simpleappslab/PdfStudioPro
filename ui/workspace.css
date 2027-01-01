@@ -563,9 +563,22 @@ body[data-theme="contrast"] #pdf-app #scanner :is(.scan-done, .scan-save) { back
 
 /* ---- Cloud: sign-in, signature requests, tracker, Office to PDF ---------- */
 #pdf-app :is(#account-dialog, #office-dialog) { width: min(480px, calc(100vw - 24px)); padding: 0; }
-#pdf-app #account-dialog .sign-step input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+#pdf-app #account-dialog .google-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; border: 1px solid #747775; border-radius: 12px; background: #fff; color: #1f1f1f; font-weight: 600; }
+#pdf-app #account-dialog .google-button:hover:not(:disabled) { background: #f2f2f2; }
+#pdf-app .account-form { display: flex; flex-direction: column; gap: 8px; }
+#pdf-app .account-form input { min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); font-size: 16px; }
+#pdf-app .account-form button:not(.sign-link) { align-self: stretch; min-height: 48px; }
 #pdf-app #account-code { font-size: 22px; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
-.account-code { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.account-or { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.account-or::before, .account-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.account-card { display: flex; align-items: center; gap: 16px; }
+.account-card div { min-width: 0; overflow-wrap: anywhere; }
+.account-card strong, .account-card div span { display: block; }
+.account-card div span { color: var(--muted); }
+.account-letter { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: 20px; font-weight: 700; }
+#shell-account .account-letter { width: 30px; height: 30px; font-size: 14px; }
+#pdf-app #account-dialog .account-delete { flex: none; margin-right: auto; white-space: nowrap; padding: 0; border: 0; background: none; color: var(--error); }
+#pdf-app #account-dialog .danger { border-color: var(--error); background: none; color: var(--error); }
 .office-progress { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 6px 0 4px; visibility: hidden; }
 #office-dialog[data-busy] .office-progress { visibility: visible; }
 .office-progress span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--accent); animation: office-slide 1.3s ease-in-out infinite; }

@@ -1,4 +1,4 @@
-// PDF Studio Pro: saves the open PDF to the person's own Google Drive. The file goes straight from this
+// Pagebrisk PDF: saves the open PDF to the person's own Google Drive. The file goes straight from this
 // device to Google; we never see it. "drive.file" lets the app reach only the files it saved itself.
 // Off unless the build knows a Google client id (PDFSTUDIO_GOOGLE_CLIENT_ID).
 import {siteConfig} from './cloud.mjs';

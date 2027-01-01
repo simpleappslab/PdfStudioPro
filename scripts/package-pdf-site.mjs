@@ -250,7 +250,7 @@ await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
 </html>
 `);
 for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));
-await writeFile(path.join(output, 'sitemap.xml'), sitemap(legal.map(page => page.file)));
+await writeFile(path.join(output, 'sitemap.xml'), sitemap(legal.filter(page => page.link).map(page => page.file)));
 for (const page of legal) await writeFile(path.join(output, page.file), page.html);
 
 await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));

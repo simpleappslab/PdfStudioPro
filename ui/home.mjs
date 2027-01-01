@@ -6,7 +6,7 @@ import {
 import {el, icon} from './icons.mjs';
 import {openTool, openGroup, addTools, toolCommands, shortcut} from './shell.mjs';
 import {selling} from './plans.config.mjs';
-import {driveReady, saveToDrive} from './drive.mjs';
+import {drive, driveReady, driveOpens, saveToDrive, openFromDrive} from './drive.mjs';
 import {openScanner} from './scanner.mjs';
 import {openSigning} from './signing.mjs';
 import {openSheet, touchRow, shareFiles, canShare, installCard} from './touch.mjs';
@@ -253,6 +253,8 @@ const ACTIONS = [
     run: withDocument(() => openRequest())},
   {id: 'scan', label: 'Scan', note: 'Camera to clean PDF', icon: 'scan', keywords: 'camera photo receipt whiteboard document',
     run: () => openScanner()},
+  {id: 'drive', label: 'Google Drive', note: 'Open a PDF from your Drive', icon: 'open', keywords: 'open from cloud online', when: driveOpens,
+    run: () => openFromDrive()},
   {id: 'convert', label: 'Convert', note: 'PDF to Word, text or images', icon: 'convert', keywords: 'word docx export csv excel',
     run: withDocument(() => openTool('convert'))},
   {id: 'office', label: 'Office to PDF', note: 'Word, Excel, PowerPoint', icon: 'office', keywords: 'docx xlsx pptx word excel powerpoint convert', cloud: 'office',
@@ -270,7 +272,7 @@ const joinToolMenu = ids => addTools(ACTIONS.filter(action => ids.includes(actio
   ({id, group: 'sign', label: id === 'certify' ? 'Sign with a digital ID' : 'Get signatures from others', note, icon: glyph, keywords, run})));
 joinToolMenu(['certify']);
 
-const availableActions = () => ACTIONS.filter(action => !action.cloud || cloud[action.cloud]);
+const availableActions = () => ACTIONS.filter(action => (!action.cloud || cloud[action.cloud]) && (!action.when || action.when()));
 
 function commands() {
   const ready = Boolean(bridge()?.ready);
@@ -449,6 +451,7 @@ cloudReady.then(() => {
   if (cloud.requests) joinToolMenu(['request']);
   if (cloud.requests || cloud.office) renderHome();
 });
+void drive.then(() => { if (driveOpens()) renderHome(); });
 
 app.addEventListener('pdf-opened', ({detail}) => {
   markActive();

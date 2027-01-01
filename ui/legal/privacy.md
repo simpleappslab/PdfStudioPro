@@ -84,7 +84,7 @@ You can say no, or change your mind later in your phone or browser settings. The
 ## What others receive
 
 {{#accounts}}
-- **Supabase** runs our sign-in service and keeps the account details for us on a server in Mumbai, India. It may handle some of them in other countries to run and protect the service. See the [Supabase privacy policy](https://supabase.com/privacy).
+- **Supabase** runs our sign-in service and keeps the account details for us on a server in Ireland, in the European Union. If you live elsewhere, for example in India, your account details are sent to Ireland. Supabase may also handle some of them in other countries, such as the United States, to run and protect the service. See the [Supabase privacy policy](https://supabase.com/privacy).
 - **Google** signs you in if you choose to. It then knows that you use Pagebrisk PDF.
 {{/accounts}}
 - **GitHub** hosts the website. It records the IP address of every visitor for security and may process it in the United States and other countries. See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).

@@ -8,7 +8,7 @@ import {formatSize} from '@core/home-core.mjs';
 import {canLock, confirmOwner} from '@/components/lock';
 import {openSheet, say, working} from '@/components/overlay';
 import {TabPage} from '@/components/page';
-import {SheetTitle} from '@/components/sheets';
+import {SheetTitle, signInFirst} from '@/components/sheets';
 import {SignaturePicture, SignatureSheet} from '@/components/signature';
 import {Tap} from '@/components/tap';
 import {Txt} from '@/components/text';
@@ -90,15 +90,16 @@ export function Languages({onChange}: {onChange?: () => void}) {
 }
 
 function PlacesSheet() {
-  const drive = useDriveConnected();
+  const drive = useDriveConnected(), person = usePerson();
   const connect = async () => {
+    if (!person) return signInFirst();
     if (drive) { await disconnectDrive(); say('Google Drive disconnected'); }
     else if (await working('Connecting Google Drive', connectDrive)) say('Google Drive connected');
   };
   return (
     <>
       <SheetTitle meta="You choose a place each time you save">Places to save</SheetTitle>
-      {accountsReady && <SwitchRow title="Google Drive" meta={drive ? 'Connected for the next hour' : 'The app sees only the files it saves'} on={drive} onChange={connect} />}
+      {accountsReady && <SwitchRow title="Google Drive" meta={drive ? 'Connected for the next hour' : !person ? 'Sign in first' : 'The app sees only the files it saves'} on={drive} onChange={connect} />}
       <View style={{padding: 8}}><Txt kind="name">{iphone ? 'iCloud Drive' : 'Folders on this phone'}</Txt><Txt kind="meta">Ready. Pick a folder when you save.</Txt></View>
       <View style={{padding: 8}}><Txt kind="name">JioCloud, Dropbox, OneDrive</Txt><Txt kind="meta">Ready when their app is on this phone. Pick it in the share list.</Txt></View>
     </>

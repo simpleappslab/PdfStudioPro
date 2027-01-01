@@ -89,12 +89,15 @@ test('scans a photo, reads it and finds it by its words', {timeout: 120000}, asy
   await page.getByRole('button', {name: /^Scan \d/}).last().waitFor();
 });
 
+/** The Google account picked next, when it is not the first one. */
+let other = '';
 /** Stands in for the account server and for Google. */
 async function accounts(external = {google: true, apple: false, email: true}) {
-  const people = {};
+  const people = {}, now = new Date().toISOString();
+  other = '';
   const session = email => {
     const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-    const user = {id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', email, user_metadata: {name: people[email]}, app_metadata: {}};
+    const user = {id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', email, user_metadata: {name: people[email]}, app_metadata: {}, created_at: now, last_sign_in_at: now};
     return {access_token: [{alg: 'HS256', typ: 'JWT'}, {sub: user.id, exp: 4e9, email}, {}].map(part).join('.'), token_type: 'bearer', expires_in: 3600, refresh_token: 'r', user};
   };
   await context.route('https://accounts.test/**', async route => {
@@ -107,7 +110,7 @@ async function accounts(external = {google: true, apple: false, email: true}) {
       back.searchParams.set('code', 'abc');
       return route.fulfill({status: 302, headers: {location: back.href}});
     }
-    if (url.pathname.endsWith('/token')) return reply({...session('g@example.com'), provider_token: 'drive-pass'});
+    if (url.pathname.endsWith('/token')) return reply({...session(other || 'g@example.com'), provider_token: 'drive-pass'});
     const body = request.postDataJSON() ?? {};
     if (url.pathname.endsWith('/otp')) {
       if (body.create_user) people[body.email] = body.data.name;
@@ -173,6 +176,17 @@ test('saves to Google Drive', async () => {
   await openSample();
   await button(/^(Save or share|Share)/).click();
   await button(/^Google Drive/).click();
+  // Without an account it leads to signing in, and nothing reaches Google or the account server.
+  await button(/^Continue with Google$/).click();
+  await page.getByText('You are signed in').waitFor();
+  assert.equal(sent.length, 0);
+  // Another Google account is picked for Drive. The sign in that leaves behind is removed, the first one stays.
+  other = 'drive@example.com';
+  const gone = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/rest/v1/rpc/delete_account'));
+  await button(/^(Save or share|Share)/).click();
+  await button(/^Google Drive/).click();
+  const pass = (await gone).headers().authorization.split('.')[1];
+  assert.equal(JSON.parse(Buffer.from(pass, 'base64url')).email, 'drive@example.com');
   await page.getByText('Saved to Google Drive').waitFor();
   assert.equal(sent[0][1], 'Bearer drive-pass');
   assert.equal(sent[1][2], '%PDF-');

@@ -130,13 +130,22 @@ export async function disconnectDrive() {
 async function driveToken() {
   if (drivePass && drivePass.until > Date.now()) return drivePass.token;
   need();
+  // Going through Google leaves a sign in on the server, so only someone with an account, who can delete it, gets this far.
+  const person = store.get();
+  if (!person) throw Error('Sign in first, then save to Google Drive.');
   // A separate sign in, so choosing a Drive never changes who is signed in to the app.
   const memory = new Map<string, string>();
   const separate = client({storageKey: 'drive', persistSession: true, autoRefreshToken: false,
     storage: {getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); }, removeItem: (key: string) => { memory.delete(key); }}});
   // "drive.file" lets the app see only the files it saves itself.
-  const session = await throughBrowser(separate, 'google', {scopes: 'https://www.googleapis.com/auth/drive.file'});
+  const session = await throughBrowser(separate, 'google', {scopes: 'https://www.googleapis.com/auth/drive.file', queryParams: {login_hint: person.email}});
   if (!session) return null;
+  // Another Google account was picked and had no account here until this moment. Nobody asked for one, so it goes again.
+  const {email, created_at, last_sign_in_at} = session.user;
+  if (email !== person.email && Math.abs(Date.parse(last_sign_in_at ?? '') - Date.parse(created_at)) < 10_000) {
+    const {error} = await separate.rpc('delete_account');
+    if (error) throw Error('Google Drive did not connect. Check your connection, then try again.');
+  }
   if (!session.provider_token) throw Error('Google did not allow saving to Drive. Try again and tick the Drive box.');
   drivePass = {token: session.provider_token, until: Date.now() + 55 * 60_000};
   drive.set(true);

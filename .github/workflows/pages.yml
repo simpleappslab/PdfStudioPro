@@ -55,6 +55,7 @@ jobs:
           PDFSTUDIO_OFFICE_TO_PDF: ${{ vars.PDFSTUDIO_OFFICE_TO_PDF }}
           # Optional: turns on Save to Google Drive (see README).
           PDFSTUDIO_GOOGLE_CLIENT_ID: ${{ vars.PDFSTUDIO_GOOGLE_CLIENT_ID }}
+          PDFSTUDIO_GOOGLE_API_KEY: ${{ vars.PDFSTUDIO_GOOGLE_API_KEY }}
           # Optional: proves to Google Search Console who owns the site (see README).
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           GH_TOKEN: ${{ github.token }}

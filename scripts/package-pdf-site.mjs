@@ -46,7 +46,7 @@ for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
 }
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'drive-pick.mjs', 'drive-pick.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -75,8 +75,11 @@ const office = Boolean(cloudOrigin) && process.env.PDFSTUDIO_OFFICE_TO_PDF === '
 // The public id of a Google OAuth client. With it, people can save to their own Google Drive.
 const googleClientId = (process.env.PDFSTUDIO_GOOGLE_CLIENT_ID || '').trim();
 if (googleClientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) throw Error('PDFSTUDIO_GOOGLE_CLIENT_ID should end in .apps.googleusercontent.com. Never put the client secret here.');
+// The public key of Google's file chooser, limited to this site in Google Cloud. With it, people can also open from their Drive.
+const googleApiKey = (process.env.PDFSTUDIO_GOOGLE_API_KEY || '').trim();
+if (googleApiKey && (!/^[\w.-]{30,}$/.test(googleApiKey) || googleApiKey.startsWith('GOCSPX-'))) throw Error('PDFSTUDIO_GOOGLE_API_KEY should be an API key, which usually starts with AIza. Never put the client secret here.');
 await writeFile(path.join(output, 'cloud.json'), JSON.stringify({
-  ...(cloudOrigin ? {supabaseUrl, supabaseKey, requests, office} : {}), ...(googleClientId ? {googleClientId} : {}),
+  ...(cloudOrigin ? {supabaseUrl, supabaseKey, requests, office} : {}), ...(googleClientId ? {googleClientId, ...(googleApiKey ? {googleApiKey} : {})} : {}),
 }) + '\n');
 const servers = [cloudOrigin, googleClientId && 'https://www.googleapis.com'].filter(Boolean).join(' ');
 const allowCloud = html => servers ? replaceChecked(html, [["connect-src 'self'", "connect-src 'self' " + servers]]) : html;

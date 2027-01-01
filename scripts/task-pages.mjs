@@ -1,3 +1,5 @@
+import plans from '../ui/plans.config.mjs';
+
 // One page for each job people search for, and the landing page's list of them. Each page opens its own tool
 // and says how that tool really behaves, limits included. Add a job only when the app does it.
 // `tool` is a name from TASKS in ui/home.mjs.
@@ -43,10 +45,10 @@ export const tasks = [
   },
   {
     file: 'pdf-to-word.html', tool: 'word', link: 'PDF to Word', short: 'Get the text into a document.',
-    title: 'PDF to Word, without uploading your file', description: 'Turn the text of a PDF into an editable Word document on your own device. {{PRO_USES}} free uses a day, no account.',
+    title: 'PDF to Word, without uploading your file', description: 'Turn the text of a PDF into an editable Word document on your own device. {{PRO_FREE}}, no account.',
     heading: 'Turn a PDF into a Word document', intro: 'Get the words out of a PDF and into a .docx you can edit in Word, Google Docs or Pages.', button: 'Choose a PDF to convert',
     steps: ['Choose the PDF.', 'Tap PDF to Word.', 'Open the .docx in your usual app.'],
-    facts: ['You get the text as clean paragraphs. Pictures, columns and exact layout are not carried over.', 'This is a Pro tool with {{PRO_USES}} free uses a day, shared with the other Pro tools.', 'A scanned PDF has no text yet. Use Read scanned text first.'],
+    facts: ['You get the text as clean paragraphs. Pictures, columns and exact layout are not carried over.', ...(plans.trialUsesPerDay ? [`This is a Pro tool with ${plans.trialUsesPerDay} free uses a day, shared with the other Pro tools.`] : []), 'A scanned PDF has no text yet. Use Read scanned text first.'],
     questions: [['I only need to fix one line. Do I need Word?', 'No. Edit the PDF directly: tap the line and type. The page keeps its look.'], ['What about tables?', 'PDF to Excel, right beside it, saves tables as a spreadsheet file (CSV).']],
   },
   {
@@ -75,7 +77,7 @@ export const tasks = [
   },
 ];
 
-const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+export const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const breadcrumbs = task => JSON.stringify({'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   {'@type': 'ListItem', position: 1, name: 'PDF Studio Pro', item: SITE}, {'@type': 'ListItem', position: 2, name: task.link, item: SITE + task.file}]});
 
@@ -153,12 +155,12 @@ ${taskList(task)}
   <footer>
     <div class="wrap">
       <p>Works on Android, iPhone and computers</p>
-      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a></nav>
+      <nav aria-label="Footer"><a href="./">Home</a><a href="./#get">Get the app</a>{{LEGAL_LINKS}}</nav>
     </div>
   </footer>
 </body>
 </html>
 `;
 
-export const sitemap = () => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-  + ['', 'app.html', ...tasks.map(task => task.file)].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';
+export const sitemap = (more = []) => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  + ['', 'app.html', ...tasks.map(task => task.file), ...more].map(file => `  <url><loc>${SITE + file}</loc></url>\n`).join('') + '</urlset>\n';

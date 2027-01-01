@@ -1,9 +1,13 @@
 // The landing page: every link leads somewhere, it fits every screen and it follows the app's theme.
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
+import {readdir} from 'node:fs/promises';
 import {serve, launch, sample} from './helpers.mjs';
 import {tasks, SITE} from '../../scripts/task-pages.mjs';
 
+// The privacy policy and the terms are there once there is a support address.
+const legal = (await readdir(process.env.SITE || '../note-studio-pro/pdf-site')).filter(name => ['privacy.html', 'terms.html'].includes(name));
+const paths = ['', ...tasks.map(task => task.file), ...legal];
 let site, browser;
 before(async () => { [site, browser] = await Promise.all([serve(), launch()]); });
 after(async () => { await browser.close(); await site.close(); });
@@ -18,7 +22,7 @@ async function open({theme, ...options} = {}, path = '') {
 }
 
 test('fits phones, tablets and computers, and all its pictures load', async () => {
-  for (const width of [320, 390, 768, 1440]) for (const path of ['', ...tasks.map(task => task.file)]) {
+  for (const width of [320, 390, 768, 1440]) for (const path of paths) {
     const {page, context, errors} = await open({viewport: {width, height: 800}}, path);
     const state = await page.evaluate(async () => {
       for (const image of document.images) { image.loading = 'eager'; await image.decode(); }
@@ -32,7 +36,7 @@ test('fits phones, tablets and computers, and all its pictures load', async () =
 });
 
 test('every link inside the site leads somewhere', async () => {
-  for (const path of ['', ...tasks.map(task => task.file)]) {
+  for (const path of paths) {
   const {page, context} = await open({}, path);
   const links = await page.evaluate(() => [...document.links].map(link => link.href));
   for (const link of new Set(links.filter(link => link.startsWith(site.url)))) {
@@ -40,7 +44,7 @@ test('every link inside the site leads somewhere', async () => {
     assert.equal((await page.request.get(link)).status(), 200, link);
     if (url.pathname === new URL(path, site.url).pathname && url.hash) assert.equal(await page.locator(url.hash).count(), 1, link);
   }
-  for (const link of links.filter(link => !link.startsWith(site.url))) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
+  for (const link of links.filter(link => !link.startsWith(site.url) && !legal.includes(path))) assert.match(link, /^https:\/\/github\.com\/simpleappslab\/PdfStudioPro(\/|$)/);
   await context.close();
   }
 });
@@ -66,6 +70,63 @@ test('the app links here, and the sample link opens the sample', async () => {
   await page.click('.hero-sample a');
   await page.waitForSelector('.page-canvas');
   assert.equal(await page.evaluate(() => location.hash), '');
+  await context.close();
+});
+
+const pdfFile = async () => ({name: 'Lease agreement.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await sample({pages: 3}))});
+const opened = async page => {
+  await page.waitForSelector('.page-canvas');
+  return page.evaluate(async () => ({name: PDFStudioBridge.filename, pages: PDFStudioBridge.viewer.numPages, hash: location.hash,
+    left: (await indexedDB.databases()).some(({name}) => name === 'pdfstudio-arrivals'), home: !document.querySelector('#home').hidden}));
+};
+
+test('a PDF chosen on the page opens in the editor, and nothing is sent or left behind', async () => {
+  for (const options of [{viewport: {width: 1280, height: 800}}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}]) for (const button of ['.hero [data-choose]', 'footer [data-choose]']) {
+    const {page, context, errors} = await open(options), sent = [];
+    page.on('request', request => { if (request.method() !== 'GET') sent.push(request.url()); });
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(button)]);
+    await chooser.setFiles(await pdfFile());
+    assert.deepEqual(await opened(page), {name: 'Lease agreement.pdf', pages: 3, hash: '', left: false, home: false});
+    assert.deepEqual([errors, sent], [[], []]);
+    await page.goBack();
+    assert.equal(await page.locator(button).textContent(), 'Choose a PDF');
+    await context.close();
+  }
+});
+
+const drop = async (page, {name, mimeType, buffer}) => {
+  const data = await page.evaluateHandle(([name, type, text]) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(atob(text), letter => letter.charCodeAt(0))], name, {type}));
+    return transfer;
+  }, [name, mimeType, buffer.toString('base64')]);
+  await page.dispatchEvent('#questions', 'dragover', {dataTransfer: data});
+  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-drop')), true);
+  await page.dispatchEvent('#questions', 'drop', {dataTransfer: data});
+};
+
+test('a PDF dropped anywhere opens, and other files get an answer', async () => {
+  const {page, context, errors} = await open();
+  await drop(page, {name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('a')});
+  assert.match(await page.textContent('#choose-note'), /not a PDF/);
+  await drop(page, {name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('a')});
+  assert.match(await page.textContent('#choose-note'), /Turn photos into a PDF/);
+  // The page scrolls up to the answer, smoothly.
+  await page.waitForFunction(() => { const box = document.querySelector('#choose-note').getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; });
+  await drop(page, await pdfFile());
+  assert.equal((await opened(page)).name, 'Lease agreement.pdf');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('without storage the page says what to do, and a lost file can be chosen again', async () => {
+  const {page, context} = await open();
+  await page.evaluate(() => { IDBFactory.prototype.open = () => { throw Error('blocked'); }; });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.hero [data-choose]')]);
+  await chooser.setFiles(await pdfFile());
+  await page.waitForSelector('#choose-note a[href="app.html"]');
+  await page.goto(site.url + 'app.html#file');
+  await page.getByRole('button', {name: 'Choose it again'}).waitFor();
   await context.close();
 });
 

@@ -485,9 +485,29 @@ const TASKS = {
 };
 const wanted = location.hash.slice(1);
 const task = TASKS[/^tool=(\w+)$/.exec(wanted)?.[1]];
-if (task || wanted === 'sample') history.replaceState(null, '', location.pathname + location.search);
+if (task || ['sample', 'file'].includes(wanted)) history.replaceState(null, '', location.pathname + location.search);
 if (wanted === 'sample') click('#workspace-sample');
+if (wanted === 'file') void openArrival();
 if (task) openSheet(task[0], [['open', task[1], task[2]]]);
+
+/** Opens the PDF that was chosen on the landing page. welcome.js left it in this browser's storage. */
+async function openArrival() {
+  const NAME = 'pdfstudio-arrivals';
+  const arrival = await new Promise(resolve => {
+    const request = indexedDB.open(NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('files');
+    request.onerror = () => resolve(null);
+    request.onsuccess = () => {
+      const db = request.result;
+      const get = db.transaction('files').objectStore('files').get('file');
+      get.onsuccess = () => { db.close(); resolve(get.result); };
+      get.onerror = () => { db.close(); resolve(null); };
+    };
+  }).catch(() => null);
+  try { indexedDB.deleteDatabase(NAME); } catch { /* storage unavailable */ }
+  if (arrival) await bridge().open(new File([arrival.bytes], arrival.name, {type: 'application/pdf'}));
+  else openSheet('Your PDF did not arrive', [['open', 'Choose it again', choosePdf]]);
+}
 document.getElementById('files')?.addEventListener('cancel', () => { pending = null; });
 
 // ---- Command bar ----------------------------------------------------------

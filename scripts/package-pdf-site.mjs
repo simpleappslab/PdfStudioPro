@@ -1,7 +1,9 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import plans from '../ui/plans.config.mjs';
 import { HOME, SITE, sitemap, taskList, taskPage, tasks } from './task-pages.mjs';
+import { legalLinks, legalPages } from './legal-pages.mjs';
 import { batchFixes, coreFixes, engineFixes, pageFixes } from './engine-fixes.mjs';
 
 const output = 'pdf-site';
@@ -190,7 +192,7 @@ const appFiles = JSON.parse(process.env.APP_FILES || '{}');
 const [android, iphone] = ['PDF-Studio-Pro.apk', 'PDF-Studio-Pro-unsigned.ipa'].map(name => appFiles[name]);
 for (const file of [android, iphone]) if (file && !(/^https:\/\/github\.com\/[\w./-]+$/.test(file.url) && file.size > 0)) throw Error('APP_FILES needs github.com addresses and sizes.');
 const megabytes = file => file && Math.round(file.size / 1e6);
-const plans = (await import(new URL('plans.config.mjs', uiDirectory))).default;
+const limit = plans.trialUsesPerDay;
 let welcome = (await readFile(new URL('welcome.html', uiDirectory), 'utf8')).replaceAll(HOME, SITE)
   .replace(/<link rel="canonical"[^>]*>/, tag => tag + verification);
 for (const [name, keep] of [['android-ready', android], ['android-waiting', !android], ['iphone-ready', iphone], ['iphone-waiting', !iphone]]) {
@@ -201,10 +203,17 @@ for (const [name, keep] of [['android-ready', android], ['android-waiting', !and
 const words = {
   ANDROID_URL: android?.url, ANDROID_NOTE: android && `${megabytes(android)} MB, for Android 7 or newer.`,
   IPHONE_URL: iphone?.url, IPHONE_SIZE: megabytes(iphone),
-  PRO_USES: plans.trialUsesPerDay,
+  // Without a daily limit in plans.config.mjs, no page mentions one or marks a tool as Pro.
+  PRO_MARK: limit ? ' <b>Pro</b>' : '', PRO_TOOLS: limit ? ` The ones marked Pro have a limit of ${limit} uses a day.` : '',
+  PRO_ANSWER: limit ? ` The tools marked Pro share a limit of ${limit} uses a day.` : '', PRO_FREE: limit ? limit + ' free uses a day' : 'Free',
   CLOUD_NOTE: cloudOrigin ? 'The two exceptions are asking others to sign and turning Office files into PDFs, which need our server and say so first. ' : '',
 };
 words.TASKS = taskList();
+// The privacy policy and the terms, once ui/legal.config.mjs says who stands behind them.
+const legal = await legalPages({...(await import(new URL('legal.config.mjs', uiDirectory))).default, email: plans.supportEmail}, {PRO_LIMIT: limit ? ` On the website, the tools marked Pro share a limit of ${limit} uses a day.` : ''});
+if (legal.length && cloudOrigin) throw Error('The privacy policy says that files never leave the device and that there are no accounts. Update ui/legal/ for the cloud features, then remove this check.');
+words.LEGAL_LINKS = legalLinks(legal);
+if (!legal.length) console.warn('The privacy policy and terms are left out: fill in the date in ui/legal.config.mjs and supportEmail in ui/plans.config.mjs.');
 const fillIn = html => html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (words[name] == null) throw Error('A page asks for an unknown ' + name + '.');
   return words[name];
@@ -223,7 +232,8 @@ await writeFile(path.join(output, 'welcome.html'), `<!doctype html>
 </html>
 `);
 for (const task of tasks) await writeFile(path.join(output, task.file), fillIn(taskPage(task)));
-await writeFile(path.join(output, 'sitemap.xml'), sitemap());
+await writeFile(path.join(output, 'sitemap.xml'), sitemap(legal.map(page => page.file)));
+for (const page of legal) await writeFile(path.join(output, page.file), page.html);
 
 await cp(new URL('text-font.mjs', uiDirectory), path.join(output, 'text-font.mjs'));
 for (const [name, fixes] of [['pdf-batch.mjs', batchFixes], ['pdf-studio-core.js', coreFixes]]) {

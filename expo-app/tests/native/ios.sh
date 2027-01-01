@@ -30,4 +30,7 @@ fi
 cat "$library"
 # The first page was drawn and its picture is in the cache.
 find "$data/Library/Caches/pdf-studio" -name '*.jpg' | grep .
+# A small copy in the log shows the screen without downloading anything.
+sips -Z 700 -s format jpeg -s formatOptions 50 "$out/2-document.png" --out "$out/small.jpg" > /dev/null
+echo "screen: $(base64 -i "$out/small.jpg")"
 echo 'iPhone app checks passed.'

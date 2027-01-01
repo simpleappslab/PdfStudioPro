@@ -33,4 +33,6 @@ fi
 # The first page was drawn and its picture is in the cache.
 adb shell "ls -R /data/data/$app/cache/pdf-studio/cache" | tee /dev/stderr | grep -q '\.jpg'
 adb shell pidof "$app"
+adb shell uiautomator dump /sdcard/screen.xml
+adb shell cat /sdcard/screen.xml | grep -o 'text="[^"]\+"' | tee /dev/stderr | grep -q 'Page 1 of 3' || { echo 'The PDF is not on screen.'; exit 1; }
 echo 'Android app checks passed.'

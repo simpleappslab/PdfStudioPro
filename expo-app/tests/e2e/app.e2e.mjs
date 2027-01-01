@@ -155,6 +155,11 @@ test('creates an account with an email code', async () => {
   await page.getByText('Your account is ready').waitFor();
   await page.goto(site.url + '/account');
   await page.getByText('asha@example.com').waitFor();
+  const gone = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/rest/v1/rpc/delete_account'));
+  await button(/^Delete account/).click();
+  await button(/^Delete account/).last().click();
+  await gone;
+  await page.getByText('Your account was deleted').waitFor();
 });
 
 test('saves to Google Drive', async () => {

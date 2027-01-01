@@ -103,7 +103,7 @@ export function Account() {
   const person = usePerson();
   if (!person) return <SignIn />;
   const out = async () => { await working('Signing out', signOut); say('You are signed out. Your files are still here.'); };
-  const remove = () => openSheet(<ConfirmSheet title="Delete your account?" text="Your sign in and any signature requests you sent are removed for good. PDFs on this phone stay." action="Delete account"
+  const remove = () => openSheet(<ConfirmSheet title="Delete your account?" text="Your sign in is removed for good. PDFs on this phone stay." action="Delete account"
     run={async () => { if (await working('Deleting your account', async () => { await deleteAccount(); return true; })) say('Your account was deleted'); }} />);
   return (
     <FormPage title="Account">

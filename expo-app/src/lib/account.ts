@@ -111,7 +111,7 @@ export async function signOut() {
   await supabase?.auth.signOut({scope: 'local'});
 }
 export async function deleteAccount() {
-  const {error} = await need().functions.invoke('account', {body: {action: 'delete'}});
+  const {error} = await need().rpc('delete_account');
   if (error) throw Error('Your account could not be deleted. Check your connection, then try again.');
   await signOut();
 }

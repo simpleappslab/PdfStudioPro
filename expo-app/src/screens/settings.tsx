@@ -117,9 +117,9 @@ export function Settings() {
         <SwitchRow title="Match my phone" meta="Goes dark when your phone does" on={settings.matchPhone} onChange={matchPhone => changeSettings({matchPhone})} />
       </Card>
       <Card style={{marginTop: 24}}>
-        <Row icon="sign" title="Signing and lock" meta={iphone ? 'Signatures, Face ID' : 'Signatures, fingerprint'} end="next" onPress={() => openSheet(<SigningSheet />)} />
+        <Row icon="sign" title="Signing and lock" meta="Signatures, app lock" end="next" onPress={() => openSheet(<SigningSheet />)} />
         <Row icon="files" title="Files and scans" meta="Earlier versions, quality, language" end="next" onPress={() => openSheet(<FilesSheet />)} />
-        <Row icon="cloud" title="Places to save" meta={[accountsReady && 'Google Drive', iphone ? 'iCloud' : 'Folders', 'JioCloud'].filter(Boolean).join(', ')} end="next" onPress={() => openSheet(<PlacesSheet />)} />
+        <Row icon="cloud" title="Places to save" meta={accountsReady ? 'Google Drive, folders, JioCloud' : 'Folders, JioCloud'} end="next" onPress={() => openSheet(<PlacesSheet />)} />
         <Row icon="help" title="Help" meta="On the website" end="out" onPress={() => WebBrowser.openBrowserAsync(SITE)} />
         <Row icon="lock" title="Privacy policy" meta="What stays on this phone" end="out" onPress={() => WebBrowser.openBrowserAsync(SITE + 'privacy.html')} />
       </Card>

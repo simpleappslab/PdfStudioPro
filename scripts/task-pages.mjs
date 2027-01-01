@@ -155,7 +155,7 @@ ${taskList(task)}
   <footer>
     <div class="wrap">
       <p>Works on Android, iPhone and computers</p>
-      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a><a href="https://github.com/simpleappslab/PdfStudioPro" rel="noopener">Source code</a>{{LEGAL_LINKS}}</nav>
+      <nav aria-label="Footer"><a href="./">About</a><a href="./#get">Get the app</a>{{LEGAL_LINKS}}</nav>
     </div>
   </footer>
 </body>

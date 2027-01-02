@@ -164,6 +164,14 @@ test('search engines may read everything and learn who makes the app', async () 
   assert.equal(find('SoftwareApplication').publisher['@id'], find('Organization')['@id']);
   assert.equal(find('Organization').name, 'BriskScalar');
   assert.equal(find('Organization').url, MAKER_SITE);
+  // Google's list of picture formats for search results has no SVG, so the front page offers a PNG as well.
+  const icon = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = document.querySelector('link[rel="icon"][type="image/png"]').href;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  assert.deepEqual(icon, [192, 192]);
   const map = await (await page.request.get(site.url + 'sitemap.xml')).text();
   const listed = ['', ...tasks.map(pathOf), ...legal.filter(name => name !== 'delete-account.html').sort()];
   assert.deepEqual([...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, address]) => address), listed.map(path => SITE + path));

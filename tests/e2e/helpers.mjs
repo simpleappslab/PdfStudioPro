@@ -6,7 +6,7 @@ import path from 'node:path';
 import * as lib from 'pdf-lib';
 
 const {chromium} = createRequire(import.meta.url)('playwright');
-const root = path.resolve(process.env.SITE || '../note-studio-pro/pdf-site');
+export const root = path.resolve(process.env.SITE || '../note-studio-pro/pdf-site');
 const TYPES = {html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json'};
 export {lib};
 

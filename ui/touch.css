@@ -44,7 +44,7 @@
   #pdf-app .home-file:is([data-open], [data-sliding]) .row-remove { visibility: visible; }
   #action-sheet { box-sizing: border-box; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)) !important; }
   #action-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: -8px auto 14px; border-radius: 9px; background: var(--border); }
-  #pdf-app[data-home] #home { animation: home-in 220ms var(--ease); }
+  #pdf-app[data-home] #home:not([data-first]) { animation: home-in 220ms var(--ease); }
 }
 @keyframes home-in { from { opacity: 0; transform: translateX(-24px); } }
 

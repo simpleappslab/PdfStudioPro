@@ -192,6 +192,26 @@ body[data-theme="contrast"] #pdf-app { --lift: 0 0 0 2px #fff; }
   font-weight: 550;
 }
 
+/* ---- Starting ----------------------------------------------------------------
+   Until the scripts have built the screen, only the frame shows: logo, top bar and dock.
+   A placeholder joins it when that takes a moment, for example on a slow connection. */
+#pdf-app[data-starting] .pdf-body { background: var(--surface); }
+#pdf-app[data-starting] :is(.studio-header > :not(.pdf-mark, h1), .workspace-rail > *, .pdf-body > :not(.workspace-rail), .pdf-body > :not(.workspace-rail) *) { visibility: hidden; transition: none; }
+#pdf-app[data-starting] .pdf-body::after {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: calc(110px + max(0px, (100% - 1118px) / 2));
+  right: calc(32px + max(0px, (100% - 1118px) / 2));
+  height: 200px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(100deg, var(--surface-2) 20%, var(--bg) 45%, var(--surface-2) 70%) 0 / 250% 100%;
+  animation: starting-in 200ms 500ms ease-out both, shimmer 1.25s linear infinite;
+}
+@media (max-width: 900px) { #pdf-app[data-starting] .pdf-body::after { top: 14px; left: 16px; right: 16px; height: 176px; } }
+@media (prefers-reduced-motion: reduce) { #pdf-app[data-starting] .pdf-body::after { animation: starting-in 1ms 500ms both; } }
+@keyframes starting-in { from { opacity: 0; } }
+
 /* ---- Home -------------------------------------------------------------------- */
 #home { position: absolute; inset: 0 0 0 78px; z-index: 2; overflow: auto; background: var(--surface); }
 #home[data-drop] { box-shadow: inset 0 0 0 3px var(--accent); }

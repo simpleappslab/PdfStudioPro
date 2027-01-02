@@ -418,7 +418,8 @@ test('printing prepares every page and cleans up', async () => {
 // Notes, for every frame drawn while the app starts, which screen a person sees.
 const watchStart = () => {
   const seen = globalThis.screensSeen = [];
-  const visible = selector => { const node = document.querySelector(selector); return Boolean(node?.checkVisibility({visibilityProperty: true})); };
+  // checkVisibilityCSS is the name Chrome used before version 121.
+  const visible = selector => { const node = document.querySelector(selector); return Boolean(node?.checkVisibility({visibilityProperty: true, checkVisibilityCSS: true})); };
   (function look() {
     const screen = visible('#empty') ? 'engine start' : visible('#home .home-hero') ? 'home' : visible('.reader-page') ? 'document' : 'frame';
     const moving = (document.getElementById('home')?.getAnimations() || []).length ? ' moving' : '';

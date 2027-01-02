@@ -248,6 +248,7 @@ function showHome(show) {
   const visible = show || forced;
   app.toggleAttribute('data-home', visible);
   home.hidden = !visible;
+  if (!visible) home.removeAttribute('data-first');
   homeButton.setAttribute('aria-pressed', String(visible));
   if (visible) renderHome();
 }
@@ -430,6 +431,18 @@ const [, arriving, toolName] = /^(tool|file)(?:=(\w+))?$/.exec(wanted) || [];
 const task = Object.hasOwn(TASKS, toolName || '') ? TASKS[toolName] : null;
 const choose = task && (task[2] ? withDocument(task[2]) : () => click('#' + toolName));
 if (task || ['sample', 'file'].includes(wanted)) history.replaceState(null, '', location.pathname + location.search);
+// Home appears once, finished. When a document is on its way, the frame waits for that instead of showing Home in between.
+const reveal = () => { if (app.dataset.starting !== 'update') app.removeAttribute('data-starting'); };
+const opening = wanted === 'sample' || arriving === 'file';
+if (opening) {
+  app.dataset.starting = 'file';
+  app.addEventListener('pdf-operation', function settle({detail}) {
+    if (detail.active !== false) return;
+    app.removeEventListener('pdf-operation', settle);
+    reveal();
+  });
+  setTimeout(reveal, 10000);
+}
 if (wanted === 'sample') click('#workspace-sample');
 if (arriving === 'file') void openArrival();
 else if (task) openSheet(task[0], [['open', task[1], choose]]);
@@ -450,7 +463,7 @@ async function openArrival() {
   }).catch(() => null);
   try { indexedDB.deleteDatabase(NAME); } catch { /* storage unavailable */ }
   const files = (arrival || []).map(({name, type, bytes}) => new File([bytes], name, {type}));
-  if (!files.length) openSheet('Your file did not arrive', [['open', 'Choose it again', choose || choosePdf]]);
+  if (!files.length) { reveal(); openSheet('Your file did not arrive', [['open', 'Choose it again', choose || choosePdf]]); }
   else if (task && !task[2]) { showHome(false); bridge().combine(toolName, files); }
   else {
     pending = task?.[2] || null;
@@ -520,4 +533,7 @@ window.addEventListener('keydown', event => {
 });
 
 app.addEventListener('open-command-bar', openPalette);
+// Home slides in when someone comes back to it, not when the app starts.
+home.setAttribute('data-first', '');
 showHome(true);
+if (!opening) reveal();

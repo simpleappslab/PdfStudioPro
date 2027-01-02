@@ -1,7 +1,10 @@
 import {describe, test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {lib, serve, launch, openApp, openBytes, sample, settled, objects, documentOf, at, tool, DESKTOP, PHONE} from './helpers.mjs';
+import {appendFile, cp, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {lib, root, serve, launch, openApp, openBytes, sample, settled, objects, documentOf, at, tool, DESKTOP, PHONE} from './helpers.mjs';
 
 describe('app', {concurrency: 4}, () => {
 let site, browser;
@@ -410,6 +413,69 @@ test('printing prepares every page and cleans up', async () => {
   assert.deepEqual(await page.evaluate(() => [globalThis.printed, document.querySelectorAll('#print-sheet').length]), [2, 0]);
   clean(errors);
   await context.close();
+});
+
+// Notes, for every frame drawn while the app starts, which screen a person sees.
+const watchStart = () => {
+  const seen = globalThis.screensSeen = [];
+  // checkVisibilityCSS is the name Chrome used before version 121.
+  const visible = selector => { const node = document.querySelector(selector); return Boolean(node?.checkVisibility({visibilityProperty: true, checkVisibilityCSS: true})); };
+  (function look() {
+    const screen = visible('#empty') ? 'engine start' : visible('#home .home-hero') ? 'home' : visible('.reader-page') ? 'document' : 'frame';
+    const moving = (document.getElementById('home')?.getAnimations() || []).length ? ' moving' : '';
+    if (document.body && seen.at(-1) !== screen + moving) seen.push(screen + moving);
+    requestAnimationFrame(look);
+  })();
+};
+for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE]]) for (const [address, last] of [['', 'home'], ['#sample', 'document']]) {
+  test(`the app starts with one screen, not two: ${name} ${last}`, async () => {
+    const context = await browser.newContext({...options, colorScheme: 'dark'});
+    // Scripts that take a moment, as on a real connection, leave time for a wrong first screen to be drawn.
+    await context.route(/\.(?:mjs|js)\b/, async route => { await new Promise(resolve => setTimeout(resolve, 60)); await route.continue(); });
+    await context.addInitScript(watchStart);
+    const page = await context.newPage();
+    await page.goto(site.app + address);
+    await page.waitForFunction(screen => globalThis.screensSeen.includes(screen), last);
+    await page.waitForTimeout(400);
+    assert.deepEqual((await page.evaluate(() => globalThis.screensSeen)).filter(screen => screen !== 'frame'), [last]);
+    assert.equal(await page.evaluate(() => document.getElementById('pdf-app').hasAttribute('data-starting')), false);
+    await context.close();
+  });
+}
+
+test('a broken Home script still leaves a screen to work with', async () => {
+  const context = await browser.newContext(DESKTOP);
+  await context.route('**/home.mjs*', route => route.abort());
+  const page = await context.newPage();
+  await page.goto(site.app);
+  await page.locator('#empty-open').waitFor();
+  await context.close();
+});
+
+test('a new version waits for the next start instead of reloading the page in use', async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), 'pagebrisk-'));
+  await cp(root, folder, {recursive: true});
+  const own = await serve(folder);
+  const {page, context, errors} = await openApp(browser, own.app, null, {viewport: {width: 1200, height: 800}});
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await page.reload();
+  await page.waitForFunction(() => globalThis.PDFStudioInstall && navigator.serviceWorker.controller);
+  await page.waitForTimeout(300);
+  let loads = 0;
+  page.on('load', () => loads++);
+  await appendFile(path.join(folder, 'sw.js'), '\n// next version\n');
+  await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+  await page.waitForTimeout(2500);
+  assert.equal(loads, 0);
+  assert.ok(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)));
+  await page.reload();
+  await page.waitForFunction(async () => { const all = await navigator.serviceWorker.getRegistration(); return all.active?.state === 'activated' && !all.waiting && !all.installing; });
+  await page.locator('#home .home-hero').waitFor();
+  clean(errors);
+  await context.close();
+  await own.close();
+  await rm(folder, {recursive: true});
 });
 
 test('works offline after the first visit', async () => {

@@ -1,12 +1,3 @@
-// Apply the saved theme before the engine paints, so there is no flash of the wrong colours.
-try {
-  const saved = JSON.parse(localStorage.getItem('pdfstudio.theme'));
-  const themes = ['light', 'dark', 'contrast', 'paper', 'ocean'];
-  const theme = themes.includes(saved) ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  document.body.dataset.theme = theme;
-  localStorage.setItem('allnote-pdf-theme', theme === 'dark' || theme === 'contrast' ? 'dark' : 'light');
-} catch { /* private mode */ }
-
 const app = document.querySelector('#pdf-app');
 const open = document.querySelector('#open');
 const pages = document.querySelector('#mobile-pages');
@@ -19,6 +10,22 @@ const loading = document.querySelector('#workspace-loading');
 const empty = document.querySelector('#empty');
 const error = document.querySelector('#workspace-error');
 const compact = matchMedia('(max-width: 900px)');
+
+// The page starts with only its frame showing (data-starting), and home.mjs reveals the finished screen.
+// If home.mjs never ran, the engine's own start screen is better than an empty page.
+addEventListener('load', () => { if (app.dataset.starting === '') app.removeAttribute('data-starting'); }, {once: true});
+
+// A new version downloaded during an earlier visit takes over now, before there is anything to see.
+// Links that bring a file or a tool are left alone, because a reload would lose what they brought.
+if (navigator.serviceWorker?.controller && !location.hash) {
+  void navigator.serviceWorker.getRegistration().then(registration => {
+    if (!registration?.waiting || !app.hasAttribute('data-starting')) return;
+    app.dataset.starting = 'update';
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once: true});
+    registration.waiting.postMessage('update');
+    setTimeout(() => app.removeAttribute('data-starting'), 4000);
+  }).catch(() => {});
+}
 
 for (const id of ['empty-open', 'workspace-retry']) {
   document.getElementById(id).addEventListener('click', () => open.click());

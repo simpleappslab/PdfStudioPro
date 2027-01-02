@@ -46,7 +46,7 @@ for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
 }
 
 const uiDirectory = new URL('../ui/', import.meta.url);
-await Promise.all(['workspace.css', 'workspace.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'settings.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'account.mjs', 'signin.html', 'signin-page.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'drive-pick.mjs', 'drive-pick.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
+await Promise.all(['workspace.css', 'workspace.js', 'theme-start.js', 'sample-document.mjs', 'pro-core.mjs', 'pro-tools.mjs', 'pro-tools.css', 'plans.config.mjs', 'home.mjs', 'home-core.mjs', 'settings.mjs', 'shell.mjs', 'shell.css', 'icons.mjs', 'scanner.mjs', 'scan-core.mjs', 'signing.mjs', 'sign-core.mjs', 'cloud.mjs', 'account.mjs', 'signin.html', 'signin-page.mjs', 'drive.mjs', 'drive-page.mjs', 'drive.html', 'drive-pick.mjs', 'drive-pick.html', 'requests.mjs', 'request-core.mjs', 'sign-page.mjs', 'sign-page.css', 'content-core.mjs', 'annot-core.mjs', 'viewer.mjs', 'viewer-core.mjs', 'editor.mjs', 'editor.css', 'organizer.mjs', 'organizer-core.mjs', 'essentials.mjs', 'app.webmanifest', 'signature-pad.mjs', 'dom.mjs', 'touch.mjs', 'touch.css', 'welcome.css', 'welcome.js'].map(name =>
   cp(new URL(name, uiDirectory), path.join(output, name))
 ));
 
@@ -164,6 +164,7 @@ const replacements = [
   ['<button id="find">Find next</button>', '<button id="find-prev" type="button" aria-label="Previous match" title="Previous match">' + icon('prev') + '</button><button id="find" aria-label="Next match" title="Next match">' + icon('next') + '</button><output id="find-count"></output>'],
   ['  <link rel="stylesheet" href="pdf-studio.css">', '  <link rel="stylesheet" href="pdf-studio.css">\n  <link rel="stylesheet" href="workspace.css">\n  <link rel="stylesheet" href="pro-tools.css">\n  <link rel="stylesheet" href="editor.css">\n  <script defer src="workspace.js"></script>'],
   ['  <script type="module" src="pdf-studio.mjs"></script>', '  <script type="module" src="pdf-studio.mjs"></script>\n  <script type="module" src="viewer.mjs"></script>\n  <script type="module" src="editor.mjs"></script>\n  <script type="module" src="organizer.mjs"></script>\n  <script type="module" src="pro-tools.mjs"></script>\n  <script type="module" src="home.mjs"></script>\n  <script type="module" src="essentials.mjs"></script>'],
+  ['<body>\n<main id="pdf-app">', '<body>\n<script src="theme-start.js"></script>\n<main id="pdf-app" data-starting>'],
   ['  <div class="pdf-body">', '  <div class="pdf-body">\n    ' + rail],
   ['        <button class="mobile-only" id="mobile-pages" aria-controls="page-sidebar" aria-expanded="false">Pages</button>\n', ''],
   ['        <button class="mobile-only" id="mobile-tools" aria-controls="document-tools" aria-expanded="false">Tools</button>\n', ''],

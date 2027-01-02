@@ -51,6 +51,8 @@ await Promise.all(['workspace.css', 'workspace.js', 'theme-start.js', 'sample-do
 ));
 
 await cp(new URL('assets/', uiDirectory), path.join(output, 'assets'), { recursive: true });
+// The React landing page, built from landing/ with `npm run build` there and committed as ui/landing/.
+await cp(new URL('landing/', uiDirectory), path.join(output, 'landing'), { recursive: true });
 
 // Cloud features (signature requests, Office to PDF) switch on when the build knows the Supabase
 // project: from the PDFSTUDIO_SUPABASE_URL and PDFSTUDIO_SUPABASE_KEY variables, or ui/cloud.config.json.
@@ -424,7 +426,7 @@ for (const name of own) {
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => path.relative(output, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
 const optional = name => /^vendor\/(?:ocr\/(?!fontkit\.js)|qpdf\/|pdfjs\/(?:cmaps|iccs|wasm)\/)/.test(name);
-const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|robots\.txt|sign-page\.|cloud\.json|welcome\.|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
+const skip = name => /LICENSE|\.map$|^(?:sw\.js|(?!app\.)[\w-]+\.html|sitemap\.xml|robots\.txt|sign-page\.|cloud\.json|welcome\.|landing\/|assets\/(?:welcome|fonts)\/)/.test(name) || optional(name);
 const precache = files.filter(name => !skip(name));
 const worker = await readFile(new URL('sw.js', uiDirectory), 'utf8');
 await writeFile(path.join(output, 'sw.js'), worker
